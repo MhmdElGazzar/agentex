@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 2,
+  "title": "Profile contact details",
+  "date": "2026-10-20",
+  "run": {
+    "startedAt": "2026-10-20T09:00:00.000Z",
+    "endedAt": "2026-10-20T12:00:00.000Z",
+    "durationMs": 2700000,
+    "mode": "sequential",
+    "environment": "qc",
+    "targetUrl": "https://qa-shop.example.test",
+    "loginMode": "fresh",
+    "sessions": [
+      {
+        "session": "profile-090000-a1b2",
+        "spec": "test/suite1/profile.md",
+        "label": "profile"
+      }
+    ]
+  },
+  "summary": {
+    "passed": 3,
+    "failed": 0,
+    "blocked": 0,
+    "warnings": 0,
+    "viewMismatch": 0,
+    "flaky": 1,
+    "naDescoped": 0,
+    "notRun": 0
+  },
+  "testCases": [
+    {
+      "name": "profile-save-phone",
+      "spec": "test/suite1/profile.md",
+      "status": "passed",
+      "durationMs": 540000,
+      "startedAt": "2026-10-20T09:04:10.000Z",
+      "endedAt": "2026-10-20T09:13:10.000Z",
+      "session": "profile-090000-a1b2",
+      "caseIds": [
+        "7101"
+      ],
+      "screenshots": [
+        {
+          "path": "browser-sessions/profile-090000-a1b2/screenshots/s1-save-phone.png",
+          "caption": "saved"
+        }
+      ],
+      "steps": [
+        {
+          "desc": "change phone and save",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "profile-invalid-email",
+      "spec": "test/suite1/profile.md",
+      "status": "passed",
+      "durationMs": 360000,
+      "startedAt": "2026-10-20T09:40:00.000Z",
+      "endedAt": "2026-10-20T09:46:00.000Z",
+      "session": "profile-090000-a1b2",
+      "caseIds": [
+        "7102"
+      ],
+      "screenshots": [
+        {
+          "path": "browser-sessions/profile-090000-a1b2/screenshots/s2-invalid-email.png",
+          "caption": "inline error"
+        }
+      ],
+      "steps": [
+        {
+          "desc": "invalid email rejected",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "name": "profile-avatar-upload",
+      "spec": "test/suite1/profile.md",
+      "status": "flaky",
+      "durationMs": 720000,
+      "startedAt": "2026-10-20T10:30:00.000Z",
+      "endedAt": "2026-10-20T10:42:00.000Z",
+      "session": "profile-090000-a1b2",
+      "caseIds": [
+        "7103"
+      ],
+      "flaky": {
+        "attempt1Symptom": "net::ERR_CONNECTION_RESET on the upload request",
+        "attempt1Evidence": [
+          "browser-sessions/profile-090000-a1b2/screenshots/s3-attempt1.png"
+        ],
+        "attempt2Evidence": [
+          "browser-sessions/profile-090000-a1b2/screenshots/s3-attempt2.png"
+        ]
+      },
+      "steps": [
+        {
+          "desc": "upload avatar",
+          "status": "flaky"
+        }
+      ]
+    },
+    {
+      "name": "profile-page-loads",
+      "spec": "test/suite1/profile.md",
+      "status": "passed",
+      "durationMs": 180000,
+      "startedAt": "2026-10-20T11:50:00.000Z",
+      "endedAt": "2026-10-20T11:53:00.000Z",
+      "session": "profile-090000-a1b2",
+      "screenshots": [
+        {
+          "path": "browser-sessions/profile-090000-a1b2/screenshots/s4-page.png",
+          "caption": "page"
+        }
+      ],
+      "steps": [
+        {
+          "desc": "page loads clean",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "defects": []
+}

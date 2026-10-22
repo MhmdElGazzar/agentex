@@ -1,0 +1,5 @@
+{
+  "portalUrl": "https://qa-shop.example.test",
+  "defaults": { "password": { "envSecret": "QA_DEFAULT_PASSWORD" } },
+  "users": { "standard_user": { "username": "qa.tester@example.com" } }
+}
