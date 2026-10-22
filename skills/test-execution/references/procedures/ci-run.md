@@ -40,6 +40,8 @@ in `report.md` / `bugs/bug-list.md` exactly as usual; the human files them later
 an interactive session. The bundled tracker scripts refuse `--execute` mechanically
 under `AGENTEX_CI=1` (exit 2, reason `ci-mode`) — do not attempt the call to find out.
 Tracker reads are unaffected.
+A spec's `Story:` header and `TestCase:` lines are inert in CI: no tracker hook runs and no
+tracker read is made for them, and `report.md` says only "Tracker hooks: off in CI."
 
 ## Blocked stays blocked
 

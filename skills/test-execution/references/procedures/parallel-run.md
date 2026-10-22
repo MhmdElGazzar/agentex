@@ -2,6 +2,7 @@
 Run end to end without per-checkpoint approval, and present the final report when done.
 - If the overall scope is ambiguous, ask once before DISPATCH. Otherwise proceed without pausing.
 - MERGE-time resolution of NEEDS-USER items is the only mid-flow user interaction. It happens after every executor finishes and before the final report.
+- Tracker hooks (a spec with `Story:`): tracker reads, writes and confirmations happen only at PRESENT. Executors never touch the tracker.
 
 1. **SETUP**
    - Run `init_run.js --sessions <one label per test file>`. The JSON's `sessions` keys are the unique session names to inject as each executor's `SESSION`.
@@ -27,3 +28,4 @@ Run end to end without per-checkpoint approval, and present the final report whe
    5. Optional: `extent-report.html` from that `run-summary.json` via the **extent-report** skill.
    6. **Learnings.** Relay one line per LEARNINGS id in the merged summary: "Recorded an AgenTeX learning `<id>` (session `<label>`) in `.agentex/plugin-learnings.md`." No LEARNINGS line from any executor → nothing to relay. Never ask about them.
 5. **PRESENT**: show the merged summary.
+   - Tracker hooks: then run Gate S and its writes, then the proposal and Gate E, one approval per story, then the `## Tracker` section (`tracker-hooks.md`).
