@@ -23,6 +23,13 @@
 //   intents(adapter, spec, ctx, created)  the WritePlan intents for --execute; each
 //     -> Intent[]                     intent's run pushes {id, url, title} into
 //                                     `created`
+//   listCases(adapter, storyRef, {fields})  `cases --story`: the cases linked to a
+//     -> { story, cases }               story, free reads only. story {id, title,
+//                                       url}; each case {id, title, state, type,
+//                                       via, url, steps, stepsNote?} (steps parsed
+//                                       back from the stored form, null + a note
+//                                       when unparsable); never throws on a body it
+//                                       cannot parse
 //
 // get(name) fails closed (exit 2, before any adapter call) for an unregistered
 // provider, a strategy missing a required member, or a provider/key mismatch —
@@ -31,7 +38,7 @@
 const path = require('node:path');
 const generic = require(path.join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'tracker', 'registry.js'));
 
-const REQUIRED_MEMBERS = ['provider', 'readStory', 'validate', 'plan', 'intents'];
+const REQUIRED_MEMBERS = ['provider', 'readStory', 'validate', 'plan', 'intents', 'listCases'];
 
 function createRegistry(map) {
   return generic.createRegistry({ label: 'test-design strategy', requiredMembers: REQUIRED_MEMBERS, map });

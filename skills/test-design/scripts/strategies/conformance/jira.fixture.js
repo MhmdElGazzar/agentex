@@ -6,9 +6,15 @@ const path = require('node:path');
 
 const SENTINEL = 'SENTINEL-JIRA-TOKEN-cc-conf-5566';
 const refs = { story: 'PROJ-1', nonStory: 'PROJ-1', missing: 'PROJ-909' };
+const brief = (key) => ({ key, fields: { summary: `case ${key}`, issuetype: { name: 'Task' }, status: { name: 'To Do' } } });
+const linked = (key) => ({ ...brief(key), fields: { ...brief(key).fields, description: { type: 'doc', version: 1, content: [{ type: 'orderedList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Open the page' }] }] }] }] } } });
 const storyItem = (type) => ({
   key: 'PROJ-1',
-  fields: { issuetype: { name: type }, summary: 'Capture contact preferences', status: { name: 'In Progress' } },
+  fields: {
+    issuetype: { name: type }, summary: 'Capture contact preferences', status: { name: 'In Progress' },
+    issuelinks: [{ type: { name: 'Relates' }, outwardIssue: brief('PROJ-301') }],
+    subtasks: [brief('PROJ-302')],
+  },
   renderedFields: { description: '<div>desc</div>' },
 });
 const TYPES = { issueTypes: [
@@ -21,12 +27,13 @@ const META = { total: 3, fields: [
   { fieldId: 'assignee', name: 'Assignee', required: false },
 ] };
 
-const isWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && c.url.includes('/search/jql'));
+const isWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && (c.url.includes('/search/jql') || c.url.includes('/issue/bulkfetch')));
 
 module.exports = {
   sentinels: [SENTINEL],
   refs,
   nonStoryReason: 'story-not-a-story',
+  casesCount: 2,
   // Jira only: the artifact type is the user's Q11 choice — without it NO write
   // may be planned or made.
   q11: { reason: 'missing-artifact-type', spec: (r) => ({ ...module.exports.spec(r), artifactType: undefined }) },
@@ -48,6 +55,7 @@ module.exports = {
     return [
       story,
       { method: 'POST', match: '/search/jql', json: { issues: [] } },
+      { method: 'POST', match: '/issue/bulkfetch', json: { issues: [linked('PROJ-301'), linked('PROJ-302')] } },
       { match: '/issue/createmeta/PROJ/issuetypes/10004', json: META },
       { match: '/issue/createmeta/PROJ/issuetypes', json: TYPES },
       { match: '/rest/api/3/user/search', json: [{ accountId: 'acc-9', emailAddress: 'qa.engineer@example.com', displayName: 'QA' }] },

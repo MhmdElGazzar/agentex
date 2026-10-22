@@ -7,6 +7,7 @@
 const path = require('node:path');
 const LIB = path.join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'tracker');
 const fieldCache = require(path.join(LIB, 'cache.js'));
+const { htmlToText, decodeEntities } = require(path.join(LIB, 'plaintext.js'));
 const { stepsShapeOk } = require('./common.js');
 
 // PINNED: the ONLY link this script creates on ADO. One ADO link, two views: the
@@ -275,4 +276,64 @@ function intents(adapter, spec, ctx, created) {
   }));
 }
 
-module.exports = { provider: 'ado', readStory, validate, plan, intents, buildStepsXml, TESTED_BY_LINK };
+// ---- the free read of a story's linked cases (S-3) --------------------------
+// Steps XML -> [{type, text, expected?}], the inverse of buildStepsXml. Each
+// parameterizedString is entity-decoded once; a portal-authored value (HTML
+// inside the XML) is also run through htmlToText. Text this script wrote is
+// returned exactly — the markup test is "starts with a known HTML tag", so a
+// literal `a < b` or `&` survives the round trip. Anything unparsable gives
+// null (the caller adds the note); it never throws.
+const HTML_START = /^\s*<(?:div|p|span|br|ul|ol|li|b|i|u|strong|em|a|font|table)\b[^>]*>/i;
+function stepText(raw) {
+  if (raw === undefined) return '';
+  const s = decodeEntities(raw);
+  return HTML_START.test(s) ? htmlToText(s) : s;
+}
+function parseStepsXml(xml) {
+  if (typeof xml !== 'string' || !/<steps\b/.test(xml)) return null;
+  const steps = [];
+  for (const m of xml.matchAll(/<step\b([^>]*)>([\s\S]*?)<\/step>/g)) {
+    const type = /type="([^"]*)"/.exec(m[1]);
+    const parts = [...m[2].matchAll(/<parameterizedString\b[^>]*?(?:\/>|>([\s\S]*?)<\/parameterizedString>)/g)].map((x) => stepText(x[1]));
+    if (!type || parts.length === 0) return null;
+    if (type[1] === 'ValidateStep') steps.push({ type: 'validate', text: parts[0], expected: parts[1] === undefined ? '' : parts[1] });
+    else steps.push({ type: 'action', text: parts[0] });
+  }
+  return steps.length ? steps : null;
+}
+
+const CASE_FIELDS = ['System.Title', 'System.State', 'System.WorkItemType', STEPS_FIELD];
+const TESTED_BY_FORWARD = 'Microsoft.VSTS.Common.TestedBy-Forward';
+const idOfRelation = (r) => { const m = /\/workItems\/(\d+)\s*$/i.exec(String((r && r.url) || '')); return m ? Number(m[1]) : null; };
+
+// listCases(adapter, storyRef, {fields}) -> {story, cases}: free reads only —
+// the story with its relations, then ONE batch read of the Tested-By targets.
+async function listCases(adapter, storyRef, { fields } = {}) {
+  const wi = await adapter.getWorkItem(storyRef, { expand: 'all' });
+  const f = (wi && wi.fields) || {};
+  const story = { id: wi.id, title: f['System.Title'] || null, url: webUrl(adapter, wi.id) };
+  const ids = [];
+  for (const r of (wi && wi.relations) || []) {
+    const id = r && r.rel === TESTED_BY_FORWARD ? idOfRelation(r) : null;
+    if (id !== null && !ids.includes(id)) ids.push(id);
+  }
+  if (!ids.length) return { story, cases: [] };
+  const { items, missing } = await adapter.getWorkItems(ids, { fields: fields && fields.length ? fields : CASE_FIELDS });
+  const cases = items.map((it) => {
+    const cf = it.fields || {};
+    const steps = parseStepsXml(cf[STEPS_FIELD]);
+    return {
+      id: it.id,
+      title: cf['System.Title'] || null,
+      state: cf['System.State'] || null,
+      type: cf['System.WorkItemType'] || null,
+      via: 'tested-by',
+      url: webUrl(adapter, it.id),
+      steps,
+      ...(steps ? {} : { stepsNote: cf[STEPS_FIELD] ? 'the Steps value could not be parsed' : 'no Steps value on this work item' }),
+    };
+  });
+  return { story, cases, ...(missing && missing.length ? { missing } : {}) };
+}
+
+module.exports = { provider: 'ado', readStory, validate, plan, intents, listCases, buildStepsXml, parseStepsXml, TESTED_BY_LINK };

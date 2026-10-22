@@ -17,6 +17,15 @@
 //     url/description/acceptanceCriteria (HTML — the agent extracts design
 //     links and translation tables itself) + relations.
 //
+//   node create-cases.js cases --story <id> [--out <file>]
+//     the Test Cases / artifacts already linked to the story, steps parsed back
+//     from the stored form: {ok, story, count, cases:[{id,title,state,type,via,
+//     url,steps}]}. Free — zero writes. --out writes the full JSON (UTF-8) to
+//     the file and prints counts only.
+//   node create-cases.js settings
+//     {ok, testDesign:{approval, independentCoverageCheck}} through
+//     getStructured; a malformed value exits 2 naming the key.
+//
 // DRY RUN (default) — the validation gate behind the skill's ONE approval:
 //   node create-cases.js --spec <file.json> [--allow-duplicate] [--refresh-fields]
 //     storyId exists and IS a User Story (fails closed); iteration/area are
@@ -60,6 +69,7 @@ const LIB = path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'tracker');
 const tracker = require(path.join(LIB, 'index.js'));
 const { TrackerError } = tracker;
 const { WritePlan } = require(path.join(LIB, 'ledger.js'));
+const { getStructured } = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'project_config.js'));
 const { defaultRegistry } = require('./strategies/index.js');
 const { buildStepsXml, TESTED_BY_LINK } = require('./strategies/ado.js');
 
@@ -116,6 +126,26 @@ async function run(argv, { cwd = process.cwd(), fetch, registry = defaultRegistr
   const cmd = args._[0];
   const mode = args.execute ? 'executed' : 'plan';
   try {
+    if (cmd === 'settings') {
+      // The test-design config block, validated — no tracker, no request.
+      try { return { code: 0, out: { ok: true, testDesign: getStructured(cwd, 'testDesign') } }; }
+      catch (e) { return { code: 2, out: { ok: false, error: { message: e.message } } }; }
+    }
+
+    if (cmd === 'cases') {
+      // The cases already linked to a story — free reads only, zero writes.
+      if (!args.story || args.story === true) return { code: 2, out: { ok: false, error: { message: `--story is required. ${USAGE}` } } };
+      const adapter = resolveTracker(cwd, { fetch });
+      const { story, cases, ...rest } = await registry.get(adapter.name).listCases(adapter, args.story, {});
+      const full = { ok: true, story, count: cases.length, cases, ...rest };
+      if (args.out === undefined) return { code: 0, out: full };
+      if (typeof args.out !== 'string') return { code: 2, out: { ok: false, error: { message: `--out needs a file path. ${USAGE}` } } };
+      const file = path.resolve(cwd, args.out);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(full, null, 2) + '\n', 'utf8');
+      return { code: 0, out: { ok: true, out: args.out, count: cases.length } };
+    }
+
     if (cmd === 'story') {
       if (!args.id) return { code: 2, out: { ok: false, error: { message: `--id is required. ${USAGE}` } } };
       const adapter = resolveTracker(cwd, { fetch });

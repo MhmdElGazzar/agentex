@@ -13,20 +13,25 @@ const storyItem = (type) => ({
     'System.IterationPath': 'Sample Project\\Sprint 9', 'System.AreaPath': 'Sample Project\\Team Area',
     'System.Description': '<div>desc</div>', 'Microsoft.VSTS.Common.AcceptanceCriteria': '<div>ACs</div>',
   },
-  relations: [],
+  relations: [
+    { rel: 'Microsoft.VSTS.Common.TestedBy-Forward', url: 'https://dev.azure.com/exampleorg/_apis/wit/workItems/301' },
+    { rel: 'Microsoft.VSTS.Common.TestedBy-Forward', url: 'https://dev.azure.com/exampleorg/_apis/wit/workItems/302' },
+  ],
 });
+const linked = (id) => ({ id, fields: { 'System.WorkItemType': 'Test Case', 'System.Title': `case ${id}`, 'System.State': 'Design', 'Microsoft.VSTS.TCM.Steps': '<steps id="0" last="2"><step id="2" type="ActionStep"><parameterizedString isformatted="true">Open the page</parameterizedString><parameterizedString isformatted="true"/></step></steps>' } });
 const TC_FIELDS = { value: [
   { referenceName: 'System.Title', alwaysRequired: true }, { referenceName: 'System.AreaPath' },
   { referenceName: 'System.IterationPath' }, { referenceName: 'System.AssignedTo' },
   { referenceName: 'Microsoft.VSTS.TCM.Steps' },
 ] };
 
-const isWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && c.url.includes('/wiql')) && !c.url.includes('validateOnly=true');
+const isWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && (c.url.includes('/wiql') || c.url.includes('/workitemsbatch'))) && !c.url.includes('validateOnly=true');
 
 module.exports = {
   sentinels: [SENTINEL],
   refs,
   nonStoryReason: 'story-not-a-user-story',
+  casesCount: 2,
   project(dir) {
     fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'config', 'project.json'), JSON.stringify({ azure: { org: 'exampleorg', project: 'Sample Project', assignee: 'qa.engineer@example.com' } }));
@@ -41,6 +46,7 @@ module.exports = {
     return [
       story,
       { method: 'POST', match: '/wiql', json: { workItems: [] } },
+      { method: 'POST', match: '/workitemsbatch', json: { value: [linked(301), linked(302)] } },
       { match: '/wit/workitemtypes/Test%20Case/fields', json: TC_FIELDS },
       { method: 'POST', match: 'validateOnly=true', json: {} },
       { method: 'POST', match: '/workitems/$Test%20Case', respond: () => {

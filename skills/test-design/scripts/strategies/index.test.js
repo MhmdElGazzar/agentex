@@ -52,8 +52,8 @@ function counting() {
 }
 
 (async () => {
-  await test('REQUIRED_MEMBERS is the interface: provider + readStory, validate, plan, intents', async () => {
-    assert.deepStrictEqual(REQUIRED_MEMBERS, ['provider', 'readStory', 'validate', 'plan', 'intents']);
+  await test('REQUIRED_MEMBERS is the interface: provider + readStory, validate, plan, intents, listCases', async () => {
+    assert.deepStrictEqual(REQUIRED_MEMBERS, ['provider', 'readStory', 'validate', 'plan', 'intents', 'listCases']);
   });
 
   await test('defaultRegistry registers ado and jira, each a complete strategy under its own key', async () => {
@@ -94,7 +94,7 @@ function counting() {
   });
 
   for (const provider of ['ado', 'jira']) {
-    await test(`AC3: [${provider}] a registry with no strategy for the provider -> story and --spec exit 2 naming it, zero requests`, async () => {
+    await test(`AC3: [${provider}] a registry with no strategy for the provider -> story, --spec and cases exit 2 naming it, zero requests`, async () => {
       const other = provider === 'ado' ? 'jira' : 'ado';
       const registry = createRegistry({ [other]: stub(other) });
       const { dir, spec } = proj(provider);
@@ -107,6 +107,9 @@ function counting() {
       assert.match(r.out.error.message, new RegExp(`'${provider}'`));
       const x = await cc.run(['--spec', spec, '--execute'], { cwd: dir, fetch: f, registry });
       assert.strictEqual(x.code, 2);
+      const c = await cc.run(['cases', '--story', provider === 'jira' ? 'PROJ-1' : '101'], { cwd: dir, fetch: f, registry });
+      assert.strictEqual(c.code, 2, JSON.stringify(c.out));
+      assert.match(c.out.error.message, new RegExp(`'${provider}'`));
       assert.strictEqual(f.calls.length, 0, 'zero requests');
     });
 
@@ -116,7 +119,8 @@ function counting() {
       const f = counting();
       const s = await cc.run(['story', '--id', provider === 'jira' ? 'PROJ-1' : '101'], { cwd: dir, fetch: f, registry });
       const r = await cc.run(['--spec', spec], { cwd: dir, fetch: f, registry });
-      for (const res of [s, r]) {
+      const c = await cc.run(['cases', '--story', provider === 'jira' ? 'PROJ-1' : '101'], { cwd: dir, fetch: f, registry });
+      for (const res of [s, r, c]) {
         assert.strictEqual(res.code, 2, JSON.stringify(res.out));
         assert.match(res.out.error.message, /missing required member\(s\): validate/);
       }

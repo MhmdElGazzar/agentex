@@ -19,6 +19,7 @@
 //                  k-th board write fails). A route may carry respond(call, n).
 //   spec(refs)     a valid spec for refs.story with two cases
 //   isWrite(call)  true for a board write request
+//   casesCount     how many cases `cases --story refs.story` returns under 'happy'
 //   nonStoryReason the blocked reason this provider emits for a non-story item
 //   q11            OPTIONAL { reason, spec(refs) }: a spec lacking the choice only
 //                  the user can make (Jira's artifact type) — it must block, with
@@ -168,6 +169,28 @@ async function conformance(key, strategy, fixture, registry) {
     });
   }
 
+  await test(`[${key}] 9. cases --story: the spine's shape (ok, story, count, cases), each case's contract keys, steps parsed, zero writes; --out keeps counts on stdout`, async () => {
+    const r = await exec(fixture, registry, 'happy', ['cases', '--story', String(refs.story)]);
+    assert.strictEqual(r.code, 0, JSON.stringify(r.out));
+    assert.deepStrictEqual(Object.keys(r.out).slice(0, 4), ['ok', 'story', 'count', 'cases']);
+    for (const k of ['id', 'title', 'url']) assert.ok(r.out.story[k] !== undefined, `story.${k}`);
+    assert.strictEqual(r.out.count, fixture.casesCount);
+    assert.strictEqual(r.out.cases.length, fixture.casesCount);
+    for (const c of r.out.cases) {
+      for (const k of ['id', 'title', 'state', 'type', 'via', 'url', 'steps']) assert.ok(k in c, `case.${k}`);
+      assert.ok(Array.isArray(c.steps) && c.steps.length >= 1 && c.steps.every((s) => s.type && s.text !== undefined));
+    }
+    assert.strictEqual(writes(r).length, 0);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-ccconf-'));
+    fixture.project(dir);
+    const o = fixture.inMemory ? fixture.inMemory('happy') : null;
+    const f = o ? null : fakeFetch(fixture.routes('happy'));
+    const res = await run(['cases', '--story', String(refs.story), '--out', 'out/cases.json'], o
+      ? { cwd: dir, registry, resolveTracker: () => o.adapter } : { cwd: dir, fetch: f, registry });
+    assert.deepStrictEqual(res.out, { ok: true, out: 'out/cases.json', count: fixture.casesCount });
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'out', 'cases.json'), 'utf8')).cases.length, fixture.casesCount);
+  });
+
   await test(`[${key}] 8. no credential in any output byte, across every mode`, async () => {
     const outs = [];
     outs.push((await exec(fixture, registry, 'happy', ['story', '--id', String(refs.story)])).out);
@@ -185,6 +208,7 @@ function acmeFixture() {
     sentinels: ['SENTINEL-ACME-TOKEN'],
     refs: { story: 'ACME-1', nonStory: 'ACME-1', missing: 'ACME-9' },
     nonStoryReason: 'story-not-a-story',
+    casesCount: 2,
     q11: { reason: 'missing-artifact-type', spec: (r) => ({ ...acme.spec(r), artifactType: undefined }) },
     project(dir) { fs.writeFileSync(path.join(dir, '.env'), 'ACME_TOKEN=SENTINEL-ACME-TOKEN\n'); },
     spec: (r) => ({
@@ -231,6 +255,13 @@ function acmeFixture() {
       } catch (e) { blocked.push({ reason: 'story-not-found', story: spec.storyId, message: e.message }); }
       if (!spec.artifactType) blocked.push({ reason: 'missing-artifact-type', message: 'the user picks the artifact type' });
       return { blocked, validation, cacheInfo: null, cacheStale: false, ctx: { storyRef: spec.storyId } };
+    },
+    async listCases(adapter, storyRef) {
+      const it = await adapter.getItem(storyRef);
+      return {
+        story: { id: it.id, title: it.title, url: `acme://items/${it.id}` },
+        cases: ['ACME-201', 'ACME-202'].map((id) => ({ id, title: `case ${id}`, state: 'open', type: 'Check', via: 'link:acme', url: `acme://items/${id}`, steps: [{ type: 'action', text: 'step' }] })),
+      };
     },
     async plan(adapter, spec) {
       const out = [];

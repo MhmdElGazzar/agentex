@@ -290,4 +290,70 @@ function intents(adapter, spec, ctx, created) {
   return list;
 }
 
-module.exports = { provider: 'jira', readStory, validate, plan, intents, buildStepsAdf };
+// ---- the free read of a story's linked cases (S-3) --------------------------
+const SEP = ' — Expected: ';
+function adfText(n) {
+  if (!n) return '';
+  if (n.type === 'text') return n.text || '';
+  if (n.type === 'hardBreak') return '\n';
+  return (Array.isArray(n.content) ? n.content : []).map(adfText).join('');
+}
+function firstOrderedList(n) {
+  if (!n || typeof n !== 'object') return null;
+  if (n.type === 'orderedList') return n;
+  for (const k of Array.isArray(n.content) ? n.content : []) { const hit = firstOrderedList(k); if (hit) return hit; }
+  return null;
+}
+// The description's first ordered list -> [{type, text, expected?}], the inverse
+// of buildStepsAdf: an item with " — Expected: " is a validate step. null when
+// there is no list; it never throws.
+function parseStepsAdf(description) {
+  const list = firstOrderedList(description);
+  if (!list || !Array.isArray(list.content) || !list.content.length) return null;
+  return list.content.map((li) => {
+    const t = adfText(li);
+    const at = t.indexOf(SEP);
+    return at === -1 ? { type: 'action', text: t } : { type: 'validate', text: t.slice(0, at), expected: t.slice(at + SEP.length) };
+  });
+}
+
+const CASE_FIELDS = ['summary', 'status', 'issuetype', 'description'];
+
+// listCases(adapter, storyRef, {fields}) -> {story, cases}: free reads only —
+// the story with its links and sub-tasks, then ONE bulk read for the
+// descriptions. Every linked issue (any link type) and every sub-task comes
+// back; the reviewer filters by artifact type and title grammar.
+async function listCases(adapter, storyRef, { fields } = {}) {
+  const wi = await adapter.getWorkItem(storyRef, { fields: ['summary', 'status', 'issuetype', 'issuelinks', 'subtasks'] });
+  const f = (wi && wi.fields) || {};
+  const key = wi.key || storyRef;
+  const story = { id: key, title: f.summary || null, url: adapter.webUrl(key) };
+  const found = new Map(); // key -> { via, brief }
+  for (const l of f.issuelinks || []) {
+    const other = l.outwardIssue || l.inwardIssue;
+    if (other && other.key && !found.has(other.key)) found.set(other.key, { via: `link:${(l.type || {}).name || '?'}`, brief: other });
+  }
+  for (const st of f.subtasks || []) {
+    if (st && st.key && !found.has(st.key)) found.set(st.key, { via: 'sub-task', brief: st });
+  }
+  if (!found.size) return { story, cases: [] };
+  const { items } = await adapter.getWorkItems([...found.keys()], { fields: fields && fields.length ? fields : CASE_FIELDS });
+  const full = new Map(items.map((it) => [String(it.key), it]));
+  const cases = [...found].map(([k, { via, brief }]) => {
+    const cf = ((full.get(k) || brief).fields) || {};
+    const steps = full.has(k) ? parseStepsAdf(cf.description) : null;
+    return {
+      id: k,
+      title: cf.summary || null,
+      state: (cf.status || {}).name || null,
+      type: (cf.issuetype || {}).name || null,
+      via,
+      url: adapter.webUrl(k),
+      steps,
+      ...(steps ? {} : { stepsNote: full.has(k) ? 'the description holds no ordered list of steps' : 'the issue could not be read in full — steps unavailable' }),
+    };
+  });
+  return { story, cases };
+}
+
+module.exports = { provider: 'jira', readStory, validate, plan, intents, listCases, buildStepsAdf, parseStepsAdf };

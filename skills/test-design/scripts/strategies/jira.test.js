@@ -85,6 +85,31 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-jiratest-'));
     assert.deepStrictEqual(created, [{ id: 'PROJ-70', url: 'https://x/PROJ-70', title: 'one' }]);
   });
 
+  await test('parseStepsAdf: inverse of buildStepsAdf; no list or a non-doc gives null', async () => {
+    const steps = [{ type: 'action', text: 'a' }, { type: 'validate', text: 'b', expected: 'c — d' }];
+    assert.deepStrictEqual(jira.parseStepsAdf(jira.buildStepsAdf(steps)), steps);
+    assert.strictEqual(jira.parseStepsAdf(null), null);
+    assert.strictEqual(jira.parseStepsAdf('plain text'), null);
+    assert.strictEqual(jira.parseStepsAdf({ type: 'doc', version: 1, content: [] }), null);
+  });
+
+  await test('listCases: one bulk read; a link and a sub-task each once; an issue the bulk read omits keeps its link facts with a note', async () => {
+    const asked = [];
+    const brief = (key) => ({ key, fields: { summary: key, issuetype: { name: 'Task' }, status: { name: 'To Do' } } });
+    const a = adapter({
+      getWorkItem: async (id) => ({ key: id, fields: { summary: 'S', issuelinks: [
+        { type: { name: 'Relates' }, outwardIssue: brief('PROJ-5') }, { type: { name: 'Blocks' }, inwardIssue: brief('PROJ-5') }, { type: { name: 'Relates' }, outwardIssue: brief('PROJ-6') },
+      ], subtasks: [brief('PROJ-7')] } }),
+      getWorkItems: async (keys) => { asked.push(keys); return { items: [{ key: 'PROJ-5', fields: { summary: 'five', issuetype: { name: 'Task' }, status: { name: 'To Do' }, description: jira.buildStepsAdf([{ type: 'action', text: 'a' }]) } }], missing: ['PROJ-6', 'PROJ-7'], moved: [] }; },
+    });
+    const r = await jira.listCases(a, 'PROJ-1', {});
+    assert.deepStrictEqual(asked, [['PROJ-5', 'PROJ-6', 'PROJ-7']]);
+    assert.deepStrictEqual(r.cases.map((c) => [c.id, c.via]), [['PROJ-5', 'link:Relates'], ['PROJ-6', 'link:Relates'], ['PROJ-7', 'sub-task']]);
+    assert.deepStrictEqual(r.cases[0].steps, [{ type: 'action', text: 'a' }]);
+    assert.strictEqual(r.cases[1].steps, null);
+    assert.match(r.cases[1].stepsNote, /could not be read in full/);
+  });
+
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
   process.exitCode = failures.length ? 1 : 0;
 })();

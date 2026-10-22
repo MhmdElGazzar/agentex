@@ -73,6 +73,30 @@ const SPEC = { storyId: 7, cases: [{ title: 'one', steps: [{ type: 'action', tex
     assert.deepStrictEqual(created, [{ id: 9001, url: 'https://x/9001', title: 'one' }]);
   });
 
+  await test('listCases: reads only the Tested-By-Forward targets, restores them in relation order, notes an unparsable Steps value', async () => {
+    const asked = [];
+    const a = adapter({
+      getWorkItem: async (id) => ({ id, fields: { 'System.Title': 'Story' }, relations: [
+        { rel: 'Microsoft.VSTS.Common.TestedBy-Forward', url: 'https://dev.azure.com/o/_apis/wit/workItems/21' },
+        { rel: 'System.LinkTypes.Hierarchy-Forward', url: 'https://dev.azure.com/o/_apis/wit/workItems/99' },
+        { rel: 'Microsoft.VSTS.Common.TestedBy-Forward', url: 'https://dev.azure.com/o/_apis/wit/workItems/22' },
+      ] }),
+      getWorkItems: async (ids, o) => { asked.push([ids, o.fields]); return { items: ids.map((id) => ({ id, fields: { 'System.Title': `c${id}`, 'Microsoft.VSTS.TCM.Steps': id === 21 ? buildStepsXml([{ type: 'action', text: 'x' }]) : '<nope/>' } })), missing: [] }; },
+    });
+    const r = await ado.listCases(a, 7, {});
+    assert.deepStrictEqual(asked[0][0], [21, 22]);
+    assert.deepStrictEqual(r.cases.map((c) => c.id), [21, 22]);
+    assert.deepStrictEqual(r.cases[0].steps, [{ type: 'action', text: 'x' }]);
+    assert.strictEqual(r.cases[1].steps, null);
+    assert.ok(r.cases[1].stepsNote);
+    assert.strictEqual(r.story.title, 'Story');
+  });
+
+  await test('parseStepsXml: a literal tag-like text written by this script survives; entities decode once', async () => {
+    const steps = [{ type: 'action', text: 'type <b> then &amp; literally' }];
+    assert.deepStrictEqual(ado.parseStepsXml(buildStepsXml(steps)), steps);
+  });
+
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
   process.exitCode = failures.length ? 1 : 0;
 })();
