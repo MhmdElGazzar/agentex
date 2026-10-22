@@ -25,11 +25,7 @@ const REFS = path.join(ROOT, 'references');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 // reference path (relative to references/) -> the phase that links it.
-const DORMANT = {
-  'question-format.md': 'Phase 1 (test-design / bug-report-azure overrides) and Phase 2 (requirement analysis)',
-  'tracker/task-lifecycle.md': 'Phase 1 (test-execution lifecycle hooks)',
-  'tracker/qa-records.md': 'Phase 1 (test-execution: rechecks, environment blockers, the retest-close check) and Phase 2 (requirement analysis: pending questions, the read-thread procedure)',
-};
+const DORMANT = {};
 
 function walk(dir, pred, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

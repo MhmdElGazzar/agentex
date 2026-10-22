@@ -101,6 +101,46 @@ Start from the samples in [`test/suite1/`](../test/suite1/) (see [`test/README.m
 your project automatically. To add more coverage, drop another `.md` file next to it (e.g.
 `login.md`, `checkout.md`); in parallel mode each becomes its own session.
 
+### Linking a spec to a story
+
+A spec can name the story it tests and, per scenario, the test cases it covers:
+
+```markdown
+# Spec: Signup form validation
+
+Target: https://example.com/signup
+Story: 1234
+
+## Scenarios
+1. **Happy path** — fill the form and submit.
+   TestCase: 5678
+2. **Bad email format** — enter `not-an-email` and submit.
+   TestCase: 5679, 5680
+```
+
+`Story:` takes exactly one id (a work item number, or a Jira key such as `PROJ-12`). With a
+tracker configured, an interactive run asks you once before the run and once per story
+after it, and writes nothing before you approve:
+
+1. **Gate S, before the run** (sequential: with the scenario plan; parallel: at the end,
+   with the summary). One approval moves the story to its in-test state, activates the
+   `[Testing] Test Execution` task and assigns it, finds or creates the sprint's test plan
+   (or uses `azure.testPlanId`) with the story's requirement suite, and moves this run's
+   cases to ready.
+2. **Gate E, after the run, once per story.** It shows each case's outcome (a case covered by
+   several scenarios fails if any of them fails; a FLAKY scenario records nothing), the task's
+   completed work as "existing + this run" from the measured execution time (never
+   wall-clock), and the task close. When the story has no open bug, no Blocked outcome and no
+   pending question, it also offers closing the retest task, and the story's close-out once
+   every `[Testing]` task is closed. You can edit the hours or decline single rows. Remaining
+   work is never set.
+
+Afterwards the board is read again, and `report.md` gains a `## Tracker` section with what it
+shows. A story that is not dev-done yet, an unreadable story, or a missing plan turns off only
+that part, and the test results never depend on it. In CI, `Story:` and `TestCase:` do
+nothing. On Jira there are no test plans or outcome records, and completed hours cannot be
+written, so the gates tell you so and ask how to go on; nothing is written in their place.
+
 ## Quick reference
 
 | Mode | Trigger | Behavior |

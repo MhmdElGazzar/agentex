@@ -6,6 +6,7 @@
 - The defect list, in the format below.
 - An **Unstable results** section whenever any scenario is FLAKY.
 - The link: `**Run summary (JSON):** [run-summary.json](./run-summary.json)`
+- A `## Tracker` section whenever a spec carries `Story:`: the board as re-read, skipped and declined rows, and every reason a hook stopped (`tracker-hooks.md` §11). In CI it is the one line "Tracker hooks: off in CI."
 
 ## Defect format
 - **Title**: concise, action-oriented
@@ -13,6 +14,8 @@
 - **Expected** vs **Actual**
 - **Severity**: Critical / High / Medium / Low
 - **Evidence**: screenshot filename or runner log path, console/network notes
+
+Defect text, and every question put to a human, follows `${CLAUDE_PLUGIN_ROOT}/references/question-format.md`.
 
 ## Unstable results (one entry per FLAKY scenario)
 - The attempt-1 symptom, verbatim.
