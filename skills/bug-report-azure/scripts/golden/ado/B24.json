@@ -1,0 +1,497 @@
+{
+  "steps": [
+    {
+      "argv": [
+        "context",
+        "--intent",
+        "{DIR}/intent.json"
+      ],
+      "code": 0,
+      "out": {
+        "ok": true,
+        "mode": "context",
+        "template": {
+          "configured": true,
+          "id": 99,
+          "type": "Bug",
+          "title": "Team bug template",
+          "state": "New"
+        },
+        "parent": {
+          "id": 321,
+          "type": "User Story",
+          "title": "Checkout story",
+          "state": "Active",
+          "url": "https://example.test/workitems/321"
+        },
+        "defaults": {
+          "assignedTo": "qa.engineer@example.com",
+          "environment": "QA",
+          "bugCategory": "Functional",
+          "valueArea": "Business"
+        },
+        "choices": {
+          "assignedTo": [
+            "qa.engineer@example.com"
+          ],
+          "severity": [
+            "1 - Critical",
+            "2 - High",
+            "3 - Medium",
+            "4 - Low"
+          ],
+          "priority": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "environment": [
+            "QA",
+            "UAT",
+            "Prod"
+          ],
+          "bugCategory": [
+            "Functional",
+            "UI",
+            "Data"
+          ]
+        },
+        "requiredInputs": {
+          "assignedTo": {
+            "required": true,
+            "resolved": true,
+            "needsUserInput": false,
+            "choices": [
+              "qa.engineer@example.com"
+            ]
+          }
+        },
+        "supported": {
+          "environment": true,
+          "bugCategory": true,
+          "valueArea": true
+        },
+        "processRequirements": {
+          "agentSupplied": [
+            "title",
+            "assignee",
+            "severity",
+            "priority",
+            "reproduction details"
+          ],
+          "automatic": [],
+          "unsupported": [
+            "required foo"
+          ]
+        },
+        "testPlan": {
+          "configured": true,
+          "id": "3"
+        },
+        "metadata": {
+          "refreshed": true,
+          "builtAt": "<BUILT_AT>"
+        },
+        "duplicateCandidates": [],
+        "duplicateReview": {
+          "reviewId": "dd2571c89849e16e57608ef7d31f12fcbbd1a165396ae90379b9d3aca8b825fa",
+          "strategy": "lexical-idf-recall-v0",
+          "view": "shortlist",
+          "defaultShortlistSize": 25,
+          "totalCandidates": 0,
+          "shownCandidates": 0,
+          "omittedCandidateCount": 0,
+          "truncated": false,
+          "pinnedExactTitleCount": 0,
+          "shortlistCandidateIds": [],
+          "lowSignal": false
+        },
+        "nothingWritten": true
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Bug/fields?$expand=allowedValues&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/99?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?$expand=all&api-version=7.1",
+          "body": null
+        }
+      ]
+    },
+    {
+      "argv": [
+        "prepare",
+        "--intent",
+        "{DIR}/intent.json",
+        "--duplicate-review",
+        "dd2571c89849e16e57608ef7d31f12fcbbd1a165396ae90379b9d3aca8b825fa",
+        "--plan",
+        "{DIR}/plan.json"
+      ],
+      "code": 0,
+      "out": {
+        "ok": true,
+        "mode": "plan",
+        "approvalId": "<APPROVAL_ID>",
+        "planFile": "<CWD>/plan.json",
+        "approval": {
+          "bug": {
+            "title": "Payment fails at checkout",
+            "parent": {
+              "id": 321,
+              "type": "User Story",
+              "title": "Checkout story",
+              "state": "Active",
+              "url": "https://example.test/workitems/321"
+            },
+            "severity": "1 - Critical",
+            "priority": 1,
+            "classificationReason": "The core checkout flow is blocked with no workaround.",
+            "assignedTo": "qa.engineer@example.com",
+            "summary": "Clicking Pay shows an error page",
+            "steps": [
+              "Open checkout",
+              "Enter valid card details",
+              "Click Pay"
+            ],
+            "expected": "The order confirmation is shown",
+            "actual": "An HTTP 500 page is shown",
+            "environment": "QA",
+            "bugCategory": "Functional",
+            "valueArea": "Business",
+            "placement": {
+              "area": "Sample Project\\Checkout",
+              "iteration": "Sample Project\\Sprint 9"
+            },
+            "testConfiguration": "Windows 11 / Chrome",
+            "template": {
+              "configured": true,
+              "id": 99,
+              "type": "Bug",
+              "title": "Team bug template",
+              "state": "New"
+            }
+          },
+          "evidence": {
+            "attach": [
+              {
+                "file": "<CWD>/evidence.png",
+                "ok": true,
+                "format": "png",
+                "width": 1280,
+                "height": 720,
+                "bytes": 16441,
+                "blankScore": 0.00444,
+                "issues": []
+              }
+            ],
+            "reject": [],
+            "screenshotWaiver": false,
+            "invalidEvidenceOverride": false
+          },
+          "duplicateReview": {
+            "reviewId": "dd2571c89849e16e57608ef7d31f12fcbbd1a165396ae90379b9d3aca8b825fa",
+            "strategy": "lexical-idf-recall-v0",
+            "defaultShortlistSize": 25,
+            "totalCandidates": 0,
+            "pinnedExactTitleCount": 0,
+            "shortlistCandidateIds": []
+          },
+          "duplicateDecision": "no exception requested",
+          "testCase": {
+            "action": "fail-existing",
+            "planId": 3,
+            "testCaseId": 77,
+            "testCase": {
+              "id": 77,
+              "title": "Pay by card",
+              "state": "Ready"
+            },
+            "suite": {
+              "id": 4,
+              "name": "Regression"
+            }
+          },
+          "writePlan": [
+            {
+              "scope": "bug",
+              "step": "upload-evidence",
+              "effect": "Upload evidence evidence.png",
+              "file": "<CWD>/evidence.png"
+            },
+            {
+              "scope": "bug",
+              "step": "create-bug",
+              "effect": "Create Bug “Payment fails at checkout”"
+            },
+            {
+              "scope": "bug",
+              "step": "link-parent",
+              "effect": "Make User Story #321 the Bug's parent"
+            },
+            {
+              "scope": "bug",
+              "step": "set-reproduction-and-evidence",
+              "effect": "Set reproduction details and attach the uploaded evidence"
+            },
+            {
+              "scope": "test-case",
+              "step": "create-run",
+              "effect": "Create a test run for Test Case #77"
+            },
+            {
+              "scope": "test-case",
+              "step": "record-failed-result",
+              "effect": "Record Test Case #77 as Failed and associate the new Bug"
+            },
+            {
+              "scope": "test-case",
+              "step": "complete-run",
+              "effect": "Complete the test run"
+            },
+            {
+              "scope": "test-case",
+              "step": "link-tested-by",
+              "effect": "Link Test Case #77 to the new Bug"
+            }
+          ],
+          "nothingWritten": true
+        }
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/99?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "POST",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+          "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Bug' AND [System.TeamProject]='Sample Project' AND [System.Title]='Payment fails at checkout'\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/$Bug?validateOnly=true&api-version=7.1",
+          "body": "[{\"op\":\"add\",\"path\":\"/fields/System.Title\",\"value\":\"Payment fails at checkout\"},{\"op\":\"add\",\"path\":\"/fields/System.AreaPath\",\"value\":\"Sample Project\\\\Checkout\"},{\"op\":\"add\",\"path\":\"/fields/System.IterationPath\",\"value\":\"Sample Project\\\\Sprint 9\"},{\"op\":\"add\",\"path\":\"/fields/System.AssignedTo\",\"value\":\"qa.engineer@example.com\"},{\"op\":\"add\",\"path\":\"/fields/Microsoft.VSTS.Common.Priority\",\"value\":1},{\"op\":\"add\",\"path\":\"/fields/Microsoft.VSTS.Common.Severity\",\"value\":\"1 - Critical\"},{\"op\":\"add\",\"path\":\"/fields/Microsoft.VSTS.Common.ValueArea\",\"value\":\"Business\"},{\"op\":\"add\",\"path\":\"/fields/Custom.Environment\",\"value\":\"QA\"},{\"op\":\"add\",\"path\":\"/fields/Custom.BugCategory\",\"value\":\"Functional\"}]"
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/77?api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/Plans/3/suites?api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/Plans/3/Suites/4/TestPoint?testCaseId=77&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/Plans/3/suites?api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/Plans/3/Suites/4/TestPoint?testCaseId=77&api-version=7.1",
+          "body": null
+        }
+      ],
+      "artifacts": {
+        "plan.json": {
+          "kind": "agentex.azure-bug-plan",
+          "schemaVersion": 1,
+          "preparedAt": "2026-09-08T12:00:00.000Z",
+          "trackerKey": "4323b9ff2cbe6e839c97ebf890a365d1ecec02e549724a28abc2b8e86eb37f02",
+          "attachmentProofs": [
+            {
+              "file": "<CWD>/evidence.png",
+              "exists": true,
+              "bytes": 16441,
+              "sha256": "6d6d1d52c532e19cef249e21be0be6b084778975ab0c7b23959b82bd8faafe50"
+            }
+          ],
+          "bugSpec": {
+            "title": "Payment fails at checkout",
+            "severity": "1 - Critical",
+            "priority": 1,
+            "parentStoryId": 321,
+            "assignedTo": "qa.engineer@example.com",
+            "summary": "Clicking Pay shows an error page",
+            "steps": [
+              "Open checkout",
+              "Enter valid card details",
+              "Click Pay"
+            ],
+            "expected": "The order confirmation is shown",
+            "actual": "An HTTP 500 page is shown",
+            "environment": "QA",
+            "bugCategory": "Functional",
+            "valueArea": "Business",
+            "areaPath": "Sample Project\\Checkout",
+            "iterationPath": "Sample Project\\Sprint 9",
+            "attachments": [
+              "<CWD>/evidence.png"
+            ]
+          },
+          "flags": {
+            "allowDuplicate": false,
+            "noScreenshots": false,
+            "force": false
+          },
+          "testCase": {
+            "action": "fail-existing",
+            "planId": 3,
+            "testCaseId": 77
+          },
+          "approval": {
+            "bug": {
+              "title": "Payment fails at checkout",
+              "parent": {
+                "id": 321,
+                "type": "User Story",
+                "title": "Checkout story",
+                "state": "Active",
+                "url": "https://example.test/workitems/321"
+              },
+              "severity": "1 - Critical",
+              "priority": 1,
+              "classificationReason": "The core checkout flow is blocked with no workaround.",
+              "assignedTo": "qa.engineer@example.com",
+              "summary": "Clicking Pay shows an error page",
+              "steps": [
+                "Open checkout",
+                "Enter valid card details",
+                "Click Pay"
+              ],
+              "expected": "The order confirmation is shown",
+              "actual": "An HTTP 500 page is shown",
+              "environment": "QA",
+              "bugCategory": "Functional",
+              "valueArea": "Business",
+              "placement": {
+                "area": "Sample Project\\Checkout",
+                "iteration": "Sample Project\\Sprint 9"
+              },
+              "testConfiguration": "Windows 11 / Chrome",
+              "template": {
+                "configured": true,
+                "id": 99,
+                "type": "Bug",
+                "title": "Team bug template",
+                "state": "New"
+              }
+            },
+            "evidence": {
+              "attach": [
+                {
+                  "file": "<CWD>/evidence.png",
+                  "ok": true,
+                  "format": "png",
+                  "width": 1280,
+                  "height": 720,
+                  "bytes": 16441,
+                  "blankScore": 0.00444,
+                  "issues": []
+                }
+              ],
+              "reject": [],
+              "screenshotWaiver": false,
+              "invalidEvidenceOverride": false
+            },
+            "duplicateReview": {
+              "reviewId": "dd2571c89849e16e57608ef7d31f12fcbbd1a165396ae90379b9d3aca8b825fa",
+              "strategy": "lexical-idf-recall-v0",
+              "defaultShortlistSize": 25,
+              "totalCandidates": 0,
+              "pinnedExactTitleCount": 0,
+              "shortlistCandidateIds": []
+            },
+            "duplicateDecision": "no exception requested",
+            "testCase": {
+              "action": "fail-existing",
+              "planId": 3,
+              "testCaseId": 77,
+              "testCase": {
+                "id": 77,
+                "title": "Pay by card",
+                "state": "Ready"
+              },
+              "suite": {
+                "id": 4,
+                "name": "Regression"
+              }
+            },
+            "writePlan": [
+              {
+                "scope": "bug",
+                "step": "upload-evidence",
+                "effect": "Upload evidence evidence.png",
+                "file": "<CWD>/evidence.png"
+              },
+              {
+                "scope": "bug",
+                "step": "create-bug",
+                "effect": "Create Bug “Payment fails at checkout”"
+              },
+              {
+                "scope": "bug",
+                "step": "link-parent",
+                "effect": "Make User Story #321 the Bug's parent"
+              },
+              {
+                "scope": "bug",
+                "step": "set-reproduction-and-evidence",
+                "effect": "Set reproduction details and attach the uploaded evidence"
+              },
+              {
+                "scope": "test-case",
+                "step": "create-run",
+                "effect": "Create a test run for Test Case #77"
+              },
+              {
+                "scope": "test-case",
+                "step": "record-failed-result",
+                "effect": "Record Test Case #77 as Failed and associate the new Bug"
+              },
+              {
+                "scope": "test-case",
+                "step": "complete-run",
+                "effect": "Complete the test run"
+              },
+              {
+                "scope": "test-case",
+                "step": "link-tested-by",
+                "effect": "Link Test Case #77 to the new Bug"
+              }
+            ],
+            "nothingWritten": true
+          },
+          "approvalId": "<APPROVAL_ID>"
+        }
+      }
+    }
+  ]
+}

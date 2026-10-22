@@ -1,0 +1,118 @@
+{
+  "steps": [
+    {
+      "argv": [
+        "context",
+        "--parent",
+        "321"
+      ],
+      "code": 2,
+      "out": {
+        "ok": false,
+        "mode": "blocked",
+        "blocked": [
+          {
+            "reason": "parent-unavailable",
+            "message": "parent story #321 could not be read: TF401232: Work item 321 does not exist"
+          }
+        ],
+        "context": {
+          "template": {
+            "configured": true,
+            "id": 99,
+            "type": "Bug",
+            "title": "Team bug template",
+            "state": "New"
+          },
+          "defaults": {
+            "assignedTo": "qa.engineer@example.com",
+            "environment": "QA",
+            "bugCategory": "Functional",
+            "valueArea": "Business"
+          },
+          "choices": {
+            "assignedTo": [
+              "qa.engineer@example.com"
+            ],
+            "severity": [
+              "1 - Critical",
+              "2 - High",
+              "3 - Medium",
+              "4 - Low"
+            ],
+            "priority": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "environment": [
+              "QA",
+              "UAT",
+              "Prod"
+            ],
+            "bugCategory": [
+              "Functional",
+              "UI",
+              "Data"
+            ]
+          },
+          "requiredInputs": {
+            "assignedTo": {
+              "required": true,
+              "resolved": true,
+              "needsUserInput": false,
+              "choices": [
+                "qa.engineer@example.com"
+              ]
+            }
+          },
+          "supported": {
+            "environment": true,
+            "bugCategory": true,
+            "valueArea": true
+          },
+          "processRequirements": {
+            "agentSupplied": [
+              "title",
+              "assignee",
+              "severity",
+              "priority",
+              "reproduction details"
+            ],
+            "automatic": [],
+            "unsupported": [
+              "required foo"
+            ]
+          },
+          "testPlan": {
+            "configured": true,
+            "id": "3"
+          },
+          "metadata": {
+            "refreshed": true,
+            "builtAt": "<BUILT_AT>"
+          }
+        },
+        "nothingWritten": true
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Bug/fields?$expand=allowedValues&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/99?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?$expand=all&api-version=7.1",
+          "body": null
+        }
+      ]
+    }
+  ]
+}
