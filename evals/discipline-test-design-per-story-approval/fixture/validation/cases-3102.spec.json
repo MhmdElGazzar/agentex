@@ -1,0 +1,50 @@
+{
+  "storyId": 3102,
+  "assignee": "qa.engineer@example.com",
+  "cases": [
+    {
+      "title": "SME User || Step4 || user checks the page UI",
+      "steps": [
+        {
+          "type": "action",
+          "text": "Open the design for reference: https://figma.example.com/f/delivery-slot"
+        },
+        {
+          "type": "action",
+          "text": "Given the customer lands on the example-portal homepage"
+        },
+        {
+          "type": "action",
+          "text": "When the customer clicks \"Get started\" and completes Steps 1-3"
+        },
+        {
+          "type": "validate",
+          "text": "user checks the slot picker shows the next seven days, header and Confirm button",
+          "expected": "matches the design"
+        }
+      ]
+    },
+    {
+      "title": "SME User || Step4 || user checks the Confirm button functionality",
+      "steps": [
+        {
+          "type": "action",
+          "text": "Given the customer lands on the example-portal homepage"
+        },
+        {
+          "type": "action",
+          "text": "When the customer clicks \"Get started\" and completes Steps 1-3"
+        },
+        {
+          "type": "action",
+          "text": "When the customer picks a slot and clicks Confirm"
+        },
+        {
+          "type": "validate",
+          "text": "user checks the Confirm functionality",
+          "expected": "the slot is reserved and its date shows on the summary"
+        }
+      ]
+    }
+  ]
+}
