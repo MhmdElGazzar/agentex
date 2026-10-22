@@ -792,6 +792,11 @@ const isWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && c.url.incl
     assert.deepStrictEqual(set.out, { ok: true, testDesign: { approval: 'per-story', independentCoverageCheck: false } });
   });
 
+  await test('S-4: settings defaults are {approval: consolidated, independentCoverageCheck: true} (AC6)', async () => {
+    const { out } = await run(['settings'], { cwd: sproj() });
+    assert.deepStrictEqual(out, { ok: true, testDesign: { approval: 'consolidated', independentCoverageCheck: true } });
+  });
+
   await test('S-3: settings with a malformed value exits 2 naming the key', async () => {
     const a = await run(['settings'], { cwd: sproj({ approval: 'bulk' }) });
     assert.strictEqual(a.code, 2);
