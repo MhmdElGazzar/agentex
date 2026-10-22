@@ -12,6 +12,9 @@
 //      step prefix found: `api:` `db:` `kb:` `ui-check:` — as a list item, `2. api:`, or `Step 4: api:`.
 //   3. `ui-check` needs a live page, so it always adds `browser`.
 //   4. An unreadable spec resolves to `browser` (the strictest checks) and is listed in `unreadable`.
+// Tracker links (optional): a `Story: <id>` header (before the first `## `) and `TestCase: <id>[, <id>...]`
+// lines (anywhere outside comments and fences) are reported per spec under a top-level `tracker` key,
+// present only when some spec has either. A Story value that is not exactly one id is listed in `invalid`.
 // Folders are walked recursively for *.md; README.md files and anything under .auth/ are skipped.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -45,20 +48,48 @@ function driversOfText(text) {
   return [...set].sort();
 }
 
+const STORY_ID = /^(?:\d+|[A-Za-z][A-Za-z0-9]*-\d+)$/;
+
+function parseTrackerHeaders(text) {
+  const clean = text.replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?```/g, '');
+  const out = {};
+  const invalid = [];
+  const sm = clean.split(/^##\s/m)[0].match(/^[ \t]*Story[ \t]*:[ \t]*(.*)$/im);
+  if (sm) {
+    const value = sm[1].trim();
+    if (STORY_ID.test(value)) out.story = value;
+    else invalid.push({ field: 'Story', value, reason: 'not exactly one id (a numeric work item id or a Jira key such as KAN-12)' });
+  }
+  const caseIds = [];
+  for (const m of clean.matchAll(/^[ \t]*(?:[-*+][ \t]+)?TestCase[ \t]*:[ \t]*(.*)$/gim)) {
+    for (const id of m[1].split(',').map((x) => x.trim()).filter(Boolean)) if (!caseIds.includes(id)) caseIds.push(id);
+  }
+  out.caseIds = caseIds;
+  if (invalid.length) out.invalid = invalid;
+  return out;
+}
+
 function specDrivers(targets, cwd = process.cwd()) {
   const perSpec = {};
+  const tracker = {};
   const unreadable = [];
   for (const t of targets) {
     const abs = path.resolve(cwd, t);
     for (const f of listSpecs(abs)) {
       const key = path.relative(cwd, f).split(path.sep).join('/');
-      try { perSpec[key] = driversOfText(fs.readFileSync(f, 'utf8')); }
+      try {
+        const text = fs.readFileSync(f, 'utf8');
+        perSpec[key] = driversOfText(text);
+        const th = parseTrackerHeaders(text);
+        if (th.story !== undefined || th.caseIds.length || th.invalid) tracker[key] = th;
+      }
       catch { perSpec[key] = ['browser']; unreadable.push(key); }
     }
   }
   const drivers = [...new Set(Object.values(perSpec).flat())].sort();
   const unknown = drivers.filter((d) => !KNOWN.includes(d));
-  return { drivers: drivers.length ? drivers : ['browser'], perSpec, unreadable, ...(unknown.length ? { unknown } : {}) };
+  return { drivers: drivers.length ? drivers : ['browser'], perSpec, unreadable, ...(unknown.length ? { unknown } : {}),
+    ...(Object.keys(tracker).length ? { tracker } : {}) };
 }
 
 function main(argv) {
@@ -72,4 +103,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { specDrivers, driversOfText, KNOWN };
+module.exports = { specDrivers, driversOfText, parseTrackerHeaders, KNOWN };

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { specDrivers, driversOfText } = require('./spec_drivers.js');
+const { specDrivers, driversOfText, parseTrackerHeaders } = require('./spec_drivers.js');
 
 const SCRIPT = path.join(__dirname, 'spec_drivers.js');
 let passed = 0; const failures = [];
@@ -118,6 +118,41 @@ test('CLI: one JSON line, exit 0; --all reads test/; usage errors exit 2', () =>
   p = spawnSync(process.execPath, [SCRIPT, 'test/nope.md'], { cwd: dir, encoding: 'utf8' });
   assert.strictEqual(p.status, 2);
   assert.match(JSON.parse(p.stdout).error, /not found/);
+});
+
+test('parseTrackerHeaders: Story header (before the first ##) and TestCase lines, outside comments and fences', () => {
+  const t = '# Spec\nStory: 4821\n## Scenarios\n### Login\nTestCase: 11, 12\n- TestCase: 13\n<!-- TestCase: 99 -->\n```\nTestCase: 98\n```\n';
+  assert.deepStrictEqual(parseTrackerHeaders(t), { story: '4821', caseIds: ['11', '12', '13'] });
+  assert.deepStrictEqual(parseTrackerHeaders('# S\n## A\nStory: 7\n'), { caseIds: [] }, 'Story after the first ## is not a header');
+  assert.deepStrictEqual(parseTrackerHeaders('# S\nStory: KAN-12\n'), { story: 'KAN-12', caseIds: [] });
+  assert.deepStrictEqual(parseTrackerHeaders('# S\nDrivers: api\n## A\n1. Open\n'), { caseIds: [] });
+});
+
+test('parseTrackerHeaders: a Story value that is not exactly one id is listed with a reason', () => {
+  for (const bad of ['12, 13', 'abc', 'KAN 12', '12 13', '']) {
+    const r = parseTrackerHeaders(`# S\nStory: ${bad}\n## A\n`);
+    assert.strictEqual(r.story, undefined, bad);
+    assert.strictEqual(r.invalid.length, 1, bad);
+    assert.strictEqual(r.invalid[0].field, 'Story');
+    assert.strictEqual(r.invalid[0].value, bad.trim());
+    assert.ok(r.invalid[0].reason.length > 0);
+  }
+});
+
+test('no spec with Story/TestCase: output has no tracker key and is byte-identical to the baseline shape', () => {
+  const dir = project({ 'a.md': '# A\nDrivers: db\n## S\n', 'b.md': '# B\n## S\n1. Open\n' });
+  const r = specDrivers(['a.md', 'b.md'], dir);
+  assert.deepStrictEqual(Object.keys(r), ['drivers', 'perSpec', 'unreadable']);
+  assert.strictEqual(JSON.stringify(r), '{"drivers":["browser","db"],"perSpec":{"a.md":["db"],"b.md":["browser"]},"unreadable":[]}');
+});
+
+test('the tracker key appears, per spec, only when some spec has a Story or a TestCase line', () => {
+  const dir = project({ 'a.md': '# A\nStory: 5\n## S\nTestCase: 1\n', 'b.md': '# B\n## S\n1. Open\n', 'c.md': '# C\nStory: x y\n## S\n' });
+  const r = specDrivers(['a.md', 'b.md', 'c.md'], dir);
+  assert.deepStrictEqual(r.tracker['a.md'], { story: '5', caseIds: ['1'] });
+  assert.strictEqual(r.tracker['b.md'], undefined, 'a spec with neither is absent');
+  assert.strictEqual(r.tracker['c.md'].invalid[0].field, 'Story');
+  assert.deepStrictEqual(r.drivers, ['browser'], 'drivers are unchanged by the headers');
 });
 
 for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
