@@ -58,7 +58,7 @@ function parseTrackerHeaders(text) {
   if (sm) {
     const value = sm[1].trim();
     if (STORY_ID.test(value)) out.story = value;
-    else invalid.push({ field: 'Story', value, reason: 'not exactly one id (a numeric work item id or a Jira key such as KAN-12)' });
+    else invalid.push({ field: 'Story', value, reason: 'not exactly one id (a numeric work item id or a Jira key such as PROJ-12)' });
   }
   const caseIds = [];
   for (const m of clean.matchAll(/^[ \t]*(?:[-*+][ \t]+)?TestCase[ \t]*:[ \t]*(.*)$/gim)) {

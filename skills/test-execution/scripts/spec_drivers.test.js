@@ -124,7 +124,7 @@ test('parseTrackerHeaders: Story header (before the first ##) and TestCase lines
   const t = '# Spec\nStory: 4821\n## Scenarios\n### Login\nTestCase: 11, 12\n- TestCase: 13\n<!-- TestCase: 99 -->\n```\nTestCase: 98\n```\n';
   assert.deepStrictEqual(parseTrackerHeaders(t), { story: '4821', caseIds: ['11', '12', '13'] });
   assert.deepStrictEqual(parseTrackerHeaders('# S\n## A\nStory: 7\n'), { caseIds: [] }, 'Story after the first ## is not a header');
-  assert.deepStrictEqual(parseTrackerHeaders('# S\nStory: KAN-12\n'), { story: 'KAN-12', caseIds: [] });
+  assert.deepStrictEqual(parseTrackerHeaders('# S\nStory: PROJ-12\n'), { story: 'PROJ-12', caseIds: [] });
   assert.deepStrictEqual(parseTrackerHeaders('# S\nDrivers: api\n## A\n1. Open\n'), { caseIds: [] });
 });
 
