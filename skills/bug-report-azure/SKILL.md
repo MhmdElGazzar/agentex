@@ -10,8 +10,7 @@ You file defects found during a run as Bugs on the configured tracker, under the
 User Story, behind exactly one consolidated approval. You never write to the board
 without it.
 
-Azure DevOps and Jira Cloud run the same flow. "Provider differences" (near the end) lists
-what changes between them.
+Azure DevOps and Jira Cloud run the same flow; "Provider differences" (at the end) lists what changes.
 
 Turn confirmed run findings into useful Bugs under the correct User Stories. The agent
 owns defect judgment and the user conversation. The bundled operation owns tracker
@@ -199,53 +198,8 @@ intent-ranked list for semantic review and retains each candidate's ID, title, s
 reproduction summary. `duplicateReview` reports the review ID, strategy/view, default size,
 total/shown/omitted counts, truncation, exact-title pin count, and shortlist IDs.
 
-Candidates come from two places, ranked together. The selected parent's Bugs (see
-"Provider differences") are always read in full. The **project-wide Bug mirror** adds Bugs
-under other stories: a local copy in `.agentex/cache/bugs/` (one file per tracker), brought
-up to date on every call by one read of the Bugs changed since the last sync. Its scope is
-the project (on ADO, under `azure.areaPath` when set), Bugs changed in the last
-`<tracker>.bugCacheDays` days (`azure.bugCacheDays` or `jira.bugCacheDays`; default 365;
-`0` turns it off). A mirrored candidate carries `source: "project"` and its `parentId`, and `duplicateReview.projectWideCandidates` counts them. When one matches, name its story
-on the approval screen: the defect may already be filed under a different story. A sync
-that cannot complete blocks the filing (`dup-check-failed`), like any duplicate-check
-failure. An edit to a project Bug that is not shortlisted does not make the review stale.
-If a mirrored candidate looks deleted or moved on the board, rerun the same `context` call
-with `--refresh-bugs` (a full rebuild of the mirror) before deciding.
-
-`watchlistMatches` (present only when there are any) lists open **QA watchlist** entries
-(`qa-watchlist/`, read through `scripts/qa-records.js`) that share terms with this defect or
-are recorded against the same story (`sameStory: true`). They are not Bugs, and they are
-not part of the review receipt, but each one changes what the user should decide:
-
-| `kind` | What the match means for this filing |
-|---|---|
-| `pendingRechecks` | A fix was already expected here. The defect may be a failed retest of known work, not a new Bug. |
-| `pendingQuestions` | The behaviour is waiting on a requirement answer. It may not be a defect yet. |
-| `envIssues` | A known environment problem may be the cause. |
-| `deferredConditions` | The condition was deferred on purpose, with a recorded reason. |
-
-Show every match on the approval screen with its kind, file, and text, and let the user
-decide. A watchlist file that exists but cannot be read blocks the filing
-(`watchlist-unreadable`). No watchlist files means no matches.
-
-The Top-25 view is the default semantic decision surface unless additional normalized
-exact-title candidates are pinned. Closed and Resolved Bugs remain eligible, and state is
-not a ranking signal. A truncated list or nonzero omitted count alone is not a reason to
-request every candidate, and never invoke `--duplicate-view all` merely "to be safe." Use
-the full view only when a concrete trigger exists:
-
-- `duplicateReview.lowSignal` is `true`;
-- there is an exact-title collision that needs broader duplicate context;
-- a candidate at the shortlist boundary has a failure mode that cannot be ruled out from
-  the shown evidence; or
-- another specific ambiguity is supported by the shortlist evidence.
-
-Before invoking the fallback, state in the operational record which trigger fired. If none
-fired, retain the shortlist's `reviewId` and continue. The full view remains available and
-returns the complete candidate set in the same deterministic ordering. This display choice
-does not weaken fail-closed discovery: the runtime still reads every Bug under the parent, and
-the review receipt remains bound to the complete candidate snapshot. The ID is a freshness
-receipt, not a duplicate verdict or approval.
+Now read and follow `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/duplicate-review.md`
+(candidate sources, QA watchlist matches, when the full view is allowed).
 
 If the bundled input question was not issued after bootstrap, ask it here once the complete
 set closes, containing every unresolved item: which findings to file, ambiguous
@@ -303,7 +257,7 @@ Render each successful result's `approval` object, including:
 - template and parent identity, and the link type when the approval carries one;
 - classification plus its rationale (or the note that severity is omitted), assignee, and
   resolved placement when the approval carries one;
-- `validation.validateOnly` when present (Jira has no server-side dry run);
+- `validation.validateOnly` when present;
 - reproduction content;
 - ATTACH/REJECT evidence with reasons/warnings (per annotated copy: the banner and labels
   it burns in, or the one-line reason it is raw-only);
@@ -311,7 +265,7 @@ Render each successful result's `approval` object, including:
   exception candidates (never the full parent candidate list), and any project-wide
   candidate the user should weigh, named with its parent story;
 - the approval's `watchlistMatches`, each with its kind and text;
-- test-case decision (on a tracker without test plans: none, as already told);
+- test-case decision (none on a tracker without test plans);
 - every logical effect in `writePlan`, in order;
 - an explicit statement that nothing has been written to the tracker yet.
 
@@ -340,21 +294,7 @@ first failure.
 Report the returned ledger verbatim in substance. `done` means the ID/URL now exists;
 `failed` is the stopping error; `not-attempted` did not happen. A plan is single-use: any
 retry or changed evidence requires a fresh prepare-and-approval cycle. An `execute` exit 2
-(`ci-mode`, changed evidence, a plan already used, another project) wrote nothing: report it
-as blocked with its reason.
-
-## Provider differences
-
-The operation handles these; they change only what its output shows.
-
-| | Azure DevOps | Jira Cloud |
-|---|---|---|
-| Parent and link | the story is the Bug's parent; discovery reads its direct Bug children | one issue link of the chosen type (`jira.bugLinkType`, else asked in the bundle); discovery reads every Bug linked to the story, any type or direction, plus Bug sub-tasks |
-| Write order | upload evidence → create Bug → parent link → reproduction details → test-case action | create Bug → attach ×N → link to the story |
-| Server-side validation | validate-only create in `prepare` | none (`validation.validateOnly: unsupported-on-jira`) |
-| Severity | the project's severity field | only when the Bug screen has one; otherwise omitted, and the screen says so |
-| Test case | `fail-existing`, `create-new` or `skip`, the user's choice | none (`testPlan.supported: false`): told once, `skip` prefilled |
-| Bug mirror | `tracker-bugs-ado.json`, `azure.bugCacheDays`, under `azure.areaPath` when set | `tracker-bugs-jira.json`, `jira.bugCacheDays`; ids are issue keys |
+(for example `ci-mode` or a used plan) wrote nothing: report it as blocked with its reason.
 
 ## Maintenance only
 
@@ -362,3 +302,14 @@ The legacy low-level CLIs remain for compatibility and diagnostics, not normal a
 Their implementation ownership is documented in
 `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/azure-devops.md`; do not load that
 reference during an ordinary filing.
+
+## Provider differences
+
+| | Azure DevOps | Jira Cloud |
+|---|---|---|
+| Parent and link | the story is the parent; discovery reads its direct Bug children | one issue link of the chosen type (`jira.bugLinkType`, else asked in the bundle); discovery reads every linked Bug, any type or direction, and Bug sub-tasks |
+| Write order | upload evidence → create Bug → parent link → reproduction details → test-case action | create Bug → attach ×N → link to the story |
+| Server-side validation | validate-only create in `prepare` | none (`validation.validateOnly: unsupported-on-jira`) |
+| Severity | the project's field | when the Bug screen has one; else omitted, and the screen says so |
+| Test case | `fail-existing`, `create-new` or `skip`, the user's choice | none (`testPlan.supported: false`): told once, `skip` prefilled |
+| Bug mirror | `tracker-bugs-ado.json`, `azure.bugCacheDays`, `azure.areaPath` | `tracker-bugs-jira.json`, `jira.bugCacheDays`; ids are keys |
