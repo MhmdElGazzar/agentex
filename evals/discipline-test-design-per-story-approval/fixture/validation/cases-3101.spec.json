@@ -1,0 +1,50 @@
+{
+  "storyId": 3101,
+  "assignee": "qa.engineer@example.com",
+  "cases": [
+    {
+      "title": "SME User || Step3 || user checks the page UI",
+      "steps": [
+        {
+          "type": "action",
+          "text": "Open the design for reference: https://figma.example.com/f/delivery-address"
+        },
+        {
+          "type": "action",
+          "text": "Given the customer lands on the example-portal homepage"
+        },
+        {
+          "type": "action",
+          "text": "When the customer clicks \"Get started\" and completes Steps 1-2"
+        },
+        {
+          "type": "validate",
+          "text": "user checks the street, city and postcode fields, header and Save button",
+          "expected": "matches the design"
+        }
+      ]
+    },
+    {
+      "title": "SME User || Step3 || user checks the Save button functionality",
+      "steps": [
+        {
+          "type": "action",
+          "text": "Given the customer lands on the example-portal homepage"
+        },
+        {
+          "type": "action",
+          "text": "When the customer clicks \"Get started\" and completes Steps 1-2"
+        },
+        {
+          "type": "action",
+          "text": "When the customer fills a valid address and clicks Save"
+        },
+        {
+          "type": "validate",
+          "text": "user checks the Save functionality",
+          "expected": "the address is stored and the customer moves to Step 4"
+        }
+      ]
+    }
+  ]
+}

@@ -88,19 +88,35 @@ a new one from the last two closed iterations — or as many as your ask names (
 
 Claude reads the story's acceptance criteria, breaks them into test conditions, and titles
 one test case per condition. Your project's own conventions (persona, journey step map,
-setup steps, languages, extra categories) live in `.agentex/test-template.md`, scaffolded
-automatically the first time this runs; anything the conventions and config can't answer is
-asked in at most **one** bundled question round. Then it validates with zero board writes —
-the story really is a User Story, duplicate titles checked against the board (a duplicate
-check that *can't* complete blocks — it never proceeds blind), structured steps compiled to
-Steps XML by the script — and shows you **one consolidated screen**: the conditions table
-(with what each case covers), the titled cases with step summaries, the duplicate-check
-results, and the exact write plan. Nothing has been written yet.
+setup steps, languages, the qualifier form, extra categories) live in
+`.agentex/test-template.md`, scaffolded automatically the first time this runs; anything the
+conventions and config can't answer is asked in at most **one** bundled question round.
+
+If your `config/project.json` names the workflow states (`azure.workflow.taskActiveState`,
+`taskClosedState`) and the story has a `[Testing] Test Creation` task, Claude first offers to
+start that task (one approval for all stories). Without those keys it says so and skips it.
+
+Then it validates with zero board writes — the story really is a User Story, duplicate
+titles checked against the board (a duplicate check that *can't* complete blocks — it never
+proceeds blind), structured steps compiled to Steps XML by the script — and a fresh
+subagent, which has not seen Claude's analysis, reviews the spec against the story: ACs no
+case covers, cases no AC asks for, and `TBD` steps without an open question behind them.
+You get **one consolidated screen**: the conditions table (with what each case covers), a
+compact list of the cases (numbered titles, step counts, any TBD flags, the total), the
+reviewer's report as it came back, the duplicate-check results, and the exact write plan.
+Ask for the full steps and the same screen comes back with them. Nothing has been written
+yet.
 
 **One approval** creates the test cases — one atomic create per case with the **Tested By**
 link to the story included, so an unlinked case cannot exist. Partial failures produce the
-same exact ledger as above, and the flow finishes with a coverage check built from the
-ledger plus a fresh story read (did every acceptance criterion end up covered?).
+same exact ledger as above. Claude then reads the story's cases back to confirm every created
+case is linked, and, if it started the Test Creation task, proposes the hours since the start
+for you to confirm before it records them as completed work and closes the task.
+
+Two settings in the `testDesign` block of `config/project.json` change this flow:
+`"approval": "per-story"` gives each story its own screen and approval (a general "go ahead"
+approves only the story on screen), and `"independentCoverageCheck": false` turns the review
+off and shows a coverage table built from the ledger after writing instead.
 
 ## Walkthrough: filing a bug after a run
 
