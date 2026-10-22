@@ -1,0 +1,98 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "server-rejected-create",
+        "status": 400,
+        "serverMessage": "TF401320: Rule Error for field Steps",
+        "fields": [
+          {
+            "field": "Microsoft.VSTS.TCM.Steps",
+            "allowedValues": [
+              "only-this"
+            ]
+          }
+        ],
+        "message": "the server rejected a value the cache accepted — the field cache is stale; the real current options are included, ask the user and offer --refresh-fields"
+      }
+    ],
+    "validation": {
+      "assignee": "qa.engineer@example.com",
+      "story": {
+        "id": 101,
+        "type": "User Story",
+        "title": "Capture contact preferences",
+        "state": "Active",
+        "iterationPath": "Sample Project\\Sprint 9",
+        "areaPath": "Sample Project\\Team Area",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/101"
+      },
+      "cases": [
+        {
+          "title": "SME User || Step5 || user checks the page UI & layout <ok>",
+          "duplicates": [],
+          "steps": 3
+        },
+        {
+          "title": "SME User || Step5 || user checks the page text",
+          "duplicates": [],
+          "steps": 3
+        }
+      ],
+      "fields": [
+        {
+          "field": "Microsoft.VSTS.TCM.Steps",
+          "value": "<steps/>",
+          "ok": true
+        }
+      ],
+      "validateOnly": "rejected"
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-ado.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    },
+    "cacheStale": true
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/101?$expand=all&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page UI & layout <ok>'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page text'\"}"
+    },
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Test%20Case/fields?$expand=allowedValues&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/$Test%20Case?validateOnly=true&api-version=7.1",
+      "body": "[{\"op\":\"add\",\"path\":\"/fields/System.Title\",\"value\":\"SME User || Step5 || user checks the page UI & layout <ok>\"},{\"op\":\"add\",\"path\":\"/fields/Microsoft.VSTS.TCM.Steps\",\"value\":\"<steps id=\\\"0\\\" last=\\\"4\\\"><step id=\\\"2\\\" type=\\\"ActionStep\\\"><parameterizedString isformatted=\\\"true\\\">Open the design for reference: https://figma.example.com/f/1</parameterizedString><parameterizedString isformatted=\\\"true\\\"/></step><step id=\\\"3\\\" type=\\\"ActionStep\\\"><parameterizedString isformatted=\\\"true\\\">Given the customer lands on the homepage &amp; completes Steps 1-4</parameterizedString><parameterizedString isformatted=\\\"true\\\"/></step><step id=\\\"4\\\" type=\\\"ValidateStep\\\"><parameterizedString isformatted=\\\"true\\\">user checks the stepper &lt; header &gt; content</parameterizedString><parameterizedString isformatted=\\\"true\\\">matches the design &amp; the copy</parameterizedString></step></steps>\"},{\"op\":\"add\",\"path\":\"/fields/System.IterationPath\",\"value\":\"Sample Project\\\\Sprint 9\"},{\"op\":\"add\",\"path\":\"/fields/System.AreaPath\",\"value\":\"Sample Project\\\\Team Area\"},{\"op\":\"add\",\"path\":\"/fields/System.AssignedTo\",\"value\":\"qa.engineer@example.com\"},{\"op\":\"add\",\"path\":\"/relations/-\",\"value\":{\"rel\":\"Microsoft.VSTS.Common.TestedBy-Reverse\",\"url\":\"https://dev.azure.com/exampleorg/_apis/wit/workItems/101\"}}]"
+    },
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Test%20Case/fields?$expand=allowedValues&api-version=7.1",
+      "body": null
+    }
+  ]
+}

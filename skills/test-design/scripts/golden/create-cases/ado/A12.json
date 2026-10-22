@@ -1,0 +1,71 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "story-not-found",
+        "story": 103,
+        "message": "story #103 could not be read: getWorkItem failed: HTTP 404 — not found (https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/103?$expand=all&api-version=7.1)"
+      }
+    ],
+    "validation": {
+      "assignee": "qa.engineer@example.com",
+      "story": {
+        "id": 103
+      },
+      "cases": [
+        {
+          "title": "SME User || Step5 || user checks the page UI & layout <ok>",
+          "duplicates": [],
+          "steps": 3
+        },
+        {
+          "title": "SME User || Step5 || user checks the page text",
+          "duplicates": [],
+          "steps": 3
+        }
+      ],
+      "fields": [
+        {
+          "field": "Microsoft.VSTS.TCM.Steps",
+          "value": "<steps/>",
+          "ok": true
+        }
+      ]
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-ado.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/103?$expand=all&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page UI & layout <ok>'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page text'\"}"
+    },
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Test%20Case/fields?$expand=allowedValues&api-version=7.1",
+      "body": null
+    }
+  ]
+}

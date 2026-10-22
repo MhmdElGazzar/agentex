@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "story",
+    "--id",
+    "102"
+  ],
+  "code": 1,
+  "out": {
+    "ok": false,
+    "error": {
+      "message": "#102 is a \"Bug\", not a User Story — ask the user for a valid story id"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/102?$expand=all&api-version=7.1",
+      "body": null
+    }
+  ]
+}

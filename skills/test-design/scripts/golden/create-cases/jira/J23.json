@@ -1,0 +1,100 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}",
+    "--execute"
+  ],
+  "code": 1,
+  "out": {
+    "ok": false,
+    "mode": "executed",
+    "ledger": [
+      {
+        "step": "create-artifact",
+        "describe": "create Task \"SME User || Step5 || user checks the page UI & layout <ok>\" (POST /rest/api/3/issue)",
+        "status": "done",
+        "id": "PROJ-71",
+        "url": "https://example.atlassian.net/browse/PROJ-71"
+      },
+      {
+        "step": "link-artifact",
+        "describe": "link \"SME User || Step5 || user checks the page UI & layout <ok>\" -> story PROJ-1 (Relates, POST /rest/api/3/issueLink)",
+        "status": "failed",
+        "reason": "addRelation failed: HTTP 500 (https://example.atlassian.net/rest/api/3/issueLink)"
+      },
+      {
+        "step": "create-artifact",
+        "describe": "create Task \"SME User || Step5 || user checks the page text\" (POST /rest/api/3/issue)",
+        "status": "not-attempted"
+      },
+      {
+        "step": "link-artifact",
+        "describe": "link \"SME User || Step5 || user checks the page text\" -> story PROJ-1 (Relates, POST /rest/api/3/issueLink)",
+        "status": "not-attempted"
+      }
+    ],
+    "created": {
+      "storyId": "PROJ-1",
+      "testCases": [
+        {
+          "id": "PROJ-71",
+          "url": "https://example.atlassian.net/browse/PROJ-71",
+          "title": "SME User || Step5 || user checks the page UI & layout <ok>"
+        }
+      ]
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-jira.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/user/search?query=qa.engineer%40example.com",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/PROJ-1?expand=renderedFields%2Cnames",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/createmeta/PROJ/issuetypes?maxResults=100",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issueLinkType",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"SME User || Step5 || user checks the page UI & layout <ok>\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"SME User || Step5 || user checks the page text\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/createmeta/PROJ/issuetypes/10004?startAt=0&maxResults=100",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/issue",
+      "body": "{\"fields\":{\"project\":{\"key\":\"PROJ\"},\"issuetype\":{\"name\":\"Task\"},\"summary\":\"SME User || Step5 || user checks the page UI & layout <ok>\",\"description\":{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"orderedList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Open the design for reference: https://figma.example.com/f/1\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Given the customer lands on the homepage & completes Steps 1-4\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"user checks the stepper < header > content — Expected: matches the design & the copy\"}]}]}]}]},\"assignee\":{\"accountId\":\"acc-9\"}}}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/issueLink",
+      "body": "{\"type\":{\"name\":\"Relates\"},\"outwardIssue\":{\"key\":\"PROJ-71\"},\"inwardIssue\":{\"key\":\"PROJ-1\"}}"
+    }
+  ]
+}

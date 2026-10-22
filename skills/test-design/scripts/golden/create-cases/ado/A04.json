@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "story",
+    "--id",
+    "103"
+  ],
+  "code": 1,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "error": {
+      "message": "getWorkItem failed: HTTP 404 — not found (https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/103?$expand=all&api-version=7.1)",
+      "op": "getWorkItem",
+      "status": 404,
+      "serverMessage": "not found"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/103?$expand=all&api-version=7.1",
+      "body": null
+    }
+  ]
+}
