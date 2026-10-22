@@ -124,8 +124,8 @@ done, so the story is neither checked nor moved. Only the `[Testing] Test Creati
    ```bash
    node ${CLAUDE_PLUGIN_ROOT}/scripts/tracker.js relations --id <id>,<id> --kind child --out .agentex/scratch/tracker/test-creation-tasks.json
    ```
-2. An empty `taskActiveState`, a disabled task, or no task → say so, naming the key or the
-   story, and go on to Step 1. Never guess a state.
+2. An empty `taskActiveState`, a disabled task, no task, or a failed read → say so, naming
+   the key or the story, and go on to Step 1. Never guess a state.
 3. Otherwise dry-run every task's move (`tracker.js transition --to <taskActiveState>`, plus
    `tracker.js update` for the assignee) and ask **one approval for all tasks**. A choice
    between several candidate assignees rides the same ask. Approved → `--execute`. Declined,
@@ -189,7 +189,7 @@ story in the QA watchlist:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/qa-records.js list --kind pendingQuestions --ref <story> --out .agentex/scratch/qa-records/pending-<story>.json
 ```
 
-Otherwise the point joins the bundled round (Step 6). Test design never posts questions.
+Otherwise (a failed read included) the point joins the bundled round (Step 6). Test design never posts questions.
 
 The mapped conditions table (with a "covers" column) is presented **on the consolidated
 screen** (Step 6) — not as its own confirmation round.
