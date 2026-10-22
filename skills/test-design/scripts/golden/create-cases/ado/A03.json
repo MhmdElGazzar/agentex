@@ -6,7 +6,7 @@
   "out": {
     "ok": false,
     "error": {
-      "message": "--id is required. usage: create-cases.js story --id <id> | create-cases.js --spec <file.json> [--allow-duplicate] [--refresh-fields] [--execute]"
+      "message": "--id is required. usage: create-cases.js story --id <id> | create-cases.js --spec <file.json> [--allow-duplicate] [--refresh-fields] [--execute] | create-cases.js cases --story <id> [--out <file>] | create-cases.js settings"
     }
   },
   "requests": []

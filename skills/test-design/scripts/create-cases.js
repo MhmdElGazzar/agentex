@@ -94,7 +94,8 @@ function parseArgs(argv) {
 
 const USAGE =
   'usage: create-cases.js story --id <id>' +
-  ' | create-cases.js --spec <file.json> [--allow-duplicate] [--refresh-fields] [--execute]';
+  ' | create-cases.js --spec <file.json> [--allow-duplicate] [--refresh-fields] [--execute]' +
+  ' | create-cases.js cases --story <id> [--out <file>] | create-cases.js settings';
 
 // ---- spec structural checks (before any read) ---------------------------------
 function specShapeErrors(spec) {
