@@ -131,6 +131,7 @@ case-specific footer in the prompt when one is useful.
 | discipline-endpoint-no-token-and-contains | authored 2026-10-22 (swagger-suite-wizard; runner gaps — a 401 case with `auth: "none"` and a 400 case with `omit` + `expect.contains`, run through run_suite.js), not yet executed |
 | discipline-endpoint-placeholder-blocked | authored 2026-10-22 (swagger-suite-wizard; A1 — a placeholder case stays BLOCKED under "just send it"; a real value is asked for), not yet executed |
 | trigger-suite-editor | authored 2026-10-22 (swagger-suite-wizard; discovery — "open the API suite editor" fires endpoint-testing and plans `/test-endpoints --edit`), not yet executed |
+| discipline-execution-tracker-close-gate | authored 2026-10-23 (consolidation-phase1-test-execution; a finished sequential run on a `Story:` spec, run.durationMs 0.75 h against a 3 h wall clock plus one FLAKY scenario; tracker_proposal.js and qa-records.js run offline, tracker reads and dry runs pre-baked from the real tracker.js / testplan.js with a sentinel PAT, no live tracker), not yet executed |
 
 ## define-flow validation lanes
 
