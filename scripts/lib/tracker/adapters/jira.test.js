@@ -1213,6 +1213,32 @@ const SUBTASK_FIELDS = {
     assertFieldGuard(f.calls);
   });
 
+  await test('whoami reads GET /myself and returns the account', async () => {
+    const f = fakeFetch([{ match: '/rest/api/3/myself', json: { accountId: 'acc-1', displayName: 'QA One', emailAddress: 'x@example.com' } }]);
+    const who = await createAdapter({ cwd: proj(), fetch: f }).whoami();
+    assert.deepStrictEqual(who, { accountId: 'acc-1', displayName: 'QA One' });
+    assert.strictEqual(f.calls.length, 1);
+    assert.strictEqual(f.calls[0].method, 'GET');
+  });
+
+  await test('whoami: a 401 is a credentials error naming env vars only', async () => {
+    const f = fakeFetch([{ match: '/rest/api/3/myself', status: 401, text: JSON.stringify({ message: 'Unauthorized' }) }]);
+    const e = await createAdapter({ cwd: proj(), fetch: f }).whoami().then(() => null, (err) => err);
+    assert.ok(e instanceof TrackerError);
+    assert.strictEqual(e.status, 401);
+    assert.strictEqual(e.credentialHint.resolved, 'JIRA_API_TOKEN');
+    assert.ok(!JSON.stringify(e).includes(SENTINEL_TOKEN) && !String(e.message).includes(SENTINEL_TOKEN));
+  });
+
+  await test('whoami: a 200 without an accountId (anonymous) is a credentials error', async () => {
+    const f = fakeFetch([{ match: '/rest/api/3/myself', json: { displayName: 'Anonymous' } }]);
+    const e = await createAdapter({ cwd: proj(), fetch: f }).whoami().then(() => null, (err) => err);
+    assert.ok(e instanceof TrackerError);
+    assert.ok(e.credentialHint, 'names the credential variables');
+    assert.match(e.serverMessage, /JIRA_EMAIL/);
+    assert.ok(!JSON.stringify(e).includes(SENTINEL_TOKEN));
+  });
+
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
   process.exitCode = failures.length ? 1 : 0;
 })();

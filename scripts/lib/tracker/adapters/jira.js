@@ -435,6 +435,24 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
       return (res && res.issueLinkTypes) || [];
     },
 
+    // Who the credentials act as. Jira Cloud serves a rejected Basic pair ANONYMOUSLY on search
+    // routes (200, no results), so a duplicate search is only trustworthy after this answers an
+    // accountId. A 401/403 throws from request() with the credential hint; a 200 without an
+    // accountId is the anonymous case.
+    async whoami() {
+      const u = api('myself');
+      const res = await request('whoami', 'GET', u);
+      if (!res || typeof res !== 'object' || !res.accountId) {
+        throw new TrackerError({
+          op: 'whoami', status: 200, url: u,
+          credentialHint: { tried: ['JIRA_API_TOKEN'], resolved: 'JIRA_API_TOKEN', emailVar: 'JIRA_EMAIL' },
+          serverMessage: 'Jira answered GET /myself without an account, so it is treating the requests as anonymous — ' +
+            'check that JIRA_EMAIL and JIRA_API_TOKEN in .env belong to the same Atlassian account and that the token is not revoked',
+        });
+      }
+      return { accountId: res.accountId, displayName: res.displayName || null };
+    },
+
     async listBoards(projectKey) {
       const res = await request('listBoards', 'GET', agile(`board?projectKeyOrId=${encodeURIComponent(projectKey || cfg.project)}`));
       return (res && res.values) || [];
