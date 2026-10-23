@@ -268,6 +268,18 @@ function secretProject() {
     assert.strictEqual(fs.readFileSync(learnings(dir), 'utf8'), body);
   });
 
+  await test('capture: a plugin copy without the secret-scan core refuses (exit 2 core-unavailable) and writes nothing', async () => {
+    const copy = tmp();
+    for (const rel of ['scripts/field_feedback.js', 'scripts/lib/learnings.js', 'scripts/lib/plugin_inventory.js', 'scripts/lib/feedback_sanitize.js', 'scripts/lib/version.js', 'scripts/lib/git_plumbing.js', '.claude-plugin/plugin.json']) {
+      write(copy, rel, fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'));
+    }
+    const dir = tmp();
+    const r = spawnSync(process.execPath, [path.join(copy, 'scripts', 'field_feedback.js'), 'capture', '--trigger', 'workaround', '--affected', 'unknown'], { cwd: dir, input: payload(), encoding: 'utf8', env: baseEnv() });
+    assert.strictEqual(r.status, 2, r.stdout + r.stderr);
+    assert.strictEqual(JSON.parse(r.stdout).reason, 'core-unavailable');
+    assert.ok(!fs.existsSync(learnings(dir)), 'nothing is written without the secret layer');
+  });
+
   await test('every verb except capture refuses under AGENTEX_CI=1 with exit 2 ci-mode; an unknown verb is exit 2', async () => {
     const dir = tmp();
     const ci = { ...baseEnv(), AGENTEX_CI: '1' };

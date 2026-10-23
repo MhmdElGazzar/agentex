@@ -402,13 +402,12 @@ const VERBS = { capture, forks, 'absorb-candidates': absorbCandidates, 'absorb-p
 // run(argv, { cwd, pluginRoot, env, stdin, now, randomHex, sleep, lockWaitMs, lockRetryMs, staleLockMs }):
 // the seams are for tests; the CLI passes none of them.
 async function run(argv, opts = {}) {
-  const { cwd, pluginRoot, env, stdin, sanitize: sanitizeOpts, ...learn } = opts;
+  const { cwd, pluginRoot, env, stdin, ...learn } = opts;
   const o = {
     cwd: cwd || process.cwd(),
     pluginRoot: pluginRoot || inventory.defaultPluginRoot(),
     env: env || process.env,
     stdin,
-    sanitize: sanitizeOpts,
     learn,
   };
   const args = parseArgs(argv);

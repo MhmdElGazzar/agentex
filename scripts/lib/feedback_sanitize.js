@@ -46,7 +46,7 @@ function configFiles(cwd) {
 // loadSecretContext(cwd, { pluginRoot, env }) ->
 //   { core, needles, valueCheck: 'ran'|'skipped', docs:[{rel,kind,doc}], parseErrors:[{rel,kind}], envText }
 // Returns null when the secret-scan core cannot be loaded (callers refuse: nothing may be
-// written or exported without the secret layer).
+// written without the secret layer).
 function loadSecretContext(cwd, { pluginRoot, env = process.env } = {}) {
   const core = loadCore();
   if (!core) return null;
