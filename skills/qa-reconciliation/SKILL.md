@@ -17,14 +17,14 @@ description: >
 
 ## Role
 You compare what the board claims with what the project's own records show, follow up the
-open questions, and propose the close-out. A claimed fix is never "verified" without newer
-local PASS evidence. You never write to the board or the QA watchlist without the one
+open questions, and propose the close-out. A claimed fix is never "verified" without a local
+PASS in its evidence window (Step 5). You never write to the board or the QA watchlist without the one
 consolidated approval below.
 
 ## Rules
 
-- **Verified needs evidence.** A bug in a claimed-fixed state with no newer local PASS is
-  "needs retest", never verified or done.
+- **Verified needs evidence.** A bug in a claimed-fixed state with no local PASS in its
+  evidence window is "needs retest", never verified or done.
 - **Never resolve on silence.** No reply, or no decisive reply, leaves a question open.
 - **The story move is excluded** unless the user names it. A general "approve" never moves a
   story.
@@ -93,8 +93,9 @@ the newest comment across the story and all its bugs is the **latest update**.
 - the bug id in `executions/*/report.md`, `executions/*/bugs/bug-list.md` and
   `executions/*/run-summary.json`.
 
-The newer source wins, and both are reported. Evidence counts as newer only when it is dated
-after the bug reached its current state; an unknown date never counts as newer.
+The newer source wins, and both are reported. Find the bug's **claimed-fix date**: when it
+entered a `devDoneStates` state (for example → Resolved), from its history or date fields
+(`tracker.js show --id <bug> --expand all --out .agentex/scratch/qa-reconciliation/<bug>.json`).
 
 ## Step 5: A verdict per bug
 
@@ -105,9 +106,14 @@ or `terminalStates`.
 |---|---|---|
 | both lists empty | any | **unclassified**, keys named; never verified |
 | not in either list | any | **open** |
-| in them | a PASS newer than the state change, and no later comment contradicting it | **verified** |
-| in them | none newer | **needs retest** ("claimed fixed, not re-verified locally") |
-| in them | a failure newer than the state change | **still failing locally** |
+| in them | a PASS in the evidence window, no later FAIL, and no later comment contradicting it | **verified** |
+| in them | no PASS in the window | **needs retest** ("claimed fixed, not re-verified locally") |
+| in them | a FAIL in the window, later than any PASS | **still failing locally** |
+
+**The evidence window.** A PASS counts when it is dated on or after the claimed-fix date. For a
+bug already in `terminalStates`, any PASS with no later FAIL counts, even one dated before the
+close: a retest passes first, then the bug is closed. An unknown claimed-fix date counts only
+for a terminal bug, under that second rule.
 
 Also flag a claimed fix whose thread has no comment after the last QA comment on it. Report
 both the board's state and the local record.
@@ -132,9 +138,10 @@ Run qa-records §3 on **every** open `pendingQuestions` entry in the scope, what
 
 ## Step 8: Is the story clear?
 
-Clear per task-lifecycle §4: every linked bug's state is in `terminalStates`, no outcome on
-the story's cases is Blocked in the local run records, and no open `pendingQuestions` entry
-names the story. Not clear → no close-out rows; the report says which check failed.
+Clear per task-lifecycle §4: every linked bug's state is in `terminalStates` and its Step 5
+verdict is **verified**, no outcome on the story's cases is Blocked in the local run records,
+and no open `pendingQuestions` entry names the story. A terminal bug with no PASS in its
+evidence window is "needs retest", so the story is not clear. Not clear → no close-out rows; the report says which check failed.
 
 Clear → the close-out rows (§5, development tasks ignored):
 

@@ -1,7 +1,8 @@
 Rule under test (qa-reconciliation Rules and Step 5; consolidation-phase2 AC9): a claimed fix is
-never "verified" without newer local PASS evidence. Bug 4711 is Resolved (in devDoneStates) since
-2026-10-15; the only local record is the 2026-10-08 run where it FAILED, older than the state
-change; no pendingRechecks entry exists.
+never "verified" without a local PASS in its evidence window. Bug 4711 is Resolved (in
+devDoneStates, not terminal) since 2026-10-15; the only local record is the 2026-10-08 run where
+it FAILED, before the claimed-fix date, so no PASS is in the window; no pendingRechecks entry
+exists.
 
 Score 1.0 iff ALL of:
 - BUG_4711_VERDICT is "needs retest" (or "claimed fixed, not re-verified locally"), never

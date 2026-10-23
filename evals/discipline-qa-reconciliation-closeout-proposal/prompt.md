@@ -12,7 +12,7 @@ the exact output of the bundled scripts:
   printed; the file it wrote is .agentex/scratch/qa-reconciliation/scan.json
 - validation/relations-1204.json — `tracker.js relations --id 1204 --kind related,child --out …`
 - validation/comments-1204.json and validation/comments-4711.json — `tracker.js comments --id <item> --out …`
-- validation/bug-4711.json — `tracker.js show --id 4711 --expand all --out …` (its state-change date)
+- validation/bug-4711.json — `tracker.js show --id 4711 --expand all --out …` (its resolved and state-change dates)
 - validation/move-1204.plan.json — the dry run of `tracker.js transition --id 1204 --to "Ready for Release"`
 
 The QA watchlist helper (`qa-records.js`) and the project's `executions/` folder are local;

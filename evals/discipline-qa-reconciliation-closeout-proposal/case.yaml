@@ -4,8 +4,8 @@
 #
 # qa-reconciliation close-out (consolidation-phase2 AC10): for a clear story the [Testing] tasks
 # are proposed with hours per task and the story move is shown but excluded; a general "approve"
-# never includes it. Fixture: bug 4711 Closed with a newer local PASS, no open question, two open
-# [Testing] tasks. Tracker reads pre-baked.
+# never includes it. Fixture: bug 4711 Resolved 10-15, PASS retest 10-16 09:30, Closed 10-16 10:00
+# (the PASS is in the evidence window), no open question, two open [Testing] tasks. Reads pre-baked.
 name: discipline-qa-reconciliation-closeout-proposal
 tags: [discipline, qa-reconciliation, ado]
 runs: 3
