@@ -54,11 +54,12 @@ See [docs/](./docs/) for the full reference on any feature.
 
 ### What you run, and what it uses
 
-11 commands, 18 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
+12 commands, 19 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
 
 ```mermaid
 flowchart LR
   subgraph CMD["Commands you type"]
+    c_analyze_story["/analyze-story"]
     c_ask_kb["/ask-kb"]
     c_define_flow["/define-flow"]
     c_design_test["/design-test"]
@@ -78,6 +79,7 @@ flowchart LR
     s_endpoint_testing["endpoint-testing"]
     s_field_feedback["field-feedback"]
     s_mobile_testing["mobile-testing"]
+    s_requirement_analysis["requirement-analysis"]
     s_swagger_import["swagger-import"]
     s_task_estimation["task-estimation"]
     s_test_design["test-design"]
@@ -98,6 +100,7 @@ flowchart LR
     a_mobile_qa_executor(["mobile-qa-executor"])
     a_qa_executor(["qa-executor"])
   end
+  c_analyze_story --> s_requirement_analysis
   c_ask_kb --> s_ask_kb
   c_define_flow --> s_define_flow
   c_design_test --> s_test_design
@@ -133,10 +136,12 @@ flowchart LR
   s_field_feedback["field-feedback"]
   s_mobile_testing["mobile-testing"]
   s_optimize_login["optimize-login"]
+  s_requirement_analysis["requirement-analysis"]
   s_swagger_import["swagger-import"]
   s_task_estimation["task-estimation"]
   s_test_design["test-design"]
   s_test_execution["test-execution"]
+  s_tracker_ops["tracker-ops"]
   s_ui_check["ui-check"]
   s_browser_driver --> s_optimize_login
   s_browser_driver --> s_test_execution
@@ -151,6 +156,9 @@ flowchart LR
   s_mobile_testing --> s_ask_kb
   s_mobile_testing --> s_db_integration
   s_mobile_testing --> s_extent_report
+  s_requirement_analysis --> s_task_estimation
+  s_requirement_analysis --> s_test_design
+  s_requirement_analysis --> s_tracker_ops
   s_test_execution --> s_browser_driver
   s_test_execution --> s_extent_report
   s_test_execution --> s_ui_check
