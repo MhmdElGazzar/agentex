@@ -120,6 +120,15 @@ test('the plugin-root tracker CLI, its helpers and the suite check map to the tr
   assert.strictEqual(golden.docsOnly, true, 'test fixtures only → no lane');
 });
 
+test('the phase-2 skills and /analyze-story map to the tracker lane, not full', () => {
+  for (const file of ['skills/requirement-analysis/SKILL.md', 'skills/board-scan/SKILL.md',
+    'skills/board-scan/scripts/board-scan.js', 'skills/qa-reconciliation/SKILL.md', 'commands/analyze-story.md']) {
+    const plan = gp.planLanes([file]);
+    assert.deepStrictEqual(runs(plan), ['setup', 'tracker', 'wizard'], file);
+    assert.deepStrictEqual([plan.full, plan.unmapped], [false, []], file);
+  }
+});
+
 test('an unmapped non-doc file forces full and is listed (fail safe)', () => {
   const plan = gp.planLanes(['docs/a.md', 'skills/brand-new/SKILL.md', 'scripts/secret_scan.js']);
   assert.strictEqual(plan.full, true);
