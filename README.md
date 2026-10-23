@@ -88,7 +88,6 @@ flowchart LR
   end
   subgraph SK2["Skills triggered by spec steps or other skills"]
     s_api_integration["api-integration"]
-    s_azure_integration["azure-integration"]
     s_board_scan["board-scan"]
     s_bug_report["bug-report"]
     s_db_integration["db-integration"]

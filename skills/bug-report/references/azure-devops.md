@@ -27,8 +27,7 @@ must use `scripts/bug-report.js` and does not need this file.
 Configuration is documented in `docs/configuration.md` and resolved by the tracker adapter.
 Do not add direct project JSON or `.env` parsing to a bug script. The one exception is
 `bug-cache.js`, which reads `azure.bugCacheDays` / `jira.bugCacheDays` through `scripts/lib/project_config.js`
-(never the raw file) because the adapter's resolved config does not carry it. Azure resource-plane CLI
-support in `skills/azure-integration` is unrelated to DevOps Boards and is not a fallback.
+(never the raw file) because the adapter's resolved config does not carry it.
 
 ## High-level contract
 

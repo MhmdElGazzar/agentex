@@ -117,7 +117,8 @@ flagged.
    - `[flag] spec drift`: the user's spec files were left byte-identical on
      purpose. Offer to help modernize the flagged specs **only if the user
      explicitly asks** — never edit them as part of this command's run.
-   - `[flag] skill renamed`: a plugin skill now has a new name and the old one no longer
+   - `[flag] skill renamed` (and `[flag] skill removed`, a skill that is gone with no
+     replacement: tell the user to drop those references): a plugin skill now has a new name and the old one no longer
      works (there is no alias). The line gives both names and the user's files that still
      use the old one, as `path:line` only. Tell the user once what to update by hand: a
      `CLAUDE.md` line, a spec or a note → the new name; a forked skill under

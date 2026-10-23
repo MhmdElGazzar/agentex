@@ -1656,6 +1656,75 @@ test('m14: an internal error prints the "did not run" flag and exits 0 (seam AGE
   assert.match(ctx.lines[0], /^skill rename check did not run — /);
 });
 
+// ── m14, removed kind: a retired skill (retire-azure-integration; same report-only mechanism) ──
+const GONE = 'azure' + '-integration';
+const M14_REMOVED = /^\[flag\] skill removed — azure-integration is gone \(no replacement\); still named in (\d+) file\(s\): (.*) — update them by hand; nothing was changed$/;
+const removedLines = (out) => out.split('\n').filter((l) => l.startsWith('[flag] skill removed'));
+
+test('m14 removed: one [flag] line names CLAUDE.md, a forked skill, a permission file and a spec; every file is byte-identical; exit 0 and the stamp moves', () => {
+  const dir = m14Project({
+    'CLAUDE.md': `# Project\n\nUse agentex:${GONE} to read the app logs.\n`,
+    '.claude/skills/azure-integration/SKILL.md': `---\nname: ${GONE}\n---\nmy fork\n`,
+    '.claude/settings.local.json': `{"note":"${GONE}"}\n`,
+    'test/suite1/x.md': `# x\n\nStep: check via ${GONE}\n`,
+  });
+  const before = shaMap(dir);
+  const r = run(dir);
+  assert.strictEqual(r.code, 0, r.out);
+  const lines = removedLines(r.out);
+  assert.strictEqual(lines.length, 1, r.out);
+  const m = lines[0].match(M14_REMOVED);
+  assert.ok(m, lines[0]);
+  assert.strictEqual(m[1], '4');
+  assert.deepStrictEqual(m[2].split(', ').sort(), [
+    'CLAUDE.md:' + (readText(dir, 'CLAUDE.md').split('\n').findIndex((l) => l.includes(GONE)) + 1), '.claude/settings.local.json:1', '.claude/skills/azure-integration/SKILL.md:2', 'test/suite1/x.md:3',
+  ].sort());
+  const after = shaMap(dir);
+  assert.deepStrictEqual(Object.keys({ ...before, ...after }).filter((k) => before[k] !== after[k]), []);
+  assert.strictEqual(readJson(dir, '.agentex/version.json').version, INSTALLED);
+  assert.ok(!/\[stamp\] withheld/.test(r.out));
+  assert.deepStrictEqual(renameLines(r.out), [], 'a removal is not reported as a rename');
+});
+
+test('m14 removed: silent for no reference, a longer token, or hits under executions/, .agentex/scratch/, node_modules/', () => {
+  const dir = m14Project({
+    'CLAUDE.md': '# Project\n\nUse agentex:api-integration for calls.\n',
+    'test/a.md': `see ${GONE}-notes and agentex:${GONE}s and x${GONE}\n`,
+    'executions/execu_1/report.md': `${GONE}\n`,
+    '.agentex/scratch/n.md': `${GONE}\n`,
+    'node_modules/pkg/.claude/n.md': `${GONE}\n`,
+  });
+  const r = run(dir);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.deepStrictEqual(removedLines(r.out), [], r.out);
+});
+
+test('m14 removed: more than 5 hits end with "+N more"; sentinel: no file content reaches the output; never a manual item', () => {
+  const SENT = 'SENTINEL_M14_REMOVED_7k2q';
+  const files = {};
+  for (let i = 1; i <= 8; i++) files[`test/s${i}.md`] = `line one ${SENT}\nuse ${GONE} here ${SENT}\n`;
+  const dir = m14Project(files);
+  const r = run(dir);
+  assert.strictEqual(r.code, 0, r.out);
+  const lines = removedLines(r.out);
+  assert.strictEqual(lines.length, 1);
+  const m = lines[0].match(M14_REMOVED);
+  assert.ok(m, lines[0]);
+  assert.strictEqual(m[1], '8');
+  assert.match(m[2], /^(test\/s\d\.md:2, ){4}test\/s\d\.md:2 \(\+3 more\)$/);
+  assert.ok(!r.out.includes(SENT));
+  const ctx = m14ctx(dir);
+  M14.apply(ctx);
+  assert.strictEqual(ctx.report.manuals, 0);
+});
+
+test('m14 removed: a rename and a removal in one project give one line each', () => {
+  const dir = m14Project({ 'CLAUDE.md': `${OLD}\n${GONE}\n` });
+  const r = run(dir);
+  assert.strictEqual(renameLines(r.out).length, 1, r.out);
+  assert.strictEqual(removedLines(r.out).length, 1);
+});
+
 // ── secrecy ───────────────────────────────────────────────────────────────────
 test('no secret value ever appears in any migration output', () => {
   assert.ok(ALL_OUTPUT.length > 0, 'outputs were collected');

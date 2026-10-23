@@ -37,6 +37,7 @@ const INERT = [
   '.github/**', '.gitattributes', '.gitignore',
   'scripts/hosts/**', 'scripts/run-tests.js', 'scripts/release-gate/gate-plan.js', 'scripts/release-gate/README.md',
   'scripts/dev/**', 'scripts/lint_plugin.js',
+  'skills/azure-integration/**',   // deleted side of the 1.0.0 skill removal (--no-renames lists the old paths): no live lane ever exercised it, so deleting it needs no lane
   'scripts/harvest/**',   // the maintainer's field-feedback harvest: reads consumer projects, never shipped
 ];
 
@@ -140,8 +141,7 @@ const LANE_MAP = [
   ['scripts/lib/precommit_hook.js', ['git']],
   ['scripts/lib/git_plumbing.js', ['git']],
   // Deliberately NOT mapped (→ full gate when changed): skills/mobile-testing/**,
-  // agents/mobile-qa-executor.md, commands/execute-mobile-test.md, test/mobile-suite1/**,
-  // skills/azure-integration/** — no live lane exercises them.
+  // agents/mobile-qa-executor.md, commands/execute-mobile-test.md, test/mobile-suite1/**.
 ];
 
 // ── Planner (pure) ──────────────────────────────────────────────────────────
