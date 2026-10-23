@@ -109,7 +109,7 @@ observed repeatedly and confirmed by the user. A one-off observation is not sett
   | `swagger/` | a fetched API definition staged for the importer |
   | `login/` | the login script and its failure dumps |
   | `define-flow/` | the running draft of a flow definition |
-  | `field-feedback/` | AgenTeX learnings exports, the absorption plan, retired forked skills |
+  | `field-feedback/` | the absorption plan, retired forked skills |
   | `probes/` | any other probe or exploration script, and its output |
 
   Test design and estimation keep their flat files (`cases.json`, `tasks.json`,

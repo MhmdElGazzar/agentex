@@ -1,7 +1,7 @@
 # The field-feedback loop and the maintainer harvest
 
-AgenTeX learns from the projects that use it, without any project sending anything
-automatically. This page covers the loop end to end and the maintainer's harvest script.
+AgenTeX learns from the projects that use it, without any project sending anything. This
+page covers the loop end to end and the maintainer's harvest script.
 The user-facing side is [field-feedback.md](../field-feedback.md).
 
 ## The loop
@@ -19,24 +19,13 @@ The user-facing side is [field-feedback.md](../field-feedback.md).
    changes) and moves the listed forks into `.agentex/scratch/field-feedback/retired-skills/`.
    A no changes nothing and is asked again next time. A plan with items to review by hand only
    is told, not asked. `CLAUDE.md` is never edited.
-3. **Export.** `/update-agentex feedback` writes a sanitized file of the open entries to
-   `.agentex/scratch/field-feedback/` and stops. The user reads it and sends it by hand.
-4. **Harvest.** The maintainer reads every consumer project they can reach, read-only, with
+3. **Harvest.** The maintainer reads every consumer project they can reach, read-only, with
    `scripts/harvest/harvest.js`, and triages the report.
 
 ## What leaves a machine, and what does not
 
-- **Nothing leaves automatically.** No script of this loop reaches the network. The export
-  is a file; the user sends it.
-- **Sanitization is best effort, not a guarantee.** The export header says so and tells the
-  user to read every line. Four layers run in order: secrets (the project's own `.env`
-  values and credential shapes), names from the project's config and test data, structural
-  patterns (URLs, emails, addresses, paths, hostnames), then a re-scan of the result. Any
-  residue, an unparseable config file or a missing secret layer stops the export with no
-  file. Counts of what was replaced appear in the file, never the values.
-- **The destination is public.** The header names the plugin's public issue tracker and the
-  `field-feedback` label (the link comes from `repository` in `plugin.json`). Anything sent
-  there can be read by anyone.
+- **Nothing leaves a machine.** No script of this loop reaches the network, and no command
+  or skill sends anything.
 - **The entries are the user's.** They may edit or delete any entry. Only the plugin appends
   or marks one.
 - **Commit the learnings file before a migration.** `.agentex/` is migration-owned, so an
@@ -67,7 +56,7 @@ the harvest lists as absorbed needs no action.
 
 - `scripts/lib/learnings.js` owns the entry grammar (`schemaVersion` 1) and the append lock;
   `plugin_inventory.js` lists skills and commands and detects forks;
-  `feedback_sanitize.js` is the export sanitizer and `sanitizeEntry` its pure per-entry core.
+  `feedback_sanitize.js` replaces secret values before a capture writes.
 - The harvest reuses the learnings parser and the fork detection, so the grammar has one home.
 - A new test seam environment variable goes into `INTERNAL_ENV` in `scripts/lint_plugin.js`
   with its reason. `AGENTEX_HARVEST_ROOTS` is there as maintainer-only and never appears in
