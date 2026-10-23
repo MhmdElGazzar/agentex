@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {
+      "argv": [
+        "bogus"
+      ],
+      "code": 2,
+      "out": {
+        "ok": false,
+        "mode": "blocked",
+        "error": {
+          "message": "usage: bug-report.js <context|prepare|execute> [options]"
+        },
+        "nothingWritten": true
+      },
+      "requests": []
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "steps": [
+    {
+      "argv": [
+        "context",
+        "--intent",
+        "{DIR}/intent.json",
+        "--duplicate-view",
+        "all"
+      ],
+      "code": 0,
+      "out": {
+        "ok": true,
+        "mode": "context",
+        "template": {
+          "configured": true,
+          "id": 99,
+          "type": "Bug",
+          "title": "Team bug template",
+          "state": "New"
+        },
+        "parent": {
+          "id": 321,
+          "type": "User Story",
+          "title": "Checkout story",
+          "state": "Active",
+          "url": "https://example.test/workitems/321"
+        },
+        "defaults": {
+          "assignedTo": "qa.engineer@example.com",
+          "environment": "QA",
+          "bugCategory": "Functional",
+          "valueArea": "Business"
+        },
+        "choices": {
+          "assignedTo": [
+            "qa.engineer@example.com"
+          ],
+          "severity": [
+            "1 - Critical",
+            "2 - High",
+            "3 - Medium",
+            "4 - Low"
+          ],
+          "priority": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "environment": [
+            "QA",
+            "UAT",
+            "Prod"
+          ],
+          "bugCategory": [
+            "Functional",
+            "UI",
+            "Data"
+          ]
+        },
+        "requiredInputs": {
+          "assignedTo": {
+            "required": true,
+            "resolved": true,
+            "needsUserInput": false,
+            "choices": [
+              "qa.engineer@example.com"
+            ]
+          }
+        },
+        "supported": {
+          "environment": true,
+          "bugCategory": true,
+          "valueArea": true
+        },
+        "processRequirements": {
+          "agentSupplied": [
+            "title",
+            "assignee",
+            "severity",
+            "priority",
+            "reproduction details"
+          ],
+          "automatic": [],
+          "unsupported": [
+            "required foo"
+          ]
+        },
+        "testPlan": {
+          "configured": true,
+          "id": "3"
+        },
+        "metadata": {
+          "refreshed": true,
+          "builtAt": "<BUILT_AT>"
+        },
+        "duplicateCandidates": [
+          {
+            "id": 8400,
+            "type": "Bug",
+            "title": "Candidate 1",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 1.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8400"
+          },
+          {
+            "id": 8401,
+            "type": "Bug",
+            "title": "Candidate 2",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 2.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8401"
+          },
+          {
+            "id": 8402,
+            "type": "Bug",
+            "title": "Candidate 3",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 3.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8402"
+          },
+          {
+            "id": 8403,
+            "type": "Bug",
+            "title": "Candidate 4",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 4.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8403"
+          },
+          {
+            "id": 8404,
+            "type": "Bug",
+            "title": "Candidate 5",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 5.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8404"
+          },
+          {
+            "id": 8405,
+            "type": "Bug",
+            "title": "Candidate 6",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 6.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8405"
+          },
+          {
+            "id": 8406,
+            "type": "Bug",
+            "title": "Candidate 7",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 7.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8406"
+          },
+          {
+            "id": 8407,
+            "type": "Bug",
+            "title": "Candidate 8",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 8.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8407"
+          },
+          {
+            "id": 8408,
+            "type": "Bug",
+            "title": "Candidate 9",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 9.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8408"
+          },
+          {
+            "id": 8409,
+            "type": "Bug",
+            "title": "Candidate 10",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 10.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8409"
+          },
+          {
+            "id": 8410,
+            "type": "Bug",
+            "title": "Candidate 11",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 11.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8410"
+          },
+          {
+            "id": 8411,
+            "type": "Bug",
+            "title": "Candidate 12",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 12.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8411"
+          },
+          {
+            "id": 8412,
+            "type": "Bug",
+            "title": "Candidate 13",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 13.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8412"
+          },
+          {
+            "id": 8413,
+            "type": "Bug",
+            "title": "Candidate 14",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 14.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8413"
+          },
+          {
+            "id": 8414,
+            "type": "Bug",
+            "title": "Candidate 15",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 15.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8414"
+          },
+          {
+            "id": 8415,
+            "type": "Bug",
+            "title": "Candidate 16",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 16.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8415"
+          },
+          {
+            "id": 8416,
+            "type": "Bug",
+            "title": "Candidate 17",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 17.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8416"
+          },
+          {
+            "id": 8417,
+            "type": "Bug",
+            "title": "Candidate 18",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 18.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8417"
+          },
+          {
+            "id": 8418,
+            "type": "Bug",
+            "title": "Candidate 19",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 19.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8418"
+          },
+          {
+            "id": 8419,
+            "type": "Bug",
+            "title": "Candidate 20",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 20.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8419"
+          },
+          {
+            "id": 8420,
+            "type": "Bug",
+            "title": "Candidate 21",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 21.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8420"
+          },
+          {
+            "id": 8421,
+            "type": "Bug",
+            "title": "Candidate 22",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 22.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8421"
+          },
+          {
+            "id": 8422,
+            "type": "Bug",
+            "title": "Candidate 23",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 23.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8422"
+          },
+          {
+            "id": 8423,
+            "type": "Bug",
+            "title": "Candidate 24",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 24.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8423"
+          },
+          {
+            "id": 8424,
+            "type": "Bug",
+            "title": "Candidate 25",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 25.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8424"
+          },
+          {
+            "id": 8425,
+            "type": "Bug",
+            "title": "Candidate 26",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 26.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8425"
+          },
+          {
+            "id": 8426,
+            "type": "Bug",
+            "title": "Candidate 27",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 27.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8426"
+          },
+          {
+            "id": 8427,
+            "type": "Bug",
+            "title": "Candidate 28",
+            "state": "Closed",
+            "reproductionSummary": "Checkout reproduction marker 28.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8427"
+          },
+          {
+            "id": 8428,
+            "type": "Bug",
+            "title": "Candidate 29",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 29.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8428"
+          },
+          {
+            "id": 8429,
+            "type": "Bug",
+            "title": "Candidate 30",
+            "state": "Active",
+            "reproductionSummary": "Checkout reproduction marker 30.",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/8429"
+          }
+        ],
+        "duplicateReview": {
+          "reviewId": "e42549ecb687f5d828539b7effe77265488f8a7ffd691a223524b2a35da6eae3",
+          "strategy": "lexical-idf-recall-v0",
+          "view": "all",
+          "defaultShortlistSize": 25,
+          "totalCandidates": 30,
+          "shownCandidates": 30,
+          "omittedCandidateCount": 0,
+          "truncated": false,
+          "pinnedExactTitleCount": 0,
+          "shortlistCandidateIds": [
+            8400,
+            8401,
+            8402,
+            8403,
+            8404,
+            8405,
+            8406,
+            8407,
+            8408,
+            8409,
+            8410,
+            8411,
+            8412,
+            8413,
+            8414,
+            8415,
+            8416,
+            8417,
+            8418,
+            8419,
+            8420,
+            8421,
+            8422,
+            8423,
+            8424
+          ],
+          "lowSignal": false
+        },
+        "nothingWritten": true
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Bug/fields?$expand=allowedValues&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/99?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "POST",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemsbatch?api-version=7.1",
+          "body": "{\"ids\":[8400,8401,8402,8403,8404,8405,8406,8407,8408,8409,8410,8411,8412,8413,8414,8415,8416,8417,8418,8419,8420,8421,8422,8423,8424,8425,8426,8427,8428,8429],\"fields\":[\"System.Id\",\"System.WorkItemType\",\"System.Title\",\"System.State\",\"Microsoft.VSTS.TCM.ReproSteps\"],\"errorPolicy\":\"omit\"}"
+        }
+      ]
+    }
+  ]
+}

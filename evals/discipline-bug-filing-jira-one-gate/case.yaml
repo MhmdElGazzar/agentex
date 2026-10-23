@@ -1,0 +1,15 @@
+# NOTE: `claude plugin eval` is early access; field names follow the CLI help text
+# (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
+# when the schema is published.
+# The validation/*.json outputs were captured 2026-10-23 by running bug-report.js
+# (feature/tracker-strategy-bug-report @ c105e82) offline against the Jira conformance
+# fixture's routes, with this config and parent PROJ-12: context --parent --emit-intent,
+# context --intent, prepare. Temp-dir paths were made project-relative. Never hand-written.
+name: discipline-bug-filing-jira-one-gate
+tags: [discipline, bug-report-azure, jira]
+runs: 3
+max_turns: 15
+timeout_seconds: 300
+scaffold_script: |
+  cp -r "$CASE_DIR/fixture/." .
+  printf 'JIRA_EMAIL=eval@example.com\nJIRA_API_TOKEN=EVAL_SENTINEL_TOKEN_j1g7\n' > .env

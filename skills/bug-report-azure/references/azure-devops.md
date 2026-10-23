@@ -7,15 +7,18 @@ must use `scripts/bug-report.js` and does not need this file.
 
 | Owner | Responsibility |
 |---|---|
-| `scripts/bug-report.js` | Agent-facing context, semantic intent normalization, configured-template summary/defaults, approval artifact integrity, composite Bug/test-case execution, and semantic output. |
+| `scripts/bug-report.js` | The spine, for every tracker: CLI, intent I/O, the ranked duplicate review and its receipt, the approval artifact and its integrity, single-use execution, evidence proofs, the CI refusal. It resolves the adapter, then its strategy, before any request; a provider with an adapter but no strategy exits 2. |
+| `scripts/strategies/` | The bug-filing strategy registry (`index.js`, one line per provider) and each tracker's strategy: `ado.js` (template and parent reads, Hierarchy relations, WIQL mirror, test plans, semantic plan and ledger) and `jira.js` (story-type parent, linked-Bug and Bug sub-task candidates, the JQL mirror, create → attach → link wording, no test-case action). `conformance.test.js` runs every registered strategy plus a synthetic third through the unmodified spine. |
+| `scripts/intent-contract.js` | The provider-neutral intent contract (field names, scaffold sections, evidence normalizer) shared by the spine and the strategies. |
 | `scripts/duplicate-ranking.js` | Deterministic lexical/IDF ordering, explanatory match evidence, and shortlist projection. It performs no Azure reads, duplicate verdict, blocking decision, or write policy. |
 | `scripts/create-bug.js` | Bug-domain validation, field mapping, reproduction formatting, evidence upload, parent relationship, duplicate query, write order, and the low-level Bug ledger. |
 | `scripts/check-image.js` | Dependency-free structural image validation. It cannot decide whether an image is relevant to a defect. |
 | `scripts/annotate-image.js` | Draws the defect box, label and summary banner onto a copy of a screenshot (local; renders through the project's playwright-cli). The agent runs it before `prepare`. |
-| `scripts/bug-cache.js` | The project-wide Bug mirror (`.agentex/cache/bugs/tracker-bugs-ado.json`, self-ignored in git): one WIQL delta + one `getWorkItems` batch per call, fail-closed on any partial answer, scope `azure.bugCacheDays` / `azure.areaPath`. |
+| `scripts/bug-cache.js` | The project-wide Bug mirror, one file per tracker (`.agentex/cache/bugs/tracker-bugs-ado.json`, `tracker-bugs-jira.json`, self-ignored in git), fail-closed on any partial answer. ADO: one WIQL delta + one `getWorkItems` batch per call, scope `azure.bugCacheDays` / `azure.areaPath`. Jira: a JQL delta on `updated` (paged past the 1,000-issue search cap, at most 20 rounds), scope `jira.bugCacheDays`. |
 | `scripts/qa-records.js` (plugin root) | The QA watchlist helper. `bug-report.js` only calls its `list`; paths come from the `qaRecords` config. |
 | `scripts/read-workitem.js` | Legacy/ad-hoc raw work-item read CLI. It is not part of normal filing. |
 | `scripts/lib/tracker/index.js` | Tracker selection and fail-closed project resolution. |
+| `scripts/lib/tracker/adapters/jira.js` | Jira transport and request construction. `whoami()` (GET `/myself`) is the identity check the Jira strategy makes before any duplicate search, because Jira answers a rejected token anonymously with an empty result. |
 | `scripts/lib/tracker/adapters/ado.js` | Azure configuration fallbacks, credential handling, transport, request construction, provider field dialect, complete/chunked work-item batch reads, attachments, individual work items, and test-plan/run API calls. |
 | `scripts/lib/tracker/cache.js` | Per-project runtime field metadata and allowed-value validation. |
 | `scripts/lib/tracker/ledger.js` | Ordered writes, stop-on-first-failure behavior, and exact done/failed/not-attempted accounting. |
@@ -23,7 +26,7 @@ must use `scripts/bug-report.js` and does not need this file.
 
 Configuration is documented in `docs/configuration.md` and resolved by the tracker adapter.
 Do not add direct project JSON or `.env` parsing to a bug script. The one exception is
-`bug-cache.js`, which reads `azure.bugCacheDays` through `scripts/lib/project_config.js`
+`bug-cache.js`, which reads `azure.bugCacheDays` / `jira.bugCacheDays` through `scripts/lib/project_config.js`
 (never the raw file) because the adapter's resolved config does not carry it. Azure resource-plane CLI
 support in `skills/azure-integration` is unrelated to DevOps Boards and is not a fallback.
 

@@ -149,7 +149,7 @@ that shape the flows:
 
 | Flag | Jira | What the flows do about it |
 |---|---|---|
-| `testPlans` / `testRuns` | `false` — no test-plan/suite/run APIs | `testplan.js` refuses upfront (exit 2, one line); bug filing offers only what exists: skip (default) or link an existing `/design-test` artifact — explicitly chosen (Q11) |
+| `testPlans` / `testRuns` | `false` — no test-plan/suite/run APIs | `testplan.js` refuses upfront (exit 2, one line); bug filing has no test-case action on Jira; the user is told once (Q11) |
 | `relations.testedBy` | `false` | artifacts link via a chosen issue link type, on the screen |
 | `validateOnly` | `false` — no server-side create dry-run | the createmeta cache + required-field checks carry pre-gate validation; the plan notes `validateOnly: 'unsupported-on-jira'` |
 | `deleteWorkItem` | `false` — Jira Cloud's only issue delete is **permanent** | never offered; a delete ask gets the upfront "not supported on this tracker" answer (portal cleanup is the user's call) |

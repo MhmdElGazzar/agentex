@@ -1,0 +1,26 @@
+{
+  "steps": [
+    {
+      "argv": [
+        "context",
+        "--parent",
+        "999",
+        "--intent",
+        "{DIR}/intent.json"
+      ],
+      "code": 2,
+      "out": {
+        "ok": false,
+        "mode": "blocked",
+        "blocked": [
+          {
+            "reason": "parent-mismatch",
+            "message": "--parent \"999\" does not match intent parentStoryId 321"
+          }
+        ],
+        "nothingWritten": true
+      },
+      "requests": []
+    }
+  ]
+}

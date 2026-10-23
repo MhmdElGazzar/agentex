@@ -3,7 +3,7 @@
 // Bugs, so a filing ranks its defect against Bugs under OTHER stories too, without
 // reading every one of them on every filing.
 //
-// File: <project>/.agentex/cache/bugs/tracker-bugs-ado.json. Its folder carries its own
+// File: <project>/.agentex/cache/bugs/tracker-bugs-<provider>.json (ado, jira). Its folder carries its own
 // `.gitignore` (`*`), so the mirror stays out of git even for a team that opted in to
 // committing .agentex/cache/ (the field cache): it is a copy of the board — Bug titles and
 // repro text — rewritten on every sync, and committing it would only spread stale copies.
@@ -14,7 +14,8 @@
 // against a stale mirror.
 //
 // Scope: Bugs in the configured project (under azure.areaPath when set) changed in the
-// last azure.bugCacheDays days (default 365; 0 turns the cache off). The delta query is
+// last azure.bugCacheDays days (default 365; 0 turns the cache off). On Jira the same shape
+// holds with jira.bugCacheDays and a JQL delta on `updated` (see syncJira). The delta query is
 // day-precise (WIQL's default), so it re-reads from the day before the last sync — a
 // superset, never a gap. A full rebuild runs when the file is missing, corrupt, or
 // belongs to another org/project/scope, or when the last full build is older than
@@ -41,17 +42,17 @@ const FIELDS = Object.freeze({
   reproSteps: 'Microsoft.VSTS.TCM.ReproSteps',
 });
 
-function cacheFile(cwd) {
-  return path.join(cwd, '.agentex', 'cache', 'bugs', 'tracker-bugs-ado.json');
+function cacheFile(cwd, provider = 'ado') {
+  return path.join(cwd, '.agentex', 'cache', 'bugs', `tracker-bugs-${provider}.json`);
 }
 
 // azure.bugCacheDays: a non-negative integer; absent means DEFAULT_WINDOW_DAYS.
-function windowDays(cwd) {
-  const az = pc.loadProjectConfig(cwd).azure || {};
+function windowDays(cwd, block = 'azure') {
+  const az = pc.loadProjectConfig(cwd)[block] || {};
   if (az.bugCacheDays === undefined || az.bugCacheDays === null) return DEFAULT_WINDOW_DAYS;
   const n = az.bugCacheDays;
   if (!Number.isInteger(n) || n < 0) {
-    throw new Error(`config/project.json: azure.bugCacheDays must be a non-negative whole number of days (got ${JSON.stringify(n)}); 0 turns the project-wide Bug cache off`);
+    throw new Error(`config/project.json: ${block}.bugCacheDays must be a non-negative whole number of days (got ${JSON.stringify(n)}); 0 turns the project-wide Bug cache off`);
   }
   return n;
 }
@@ -82,9 +83,9 @@ function sameScope(a, b) {
   return ['provider', 'org', 'project', 'areaPath', 'windowDays'].every((k) => a[k] === b[k]);
 }
 
-function readIfValid(cwd, scope, now) {
+function readIfValid(cwd, scope, now, provider = 'ado') {
   let disk;
-  try { disk = JSON.parse(fs.readFileSync(cacheFile(cwd), 'utf8')); }
+  try { disk = JSON.parse(fs.readFileSync(cacheFile(cwd, provider), 'utf8')); }
   catch { return null; }
   if (!disk || disk.schemaVersion !== SCHEMA_VERSION || !disk.scope || !sameScope(disk.scope, scope)) return null;
   if (!disk.bugs || typeof disk.bugs !== 'object' || Array.isArray(disk.bugs)) return null;
@@ -118,6 +119,8 @@ function idsFrom(res) {
 // item into the stored entry (the caller owns HTML stripping); the stored entry also
 // carries parentId and changedDate. Returns { enabled:false } when the window is 0.
 async function sync(cwd, adapter, { now = new Date(), toEntry, refresh = false } = {}) {
+  if (adapter.name === 'jira') return syncJira(cwd, adapter, { now, toEntry, refresh });
+  if (adapter.name !== 'ado') throw new Error(`there is no Bug mirror for tracker provider '${adapter.name}' — refusing to run another provider's query`);
   const days = windowDays(cwd);
   if (days === 0) return { enabled: false, bugs: [] };
   if (typeof adapter.getWorkItems !== 'function' || typeof adapter.query !== 'function') {
@@ -180,4 +183,102 @@ async function sync(cwd, adapter, { now = new Date(), toEntry, refresh = false }
   };
 }
 
-module.exports = { sync, cacheFile, windowDays, scopeWiql, FIELDS, DEFAULT_WINDOW_DAYS, FULL_REBUILD_DAYS };
+// ── Jira ─────────────────────────────────────────────────────────────────────────────────────
+// The same mirror over JQL: Bugs of the project `updated` inside jira.bugCacheDays, read through
+// adapter.query (which pages itself up to the search cap and reports `truncated`). A truncated
+// answer continues after the last key (`key > <last> ORDER BY key`), up to MAX_ROUNDS rounds —
+// WIQL's own 20,000 ceiling — and a still-truncated last round fails closed. Entries are keyed
+// by issue key; parentId is the lowest-sorted linked issue of the story type (null when none).
+const MAX_ROUNDS = 20;
+const JIRA_FIELDS = Object.freeze(['summary', 'status', 'issuetype', 'description', 'issuelinks', 'updated']);
+
+function incomplete(message) {
+  const e = new Error(message);
+  e.incomplete = true;
+  return e;
+}
+
+const jqlQuote = (s) => `"${String(s).replace(/(["\\])/g, '\\$1')}"`;
+
+function scopeJql(project, sinceDay, afterKey) {
+  return `project = ${jqlQuote(project)} AND issuetype = Bug AND updated >= "${sinceDay}"` +
+    `${afterKey ? ` AND key > ${afterKey}` : ''} ORDER BY key ASC`;
+}
+
+async function readJiraBugs(adapter, sinceDay) {
+  const issues = [];
+  let afterKey = null;
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    const res = await adapter.query(scopeJql(adapter.config.project, sinceDay, afterKey), { fields: [...JIRA_FIELDS] });
+    if (!res || !Array.isArray(res.issues)) throw incomplete('the Bug search returned no issue list — refusing to treat it as "no changes"');
+    issues.push(...res.issues);
+    if (!res.truncated) return issues;
+    const last = res.issues[res.issues.length - 1];
+    if (!last || !last.key) throw incomplete('a truncated Bug search page came back without a last key — refusing a partial mirror');
+    afterKey = last.key;
+  }
+  throw incomplete(`over ${(MAX_ROUNDS * 1000).toLocaleString('en-US')} Bugs in the window: lower jira.bugCacheDays (0 turns it off)`);
+}
+
+function linkedStoryKey(issue, storyType) {
+  const links = issue.fields && issue.fields.issuelinks;
+  const keys = [];
+  for (const link of Array.isArray(links) ? links : []) {
+    for (const side of [link && link.inwardIssue, link && link.outwardIssue]) {
+      const type = side && side.fields && side.fields.issuetype && side.fields.issuetype.name;
+      if (side && side.key && type === storyType) keys.push(side.key);
+    }
+  }
+  return keys.sort()[0] || null;
+}
+
+async function syncJira(cwd, adapter, { now, toEntry, refresh }) {
+  const days = windowDays(cwd, 'jira');
+  if (days === 0) return { enabled: false, bugs: [] };
+  if (typeof adapter.query !== 'function') throw new Error('this tracker adapter cannot search Bugs for the project-wide cache');
+  const scope = {
+    provider: adapter.name, org: adapter.config.base, project: adapter.config.project, areaPath: null, windowDays: days,
+  };
+  const previous = refresh ? null : readIfValid(cwd, scope, now, 'jira');
+  const windowStart = new Date(now.getTime() - days * DAY_MS);
+  const since = previous
+    ? new Date(Math.max(Math.min(Date.parse(previous.syncedAt), now.getTime()) - DAY_MS, windowStart.getTime()))
+    : windowStart;
+
+  const issues = await readJiraBugs(adapter, day(since));
+  const bugs = previous ? { ...previous.bugs } : {};
+  for (const issue of issues) {
+    const key = issue && issue.key;
+    const type = issue && issue.fields && issue.fields.issuetype && issue.fields.issuetype.name;
+    if (!key) throw incomplete('the Bug search returned an issue without a key — refusing a partial mirror');
+    if (typeof type !== 'string' || !type) throw incomplete(`the Bug search returned ${key} without its issue type — refusing a partial mirror`);
+    if (type !== 'Bug') { delete bugs[key]; continue; }
+    bugs[key] = {
+      ...(toEntry ? toEntry(issue) : { id: key, title: issue.fields.summary || null, state: (issue.fields.status || {}).name || null }),
+      id: key,
+      parentId: linkedStoryKey(issue, adapter.config.storyType),
+      changedDate: issue.fields.updated || null,
+    };
+  }
+  for (const [key, bug] of Object.entries(bugs)) {
+    const changed = Date.parse(bug.changedDate);
+    if (Number.isFinite(changed) && changed < windowStart.getTime()) delete bugs[key];
+  }
+  const value = {
+    schemaVersion: SCHEMA_VERSION,
+    scope,
+    fullBuiltAt: previous ? previous.fullBuiltAt : now.toISOString(),
+    syncedAt: now.toISOString(),
+    bugs,
+  };
+  writeAtomic(cacheFile(cwd, 'jira'), value);
+  return {
+    enabled: true,
+    mode: previous ? 'delta' : 'full',
+    changed: issues.length,
+    bugs: Object.values(bugs).sort((a, b) => (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0))),
+    syncedAt: value.syncedAt,
+  };
+}
+
+module.exports = { sync, cacheFile, windowDays, scopeWiql, scopeJql, FIELDS, DEFAULT_WINDOW_DAYS, FULL_REBUILD_DAYS, MAX_ROUNDS };

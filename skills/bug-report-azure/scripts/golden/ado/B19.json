@@ -1,0 +1,284 @@
+{
+  "steps": [
+    {
+      "argv": [
+        "context",
+        "--intent",
+        "{DIR}/intent.json"
+      ],
+      "code": 0,
+      "out": {
+        "ok": true,
+        "mode": "context",
+        "template": {
+          "configured": true,
+          "id": 99,
+          "type": "Bug",
+          "title": "Team bug template",
+          "state": "New"
+        },
+        "parent": {
+          "id": 321,
+          "type": "User Story",
+          "title": "Checkout story",
+          "state": "Active",
+          "url": "https://example.test/workitems/321"
+        },
+        "defaults": {
+          "assignedTo": "qa.engineer@example.com",
+          "environment": "QA",
+          "bugCategory": "Functional",
+          "valueArea": "Business"
+        },
+        "choices": {
+          "assignedTo": [
+            "qa.engineer@example.com"
+          ],
+          "severity": [
+            "1 - Critical",
+            "2 - High",
+            "3 - Medium",
+            "4 - Low"
+          ],
+          "priority": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "environment": [
+            "QA",
+            "UAT",
+            "Prod"
+          ],
+          "bugCategory": [
+            "Functional",
+            "UI",
+            "Data"
+          ]
+        },
+        "requiredInputs": {
+          "assignedTo": {
+            "required": true,
+            "resolved": true,
+            "needsUserInput": false,
+            "choices": [
+              "qa.engineer@example.com"
+            ]
+          }
+        },
+        "supported": {
+          "environment": true,
+          "bugCategory": true,
+          "valueArea": true
+        },
+        "processRequirements": {
+          "agentSupplied": [
+            "title",
+            "assignee",
+            "severity",
+            "priority",
+            "reproduction details"
+          ],
+          "automatic": [],
+          "unsupported": [
+            "required foo"
+          ]
+        },
+        "testPlan": {
+          "configured": true,
+          "id": "3"
+        },
+        "metadata": {
+          "refreshed": true,
+          "builtAt": "<BUILT_AT>"
+        },
+        "duplicateCandidates": [],
+        "duplicateReview": {
+          "reviewId": "dd2571c89849e16e57608ef7d31f12fcbbd1a165396ae90379b9d3aca8b825fa",
+          "strategy": "lexical-idf-recall-v0",
+          "view": "shortlist",
+          "defaultShortlistSize": 25,
+          "totalCandidates": 0,
+          "shownCandidates": 0,
+          "omittedCandidateCount": 0,
+          "truncated": false,
+          "pinnedExactTitleCount": 0,
+          "shortlistCandidateIds": [],
+          "lowSignal": false
+        },
+        "nothingWritten": true
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Bug/fields?$expand=allowedValues&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/99?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?$expand=all&api-version=7.1",
+          "body": null
+        }
+      ]
+    },
+    {
+      "argv": [
+        "prepare",
+        "--intent",
+        "{DIR}/intent.json",
+        "--duplicate-review",
+        "dd2571c89849e16e57608ef7d31f12fcbbd1a165396ae90379b9d3aca8b825fa",
+        "--plan",
+        "{DIR}/plan.json"
+      ],
+      "code": 2,
+      "out": {
+        "ok": false,
+        "mode": "blocked",
+        "blocked": [
+          {
+            "reason": "evidence-unavailable",
+            "files": [
+              {
+                "file": "<CWD>/missing.png",
+                "issues": [
+                  "not-found"
+                ]
+              }
+            ],
+            "message": "evidence selected for upload is missing or unreadable; it cannot be waived as structurally invalid"
+          }
+        ],
+        "context": {
+          "template": {
+            "configured": true,
+            "id": 99,
+            "type": "Bug",
+            "title": "Team bug template",
+            "state": "New"
+          },
+          "parent": {
+            "id": 321,
+            "type": "User Story",
+            "title": "Checkout story",
+            "state": "Active",
+            "url": "https://example.test/workitems/321"
+          },
+          "defaults": {
+            "assignedTo": "qa.engineer@example.com",
+            "environment": "QA",
+            "bugCategory": "Functional",
+            "valueArea": "Business"
+          },
+          "choices": {
+            "assignedTo": [
+              "qa.engineer@example.com"
+            ],
+            "severity": [
+              "1 - Critical",
+              "2 - High",
+              "3 - Medium",
+              "4 - Low"
+            ],
+            "priority": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "environment": [
+              "QA",
+              "UAT",
+              "Prod"
+            ],
+            "bugCategory": [
+              "Functional",
+              "UI",
+              "Data"
+            ]
+          },
+          "requiredInputs": {
+            "assignedTo": {
+              "required": true,
+              "resolved": true,
+              "needsUserInput": false,
+              "choices": [
+                "qa.engineer@example.com"
+              ]
+            }
+          },
+          "supported": {
+            "environment": true,
+            "bugCategory": true,
+            "valueArea": true
+          },
+          "processRequirements": {
+            "agentSupplied": [
+              "title",
+              "assignee",
+              "severity",
+              "priority",
+              "reproduction details"
+            ],
+            "automatic": [],
+            "unsupported": [
+              "required foo"
+            ]
+          },
+          "testPlan": {
+            "configured": true,
+            "id": "3"
+          },
+          "metadata": {
+            "refreshed": false,
+            "builtAt": "<BUILT_AT>"
+          }
+        },
+        "duplicateReview": {
+          "reviewId": "dd2571c89849e16e57608ef7d31f12fcbbd1a165396ae90379b9d3aca8b825fa",
+          "strategy": "lexical-idf-recall-v0",
+          "defaultShortlistSize": 25,
+          "totalCandidates": 0,
+          "pinnedExactTitleCount": 0,
+          "shortlistCandidateIds": []
+        },
+        "evidence": {
+          "attach": [
+            {
+              "file": "<CWD>/missing.png",
+              "ok": false,
+              "format": null,
+              "width": 0,
+              "height": 0,
+              "bytes": 0,
+              "blankScore": null,
+              "issues": [
+                "not-found"
+              ]
+            }
+          ],
+          "reject": []
+        },
+        "nothingWritten": true
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/99?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?$expand=all&api-version=7.1",
+          "body": null
+        }
+      ]
+    }
+  ]
+}

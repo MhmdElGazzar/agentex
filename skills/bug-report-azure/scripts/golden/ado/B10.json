@@ -1,0 +1,199 @@
+{
+  "steps": [
+    {
+      "argv": [
+        "context",
+        "--intent",
+        "{DIR}/intent.json"
+      ],
+      "code": 0,
+      "out": {
+        "ok": true,
+        "mode": "context",
+        "template": {
+          "configured": true,
+          "id": 99,
+          "type": "Bug",
+          "title": "Team bug template",
+          "state": "New"
+        },
+        "parent": {
+          "id": 321,
+          "type": "User Story",
+          "title": "Checkout story",
+          "state": "Active",
+          "url": "https://example.test/workitems/321"
+        },
+        "defaults": {
+          "assignedTo": "qa.engineer@example.com",
+          "environment": "QA",
+          "bugCategory": "Functional",
+          "valueArea": "Business"
+        },
+        "choices": {
+          "assignedTo": [
+            "qa.engineer@example.com"
+          ],
+          "severity": [
+            "1 - Critical",
+            "2 - High",
+            "3 - Medium",
+            "4 - Low"
+          ],
+          "priority": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "environment": [
+            "QA",
+            "UAT",
+            "Prod"
+          ],
+          "bugCategory": [
+            "Functional",
+            "UI",
+            "Data"
+          ]
+        },
+        "requiredInputs": {
+          "assignedTo": {
+            "required": true,
+            "resolved": true,
+            "needsUserInput": false,
+            "choices": [
+              "qa.engineer@example.com"
+            ]
+          }
+        },
+        "supported": {
+          "environment": true,
+          "bugCategory": true,
+          "valueArea": true
+        },
+        "processRequirements": {
+          "agentSupplied": [
+            "title",
+            "assignee",
+            "severity",
+            "priority",
+            "reproduction details"
+          ],
+          "automatic": [],
+          "unsupported": [
+            "required foo"
+          ]
+        },
+        "testPlan": {
+          "configured": true,
+          "id": "3"
+        },
+        "metadata": {
+          "refreshed": true,
+          "builtAt": "<BUILT_AT>"
+        },
+        "duplicateCandidates": [
+          {
+            "id": 9001,
+            "type": "Bug",
+            "title": "Payment fails at checkout with HTTP 500",
+            "state": "Active",
+            "reproductionSummary": "Click Pay; an HTTP 500 page is shown",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/9001",
+            "source": "project",
+            "parentId": 555
+          },
+          {
+            "id": 611,
+            "type": "Bug",
+            "title": "Checkout header overlaps the logo",
+            "state": "Active",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/611"
+          },
+          {
+            "id": 9002,
+            "type": "Bug",
+            "title": "Logout button misaligned on mobile",
+            "state": "Active",
+            "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/9002",
+            "source": "project",
+            "parentId": 556
+          }
+        ],
+        "duplicateReview": {
+          "reviewId": "9bb36452b2a95c0c1db597d272342cfda76e36f9c6557146432c109b009c7017",
+          "strategy": "lexical-idf-recall-v0",
+          "view": "shortlist",
+          "defaultShortlistSize": 25,
+          "totalCandidates": 3,
+          "shownCandidates": 3,
+          "omittedCandidateCount": 0,
+          "truncated": false,
+          "pinnedExactTitleCount": 0,
+          "shortlistCandidateIds": [
+            9001,
+            611,
+            9002
+          ],
+          "lowSignal": false,
+          "projectWideCandidates": 2
+        },
+        "watchlistMatches": [
+          {
+            "id": "retest-20261001120000-a1b2",
+            "kind": "pendingRechecks",
+            "file": "watch/rechecks.md",
+            "ref": "321",
+            "createdAt": "2026-10-01T12:00:00.000Z",
+            "text": "Re-check checkout: clicking Pay showed an HTTP 500 error page; fix deployed to QA",
+            "sameStory": true,
+            "matchedTerms": [
+              "checkout",
+              "500",
+              "an",
+              "clicking",
+              "error",
+              "http",
+              "page",
+              "pay"
+            ]
+          }
+        ],
+        "nothingWritten": true
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Bug/fields?$expand=allowedValues&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/99?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "GET",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/321?$expand=all&api-version=7.1",
+          "body": null
+        },
+        {
+          "method": "POST",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemsbatch?api-version=7.1",
+          "body": "{\"ids\":[611],\"fields\":[\"System.Id\",\"System.WorkItemType\",\"System.Title\",\"System.State\",\"Microsoft.VSTS.TCM.ReproSteps\"],\"errorPolicy\":\"omit\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+          "body": "{\"query\":\"SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = 'Sample Project' AND [System.WorkItemType] = 'Bug' AND [System.ChangedDate] >= '2025-10-01' ORDER BY [System.Id]\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemsbatch?api-version=7.1",
+          "body": "{\"ids\":[9001,9002],\"fields\":[\"System.Id\",\"System.WorkItemType\",\"System.Title\",\"System.State\",\"System.Parent\",\"System.ChangedDate\",\"Microsoft.VSTS.TCM.ReproSteps\"],\"errorPolicy\":\"omit\"}"
+        }
+      ]
+    }
+  ]
+}

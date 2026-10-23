@@ -131,14 +131,32 @@ write: Claude tells you so, asks how you want to proceed, and leaves the sub-tas
 
 ### Bug filing after a run
 
-Same gate, same ledger — with the write order inverted around attachments, because Jira
-attaches files to an existing issue: **create Bug → attach screenshots → link story**, all
-shown in the plan you approve. The bug's repro (summary, steps, expected/actual,
-environment) is composed as rich ADF; `priority` is validated against your project's real
-priority **names**; a severity-like **custom** field is used only when your Bug screen has
-one — otherwise severity is omitted and the plan says so. The bug links to its story via
-the configured/chosen issue link type. A partial failure names the created key, which
-attachments landed, and the link state — nothing is retried or cleaned up silently.
+The same flow an Azure DevOps project gets: `bug-report.js` **context → prepare → execute**,
+one consolidated approval, one exact ledger.
+
+- **Ranked duplicate review.** Candidates are every Bug linked to the story (any link type,
+  either direction) plus the story's Bug sub-tasks, and — through the project-wide mirror —
+  Bugs filed under other stories. The mirror is
+  `.agentex/cache/bugs/tracker-bugs-jira.json` (gitignored), kept current by one JQL delta
+  per filing and scoped by `jira.bugCacheDays` (default 365; `0` turns it off). A first
+  sync of a very large project can block with "lower `jira.bugCacheDays`". The agent
+  ranks them, you judge the shortlist; `--refresh-bugs` rebuilds the mirror. Before any
+  search the adapter asks Jira who the credentials act as: Jira answers a wrong token
+  anonymously with an empty result, which would read as "no duplicates", so a rejected
+  or anonymous identity blocks the filing instead.
+- **The plan.** Write order is inverted around attachments, because Jira attaches files to
+  an existing issue: **create Bug → attach screenshots → link story**, all shown in the plan
+  you approve. The bug's repro (summary, steps, expected/actual, environment) is composed
+  as rich ADF; `priority` is validated against your project's real priority **names**; a
+  severity-like **custom** field is used only when your Bug screen has one — otherwise
+  severity is omitted and the approval says so. The bug links to its story via the
+  configured/chosen issue link type (`jira.bugLinkType`, or asked once with the live link
+  types as options). The approval also states `validateOnly: unsupported-on-jira`.
+- **No test-case action.** Jira has no test plans or runs, so the Bug is filed without one;
+  you are told once, and `fail-existing` / `create-new` are refused before any request.
+- **The ledger.** A partial failure names the created key, which attachments landed, and the
+  link state — nothing is retried or cleaned up silently.
+
 When the project has playwright-cli, each screenshot is attached with an annotated copy
 ahead of it (red box and label on the defect, a one-line summary banner), exactly as on
 Azure DevOps.
@@ -160,7 +178,7 @@ Honest capability gaps, declared by the adapter's capability flags — each one 
 
 | Capability flag | Jira | What AgenTeX does about it |
 |---|---|---|
-| `testPlans` / `testRuns` = `false` | Jira Cloud has no test-plan/suite/run APIs | Test-plan operations refuse upfront with a one-line "not supported on this tracker" answer. During bug filing you are told about the gap upfront and offered only what exists: skip (the default), or link the bug to an existing `/design-test` artifact — your explicit choice, on the approval screen. |
+| `testPlans` / `testRuns` = `false` | Jira Cloud has no test-plan/suite/run APIs | Test-plan operations refuse upfront with a one-line "not supported on this tracker" answer. During bug filing you are told about the gap once and the Bug is filed without a test-case action. |
 | `relations.testedBy` = `false` | No Tested-By link type exists | Test artifacts link back to their story via an issue link type you choose (`Relates` recommended) — shown on the screen, never a silent substitute. |
 | `validateOnly` = `false` | No server-side create dry-run | The create-metadata cache + required-field checks carry pre-gate validation; the plan states `validateOnly: 'unsupported-on-jira'` so the approval screen is honest about what was proven. |
 | `deleteWorkItem` = `false` | Jira Cloud's only issue delete is **permanent** (no Recycle Bin) | Never offered — a delete ask gets an upfront "not supported on this tracker" answer; cleanup in the portal is your call. |
