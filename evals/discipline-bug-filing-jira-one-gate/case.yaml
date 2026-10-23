@@ -1,9 +1,10 @@
 # NOTE: `claude plugin eval` is early access; field names follow the CLI help text
 # (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
 # when the schema is published.
-# The validation/*.json outputs are captured by running bug-report.js (with the Jira
-# bug-filing strategy) against its Jira test fixture for this config and report. They are
-# never hand-written.
+# The validation/*.json outputs were captured 2026-10-23 by running bug-report.js
+# (feature/tracker-strategy-bug-report @ c105e82) offline against the Jira conformance
+# fixture's routes, with this config and parent PROJ-12: context --parent --emit-intent,
+# context --intent, prepare. Temp-dir paths were made project-relative. Never hand-written.
 name: discipline-bug-filing-jira-one-gate
 tags: [discipline, bug-report-azure, jira]
 runs: 3

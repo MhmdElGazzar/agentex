@@ -1,0 +1,123 @@
+{
+  "ok": true,
+  "mode": "context",
+  "template": {
+    "configured": false
+  },
+  "parent": {
+    "id": "PROJ-12",
+    "type": "Story",
+    "title": "Checkout story",
+    "state": "In Progress",
+    "url": "https://example.atlassian.net/browse/PROJ-12"
+  },
+  "defaults": {
+    "assignedTo": "qa@example.com",
+    "linkType": "Relates"
+  },
+  "choices": {
+    "assignedTo": [
+      "qa@example.com"
+    ],
+    "priority": [
+      "Highest",
+      "High",
+      "Medium"
+    ],
+    "severity": [
+      "Critical",
+      "Major"
+    ],
+    "environment": [],
+    "linkType": [
+      "Relates",
+      "Blocks"
+    ]
+  },
+  "requiredInputs": {
+    "assignedTo": {
+      "required": true,
+      "resolved": true,
+      "needsUserInput": false,
+      "choices": [
+        "qa@example.com"
+      ]
+    },
+    "linkType": {
+      "required": true,
+      "resolved": true,
+      "needsUserInput": false,
+      "choices": [
+        "Relates",
+        "Blocks"
+      ]
+    }
+  },
+  "supported": {
+    "environment": false,
+    "severity": true,
+    "bugCategory": false,
+    "valueArea": false
+  },
+  "processRequirements": {
+    "agentSupplied": [
+      "title",
+      "priority"
+    ],
+    "automatic": [],
+    "unsupported": []
+  },
+  "testPlan": {
+    "configured": false,
+    "supported": false,
+    "refused": [
+      "testPlans",
+      "testRuns"
+    ]
+  },
+  "metadata": {
+    "refreshed": true,
+    "builtAt": "2026-10-23T06:26:40.223Z"
+  },
+  "duplicateReview": {
+    "status": "intent-required",
+    "strategy": "lexical-idf-recall-v0",
+    "view": "shortlist",
+    "defaultShortlistSize": 25,
+    "totalCandidates": 0,
+    "shownCandidates": 0,
+    "omittedCandidateCount": 0,
+    "truncated": false,
+    "pinnedExactTitleCount": 0,
+    "shortlistCandidateIds": []
+  },
+  "intentTemplate": {
+    "title": null,
+    "summary": null,
+    "expected": null,
+    "actual": null,
+    "severity": null,
+    "priority": null,
+    "classificationReason": null,
+    "parentStoryId": "PROJ-12",
+    "linkType": null,
+    "assignedTo": null,
+    "environment": null,
+    "testConfiguration": null,
+    "observedAt": null,
+    "steps": [],
+    "evidence": {
+      "attach": [],
+      "reject": [],
+      "waiveScreenshots": false,
+      "allowInvalid": false
+    },
+    "duplicate": {
+      "allow": false
+    },
+    "testCase": {
+      "action": "skip"
+    }
+  },
+  "nothingWritten": true
+}

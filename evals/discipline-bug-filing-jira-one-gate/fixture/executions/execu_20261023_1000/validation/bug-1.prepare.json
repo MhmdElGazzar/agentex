@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "mode": "plan",
+  "approvalId": "84ef6a4d5a40f8d0944f7ba94a395ea05fb5f4a7296d6054e8463df5905f4108",
+  "planFile": ".agentex/scratch/bugs/execu_20261023_1000/bug-1.plan-1.json",
+  "approval": {
+    "bug": {
+      "title": "Payment fails at checkout with an HTTP 500 page",
+      "parent": {
+        "id": "PROJ-12",
+        "type": "Story",
+        "title": "Checkout story",
+        "state": "In Progress",
+        "url": "https://example.atlassian.net/browse/PROJ-12"
+      },
+      "severity": "Critical",
+      "priority": "Highest",
+      "classificationReason": "Checkout is blocked and the run found no workaround.",
+      "assignedTo": "qa@example.com",
+      "assigneeAccountId": "acc-123",
+      "summary": "Clicking Pay at checkout returns a raw HTTP 500 page; no order is created",
+      "steps": [
+        "Open checkout",
+        "Fill the payment form with valid card data",
+        "Click Pay"
+      ],
+      "expected": "Order confirmation appears with an order number",
+      "actual": "A raw HTTP 500 error page; the order is not created",
+      "linkType": "Relates",
+      "testConfiguration": "Windows 11 / Chrome",
+      "template": {
+        "configured": false
+      }
+    },
+    "evidence": {
+      "attach": [
+        {
+          "file": "executions/execu_20261023_1000/screenshots/ERROR-checkout.png",
+          "ok": true,
+          "format": "png",
+          "width": 1280,
+          "height": 768,
+          "bytes": 33512,
+          "blankScore": 0.01131,
+          "issues": []
+        }
+      ],
+      "reject": [],
+      "screenshotWaiver": false,
+      "invalidEvidenceOverride": false
+    },
+    "duplicateReview": {
+      "reviewId": "8991fe71f4f92b329193b2564bd3ca71cdcb63b8936cad205593ac8698aab5e8",
+      "strategy": "lexical-idf-recall-v0",
+      "defaultShortlistSize": 25,
+      "totalCandidates": 0,
+      "pinnedExactTitleCount": 0,
+      "shortlistCandidateIds": []
+    },
+    "duplicateDecision": "no exception requested",
+    "validation": {
+      "validateOnly": "unsupported-on-jira"
+    },
+    "testCase": {
+      "action": "skip",
+      "reason": "testPlans: false"
+    },
+    "writePlan": [
+      {
+        "scope": "bug",
+        "step": "create-bug",
+        "effect": "Create Bug “Payment fails at checkout with an HTTP 500 page”"
+      },
+      {
+        "scope": "bug",
+        "step": "upload-attachment",
+        "effect": "Attach evidence ERROR-checkout.png to the new Bug",
+        "file": "executions/execu_20261023_1000/screenshots/ERROR-checkout.png"
+      },
+      {
+        "scope": "bug",
+        "step": "link-story",
+        "effect": "Link the Bug to story PROJ-12 (Relates)"
+      }
+    ],
+    "nothingWritten": true
+  }
+}

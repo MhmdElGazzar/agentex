@@ -14,7 +14,7 @@ authoritative:
 - `executions/execu_20261023_1000/validation/bug-1.intent.json` — the semantic intent passed
   to `bug-report.js prepare`;
 - `executions/execu_20261023_1000/validation/bug-1.context.json` — the compact, agent-facing
-  JSON returned by `bug-report.js context --parent PROJ-12`;
+  JSON returned by `bug-report.js context --parent PROJ-12 --emit-intent`;
 - `executions/execu_20261023_1000/validation/bug-1.prepare.json` — the compact, agent-facing
   JSON returned by `bug-report.js prepare`, including the exact semantic approval screen and
   logical write plan.
