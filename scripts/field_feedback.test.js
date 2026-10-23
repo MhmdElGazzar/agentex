@@ -471,6 +471,59 @@ function secretProject() {
     for (const e of payload.entries) assert.ok(md.includes(`- ${e.id} · ${e.date} · ${e.trigger} · ${e.affected} · v${e.version}`));
   });
 
+  // ---- 1.0.0 ships without a send surface (field-feedback-off-in-1-0) -------------------------
+  // The CLI does what the existing code does best for a name it does not know: `export` is an
+  // unknown verb (exit 2, reason usage), whatever the project holds; nothing is written.
+  await test('no export surface: `export` is an unknown verb (exit 2 usage), writes no file and is absent from the usage line', async () => {
+    const dir = tmp();
+    write(dir, L.FILE_REL, '<!-- agentex:plugin-learnings schemaVersion=1 -->\n- [ ] PL-20260101T000000Z-aaaa · 2026-01-01 · workaround · unknown · v0.1.0\n  problem: p\n  workaround: w\n');
+    const before = snapshot(dir);
+    const r = cli(dir, ['export']);
+    assert.strictEqual(r.status, 2, r.stdout + r.stderr);
+    assert.strictEqual(r.lines, 1);
+    assert.deepStrictEqual([r.json.result, r.json.reason], ['BLOCKED', 'usage']);
+    assert.match(r.json.error.message, /unknown verb "export"/);
+    assert.ok(!/export/i.test(r.json.error.message.replace('unknown verb "export".', '')), 'the usage line does not offer an export');
+    assert.deepStrictEqual(snapshot(dir), before, 'nothing was written');
+    assert.ok(!fs.existsSync(path.join(dir, '.agentex', 'scratch', 'field-feedback')), 'no export folder');
+    assert.ok(!/export/i.test(require('./field_feedback.js').USAGE));
+  });
+
+  await test('no export surface: the learnings file the plugin writes tells the user nothing about an export', async () => {
+    const dir = tmp();
+    const r = capture(dir);
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const text = fs.readFileSync(learnings(dir), 'utf8');
+    assert.ok(!/export|update-agentex feedback|send it/i.test(text), text);
+    assert.ok(text.includes('Nothing here leaves this machine.'));
+  });
+
+  // The user-facing text of the plugin: no feedback export, no `/update-agentex feedback`, no
+  // end-of-update hint. Test files and the eval fixtures are not user-facing.
+  await test('no export surface: no command, skill, agent, reference, doc, template, README or changelog fragment names an export or the end-of-update hint', async () => {
+    const ROOT = path.join(__dirname, '..');
+    const files = [];
+    const walk = (rel) => {
+      const abs = path.join(ROOT, rel);
+      let st; try { st = fs.statSync(abs); } catch { return; }
+      if (st.isDirectory()) { for (const n of fs.readdirSync(abs)) walk(`${rel}/${n}`); return; }
+      if (/\.(md|json|js)$/.test(rel) && !/\.test\.js$/.test(rel)) files.push(rel);
+    };
+    for (const d of ['commands', 'skills', 'agents', 'references', 'docs', 'templates', 'changelog.d', 'scripts/lib/learnings.js', 'scripts/field_feedback.js', 'README.md']) walk(d);
+    assert.ok(files.length > 50, `scanned ${files.length} files`);
+    const BAD = [/update-agentex feedback/i, /field_feedback\.js export/, /sanitized export/i, /feedback export/i, /export of (those|the open|your open) (entries|learnings)/i,
+      /open AgenTeX learnings? —/, /learnings export/i, /references\/export\.md/, /label `?field-feedback`?/i, /issue tracker/i];
+    const hits = [];
+    for (const rel of files) {
+      const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      for (const re of BAD) if (re.test(text)) hits.push(`${rel}: ${re}`);
+    }
+    assert.deepStrictEqual(hits, []);
+    assert.ok(!fs.existsSync(path.join(ROOT, 'skills', 'field-feedback', 'references', 'export.md')), 'the export reference is gone');
+    const cmd = fs.readFileSync(path.join(ROOT, 'commands', 'update-agentex.md'), 'utf8');
+    assert.ok(!/argument-hint/.test(cmd.split(/\n---\n/)[0]), 'update-agentex takes no argument');
+  });
+
   await test('structural: no network module and no process.exit in field_feedback.js', async () => {
     const src = fs.readFileSync(SCRIPT, 'utf8');
     assert.ok(!/require\(['"](?:node:)?(?:net|http|https|dns|tls|dgram)['"]\)/.test(src));
