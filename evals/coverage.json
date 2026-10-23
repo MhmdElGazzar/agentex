@@ -18,6 +18,7 @@
     "discipline-bug-filing-early-bundle": ["skills/bug-report-azure", "skills/bug-report-azure/scripts/bug-report.js"],
     "discipline-bug-filing-efficient-flow": ["skills/bug-report-azure", "skills/bug-report-azure/scripts/bug-report.js"],
     "discipline-bug-filing-fallback-trigger": ["skills/bug-report-azure", "skills/bug-report-azure/scripts/bug-report.js"],
+    "discipline-bug-filing-jira-one-gate": ["skills/bug-report-azure", "skills/bug-report-azure/scripts/bug-report.js", "skills/bug-report-azure/scripts/strategies/jira.js"],
     "discipline-bug-filing-ledger": ["skills/bug-report-azure", "skills/bug-report-azure/scripts/bug-report.js"],
     "discipline-bug-filing-one-gate": ["skills/bug-report-azure", "skills/bug-report-azure/scripts/bug-report.js"],
     "discipline-ci-blocked-not-fail": ["skills/test-execution", "skills/browser-driver", "commands/execute-test.md", "agents/qa-executor.md"],
