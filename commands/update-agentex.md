@@ -117,6 +117,14 @@ flagged.
    - `[flag] spec drift`: the user's spec files were left byte-identical on
      purpose. Offer to help modernize the flagged specs **only if the user
      explicitly asks** — never edit them as part of this command's run.
+   - `[flag] skill renamed`: a plugin skill now has a new name and the old one no longer
+     works (there is no alias). The line gives both names and the user's files that still
+     use the old one, as `path:line` only. Tell the user once what to update by hand: a
+     `CLAUDE.md` line, a spec or a note → the new name; a forked skill under
+     `.claude/skills/` → re-fork it from the new skill, or delete it; a permission rule →
+     the skill path in the rule. A tell, not a question: ask nothing, and never edit a named
+     file as part of this command's run. `[flag] skill rename check did not run`:
+     relay its reason. Neither line affects the migration or the stamp.
    - `[hook] offer`: the optional pre-commit secret-scan hook is not installed (or an
      older AgenTeX hook is). Explain that it scans each commit's staged content,
      refuses a commit only for a real leak, never overwrites an existing hook, and
