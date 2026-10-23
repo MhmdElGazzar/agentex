@@ -84,7 +84,9 @@ const LANE_MAP = [
   ['scripts/wizard/**', ['wizard']],
   ['scripts/release-gate/verify-wizard.js', ['wizard']],
   // ui — the test-execution orchestration and what a UI run drives
-  ['skills/test-execution/**', ['ui', 'reporting']],
+  // The tracker lane runs one /execute-test on a Story: spec (story-spec-check.js), so the whole
+  // flow — not only the two hook files below — reaches the tracker lane too.
+  ['skills/test-execution/**', ['ui', 'reporting', 'tracker']],
   // the tracker hooks of /execute-test (Gate S / Gate E): live-checked on the tracker lane too
   ['skills/test-execution/references/procedures/tracker-hooks.md', ['tracker']],
   ['skills/test-execution/scripts/tracker_proposal.js', ['tracker']],
@@ -92,7 +94,7 @@ const LANE_MAP = [
   ['skills/ui-check/**', ['ui']],
   ['skills/optimize-login/**', ['ui']],
   ['skills/define-flow/**', ['ui']],
-  ['commands/execute-test.md', ['ui']],
+  ['commands/execute-test.md', ['ui', 'tracker']],
   ['commands/define-flow.md', ['ui']],
   // api — cataloged integration steps and the API test flows
   ['skills/api-integration/**', ['api']],
@@ -126,6 +128,7 @@ const LANE_MAP = [
   ['scripts/release-gate/gate-ledger.js', ['tracker']],
   ['scripts/release-gate/teardown.js', ['tracker']],
   ['scripts/release-gate/suite-check.js', ['tracker']],
+  ['scripts/release-gate/story-spec-check.js', ['tracker']],
   ['scripts/release-gate/fixtures/**', ['tracker']],
   // reporting
   ['skills/extent-report/**', ['reporting']],
