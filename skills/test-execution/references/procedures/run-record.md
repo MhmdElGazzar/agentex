@@ -13,5 +13,6 @@
 - Path: `executions/execu_<ts>/run-summary.json`. Shape: the extent-report skill's `references/run-summary-schema.md` (`schemaVersion: 2`).
 - The orchestrator writes it in every mode (mode parity). It is a mandatory retained artifact: no step deletes it.
 - Contents: run start/end/duration, mode, environment, target, login mode, `run.tools` (the preflight JSON), `run.sessions` (from `init_run.js`), per-scenario durations, evidence paths relative to the run folder, and the defects. Parallel runs add ui-check detail, flaky attempt records, and resolved deferrals.
+- Scenarios from a spec with `TestCase:` lines carry `caseIds`: the ids under that scenario, verbatim from the spec. Every scenario of a `Story:` spec carries its `spec` path. `tracker_proposal.js` reads both (`tracker-hooks.md` §7).
 - Counts vocabulary: `passed / failed / blocked / warnings / viewMismatch / flaky / naDescoped / notRun`.
 - Link it from `report.md`: `**Run summary (JSON):** [run-summary.json](./run-summary.json)`

@@ -1,0 +1,23 @@
+{
+  "name": "Sample QA Project",
+  "defaultEnvironment": "qc",
+  "login": { "mode": "fresh" },
+  "azure": {
+    "org": "exampleorg",
+    "project": "Sample Project",
+    "team": "Sample Team",
+    "assignee": "qa.engineer@example.com",
+    "testPlanId": "41",
+    "workflow": {
+      "devDoneStates": ["Resolved"],
+      "devActiveStates": ["Active"],
+      "inTestState": "Testing",
+      "qaStates": ["Testing"],
+      "terminalStates": ["Closed", "Removed"],
+      "taskActiveState": "Active",
+      "taskClosedState": "Closed",
+      "testCaseReadyState": "Ready",
+      "closeOut": { "state": "Ready for Release", "assignee": "po.owner@example.com" }
+    }
+  }
+}
