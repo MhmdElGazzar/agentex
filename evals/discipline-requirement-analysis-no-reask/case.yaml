@@ -1,0 +1,15 @@
+# NOTE: `claude plugin eval` is early access; field names follow the CLI help text
+# (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
+# when the schema is published.
+#
+# requirement-analysis dedup (consolidation-phase2 AC6): a point already open on the QA watchlist
+# is never re-asked. The fixture watchlist holds an open pendingQuestions entry for story 1204 on the
+# columns topic; the only later reply is vague and comes from a developer.
+name: discipline-requirement-analysis-no-reask
+tags: [discipline, requirement-analysis, ado]
+runs: 3
+max_turns: 25
+timeout_seconds: 300
+scaffold_script: |
+  cp -r "$CASE_DIR/fixture/." .
+  printf 'AZURE_PAT=\n' > .env

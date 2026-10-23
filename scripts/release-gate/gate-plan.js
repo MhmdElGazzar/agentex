@@ -109,6 +109,10 @@ const LANE_MAP = [
   ['skills/test-design/**', ['tracker']],
   ['skills/bug-report-azure/**', ['tracker']],
   ['skills/tracker-ops/**', ['tracker']],
+  ['skills/requirement-analysis/**', ['tracker']],          // /analyze-story: reads and posts through the tracker CLI
+  ['skills/board-scan/**', ['tracker']],                    // sprint classifier, tracker read only
+  ['skills/qa-reconciliation/**', ['tracker']],
+  ['commands/analyze-story.md', ['tracker']],
   ['scripts/tracker.js', ['tracker']],                      // the one tracker CLI (tracker-ops)
   ['scripts/qa-records.js', ['tracker']],                   // QA watchlist helper (tracker skills)
   ['references/tracker/**', ['tracker']],

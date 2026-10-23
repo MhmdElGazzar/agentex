@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "provider": "azure",
+  "scope": {
+    "mode": "ids",
+    "ids": [
+      "1204"
+    ]
+  },
+  "unsetKeys": [],
+  "notes": [],
+  "buckets": {
+    "needsDesignDevDone": [],
+    "needsPrep": [],
+    "readyForExecution": [],
+    "blockedOnDev": [],
+    "inQa": [
+      {
+        "id": 1204,
+        "title": "Export orders to CSV",
+        "state": "In QA",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/1204",
+        "testCases": 5,
+        "testingTasks": [
+          {
+            "name": "Requirement Review",
+            "state": "Closed",
+            "finished": true
+          },
+          {
+            "name": "Test Creation",
+            "state": "Closed",
+            "finished": true
+          },
+          {
+            "name": "Test Execution",
+            "state": "Active",
+            "finished": false
+          },
+          {
+            "name": "Bug Review and Retest",
+            "state": "Active",
+            "finished": false
+          },
+          {
+            "name": "Automation",
+            "state": "Closed",
+            "finished": true
+          }
+        ],
+        "requirementReview": {
+          "state": "Closed"
+        },
+        "questions": {
+          "open": 0,
+          "resolved": 1
+        },
+        "reason": "state in qaStates"
+      }
+    ],
+    "done": [],
+    "unclear": []
+  },
+  "counts": {
+    "needsDesignDevDone": 0,
+    "needsPrep": 0,
+    "readyForExecution": 0,
+    "blockedOnDev": 0,
+    "inQa": 1,
+    "done": 0,
+    "unclear": 0,
+    "total": 1
+  },
+  "processGaps": []
+}

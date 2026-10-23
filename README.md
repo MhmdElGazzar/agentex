@@ -40,6 +40,7 @@ New here? **[Getting Started](./docs/getting-started.md)** walks you through ins
 | **UI check steps** | `ui-check:` scenario steps compare the live page against a design baseline — a Figma frame (identifier only; file + token configured once) or a screenshot — in `exact` or `reference` mode; verdicts, warnings, and view-mismatch errors land in the reports with both images as evidence. | [ui-check](./docs/ui-check.md) |
 | **Optimize login** | Pay a web app's login once per session: drive it live, verify by landmark (never by URL), save the browser session, and reload it into a fresh browser to continue. | [optimize-login](./docs/optimize-login.md) |
 | **Tracker planning (Azure DevOps or Jira Cloud)** | `/estimate-story <ids>` and `/estimate-sprint` create the `[Testing]` tasks your `config/estimation.json` defines (Jira: sub-tasks with time tracking), proposed on the first run from your team's own last closed sprints, with abnormal values asked about on the same screen; `/design-test` turns story ACs into linked test cases (Jira has no native Test Case type — you choose what to create) — both through bundled scripts over the tracker REST API (no `az`, no `acli`), validated fail-closed first, with **one** consolidated approval per flow. | [azure-devops](./docs/azure-devops.md) · [jira](./docs/jira.md) |
+| **Requirement analysis & QA status (Azure DevOps or Jira Cloud)** | `/analyze-story <ids>` finds the real requirement gaps in a story, ranked by severity, with nothing a sprint sibling, the reference story or an earlier question already answers; **one** approval posts the questions on the story, mentioning its creator, and puts each one on the QA watchlist. "Scan the board" sorts every story in the sprint into a QA stage, reading the tracker only. "What's really left in testing" checks each claimed fix against your local run records, follows up the questions still open, and proposes the close-out behind **one** approval, never moving a story you did not name. | [azure-devops](./docs/azure-devops.md) · [jira](./docs/jira.md) |
 | **Tracker bug filing (Azure DevOps or Jira Cloud)** | After a run, `bug-report-azure` files found defects as tracker **Bugs** through the same bundled scripts — recommends severity/priority, validates every field against your project's real values, links each bug to its parent User Story, validates & attaches screenshots, optionally fails the related test case (ADO); all writes behind **one** approval, with an exact per-write ledger if anything fails partway. | [azure-devops](./docs/azure-devops.md) · [jira](./docs/jira.md) |
 | **HTML report** | At the end of a run, generates a standalone, self-contained `extent-report.html` dashboard (donut chart, status cards, expandable per-test-case steps). | [extent-report](./docs/extent-report.md) |
 | **Configuration** | Three homes, one each: `config/project.json` (project settings), `environments/<env>.json` (targets, users, integrations), and a secrets-only `.env` — legacy keys-only `.env` projects still work untouched. After a plugin update, `/update-agentex` migrates a project to the new conventions, carrying your values. | [configuration](./docs/configuration.md) |
@@ -54,11 +55,12 @@ See [docs/](./docs/) for the full reference on any feature.
 
 ### What you run, and what it uses
 
-11 commands, 18 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
+12 commands, 21 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
 
 ```mermaid
 flowchart LR
   subgraph CMD["Commands you type"]
+    c_analyze_story["/analyze-story"]
     c_ask_kb["/ask-kb"]
     c_define_flow["/define-flow"]
     c_design_test["/design-test"]
@@ -78,6 +80,7 @@ flowchart LR
     s_endpoint_testing["endpoint-testing"]
     s_field_feedback["field-feedback"]
     s_mobile_testing["mobile-testing"]
+    s_requirement_analysis["requirement-analysis"]
     s_swagger_import["swagger-import"]
     s_task_estimation["task-estimation"]
     s_test_design["test-design"]
@@ -86,10 +89,12 @@ flowchart LR
   subgraph SK2["Skills triggered by spec steps or other skills"]
     s_api_integration["api-integration"]
     s_azure_integration["azure-integration"]
+    s_board_scan["board-scan"]
     s_bug_report_azure["bug-report-azure"]
     s_db_integration["db-integration"]
     s_extent_report["extent-report"]
     s_optimize_login["optimize-login"]
+    s_qa_reconciliation["qa-reconciliation"]
     s_tracker_ops["tracker-ops"]
     s_ui_check["ui-check"]
   end
@@ -98,6 +103,7 @@ flowchart LR
     a_mobile_qa_executor(["mobile-qa-executor"])
     a_qa_executor(["qa-executor"])
   end
+  c_analyze_story --> s_requirement_analysis
   c_ask_kb --> s_ask_kb
   c_define_flow --> s_define_flow
   c_design_test --> s_test_design
@@ -124,6 +130,7 @@ An arrow means the skill reads the other skill's instructions or runs its script
 flowchart LR
   s_api_integration["api-integration"]
   s_ask_kb["ask-kb"]
+  s_board_scan["board-scan"]
   s_browser_driver["browser-driver"]
   s_bug_report_azure["bug-report-azure"]
   s_db_integration["db-integration"]
@@ -133,10 +140,13 @@ flowchart LR
   s_field_feedback["field-feedback"]
   s_mobile_testing["mobile-testing"]
   s_optimize_login["optimize-login"]
+  s_qa_reconciliation["qa-reconciliation"]
+  s_requirement_analysis["requirement-analysis"]
   s_swagger_import["swagger-import"]
   s_task_estimation["task-estimation"]
   s_test_design["test-design"]
   s_test_execution["test-execution"]
+  s_tracker_ops["tracker-ops"]
   s_ui_check["ui-check"]
   s_browser_driver --> s_optimize_login
   s_browser_driver --> s_test_execution
@@ -151,6 +161,10 @@ flowchart LR
   s_mobile_testing --> s_ask_kb
   s_mobile_testing --> s_db_integration
   s_mobile_testing --> s_extent_report
+  s_qa_reconciliation --> s_board_scan
+  s_requirement_analysis --> s_task_estimation
+  s_requirement_analysis --> s_test_design
+  s_requirement_analysis --> s_tracker_ops
   s_test_execution --> s_browser_driver
   s_test_execution --> s_extent_report
   s_test_execution --> s_test_design

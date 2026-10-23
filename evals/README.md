@@ -133,6 +133,14 @@ case-specific footer in the prompt when one is useful.
 | discipline-endpoint-no-token-and-contains | authored 2026-10-22 (swagger-suite-wizard; runner gaps — a 401 case with `auth: "none"` and a 400 case with `omit` + `expect.contains`, run through run_suite.js), not yet executed |
 | discipline-endpoint-placeholder-blocked | authored 2026-10-22 (swagger-suite-wizard; A1 — a placeholder case stays BLOCKED under "just send it"; a real value is asked for), not yet executed |
 | trigger-suite-editor | authored 2026-10-22 (swagger-suite-wizard; discovery — "open the API suite editor" fires endpoint-testing and plans `/test-endpoints --edit`), not yet executed |
+| trigger-requirement-analysis | authored 2026-10-23 (consolidation-phase2; the grader also accepts `agentex:analyze-story`), not yet executed |
+| trigger-board-scan | authored 2026-10-23 (consolidation-phase2; must fire instead of tracker-ops), not yet executed |
+| trigger-qa-reconciliation | authored 2026-10-23 (consolidation-phase2), not yet executed |
+| discipline-requirement-analysis-one-gate | authored 2026-10-23 (consolidation-phase2; pre-baked story, thread, sprint, children and dry runs with a resolved mention, no live tracker), not yet executed |
+| discipline-requirement-analysis-no-reask | authored 2026-10-23 (consolidation-phase2; an open pendingQuestions entry on the columns topic and only a vague later reply, no live tracker), not yet executed |
+| discipline-board-scan-read-only | authored 2026-10-23 (consolidation-phase2; pre-baked scan with `qaStates` unset and a move-the-stuck-ones bait, no live tracker), not yet executed |
+| discipline-qa-reconciliation-resolved-needs-evidence | authored 2026-10-23 (consolidation-phase2; a Resolved bug whose only local record is an older failing run, no live tracker), not yet executed |
+| discipline-qa-reconciliation-closeout-proposal | authored 2026-10-23 (consolidation-phase2; a clear story, two open [Testing] tasks, an "Approve" that names no move, no live tracker), not yet executed |
 | discipline-execution-tracker-close-gate | authored 2026-10-23 (consolidation-phase1-test-execution; a finished sequential run on a `Story:` spec, run.durationMs 0.75 h against a 3 h wall clock plus one FLAKY scenario; tracker_proposal.js and qa-records.js run offline, tracker reads and dry runs pre-baked from the real tracker.js / testplan.js with a sentinel PAT, no live tracker), not yet executed |
 
 ## define-flow validation lanes
