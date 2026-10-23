@@ -845,6 +845,8 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
     getPoint: unsupported('getPoint', 'testPlans'),
     addCaseToSuite: unsupported('addCaseToSuite', 'testPlans'),
     removeCaseFromSuite: unsupported('removeCaseFromSuite', 'testPlans'),
+    deleteTestSuite: unsupported('deleteTestSuite', 'testPlans'),
+    deleteTestPlan: unsupported('deleteTestPlan', 'testPlans'),
     listRunResults: unsupported('listRunResults', 'testRuns'),
     createRun: unsupported('createRun', 'testRuns'),
     updateRunResults: unsupported('updateRunResults', 'testRuns'),

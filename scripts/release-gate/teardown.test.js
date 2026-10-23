@@ -10,6 +10,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const gl = require('./gate-ledger.js');
 const { runTeardown } = require('./teardown.js');
+const { TrackerError } = require('../lib/tracker/errors.js');
 
 let passed = 0; const failures = [];
 async function test(name, fn) {
@@ -250,6 +251,172 @@ function fakeAdapter({ failIds = [] } = {}) {
       const t = throwaway('sentinel', [entry(77)]);
       await assert.rejects(runTeardown({ dir: t.dir, adapter: suiteAdapter({ badDescriptor: bad }), runsDir: tmp(), envFromDir: envSource() }), /removal descriptor/);
     }
+  });
+
+  // ════ test-artifact routing, pool rows, scrubbed reasons (release-gate-story-spec-lane, AC3/AC5) ════
+  const POOL = { projectBinding: 'b', testCaseIds: [501, 502], suite: { planId: 30, suiteId: 31 } };
+  const poolFile = (pool = POOL) => { const f = path.join(tmp(), 'pool.json'); fs.writeFileSync(f, JSON.stringify(pool)); return f; };
+  const fullEnvSource = () => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, '.env'), `AZURE_PAT=${PAT}\nAZURE_URL=https://dev.azure.com/exampleorg\nAZURE_PROJECT=Sample Project\n`);
+    return dir;
+  };
+  function artifactAdapter({ failPlan = null, failSuite = null, missing = [], serverLike = false } = {}) {
+    const a = fakeAdapter();
+    a.log = [];
+    a.deleteTestSuite = async (planId, suiteId, { execute = false } = {}) => {
+      a.log.push(`suite:${planId}/${suiteId}:${execute}`);
+      if (!execute) return { op: 'deleteTestSuite', method: 'DELETE', url: `https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/Plans/${planId}/suites/${suiteId}?api-version=7.1` };
+      if (serverLike) { const e = new Error('Server refuses'); e.exitCode = 2; e.reason = 'not-services'; throw e; }
+      if (failSuite) throw failSuite;
+      return { id: suiteId, planId, deleted: true };
+    };
+    a.deleteTestPlan = async (planId, { execute = false } = {}) => {
+      a.log.push(`plan:${planId}:${execute}`);
+      if (!execute) return { op: 'deleteTestPlan', method: 'DELETE', url: `https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/plans/${planId}?api-version=7.1` };
+      if (failPlan) throw failPlan;
+      return { id: planId, deleted: true };
+    };
+    const wi = a.deleteWorkItem;
+    a.deleteWorkItem = async (id, o) => { a.log.push(`wi:${id}:${o && o.execute}`); return wi(id, o); };
+    a.getWorkItem = async (id) => { a.log.push(`get:${id}`); if (missing.includes(Number(id))) throw new Error('404'); return { id: Number(id) }; };
+    return a;
+  }
+  const routingEntries = () => [
+    { step: 'pool-case', describe: 'd', kind: 'reused', type: 'Test Case', id: 501 },
+    { step: 'pool-case', describe: 'd', kind: 'reused', type: 'Test Case', id: 502 },
+    { step: 'plan', describe: 'd', type: 'Test Plan', id: 30, disposition: 'kept-pool' },
+    { step: 'suite', describe: 'd', type: 'Test Suite', id: 31, disposition: 'kept-pool' },
+    { step: 'story', describe: 'd', type: 'User Story', id: 1 },
+    { step: 'req-suite', describe: 'd', type: 'Test Suite', id: 41, planId: 30 },
+    { step: 'gate-plan', describe: 'd', type: 'Test Plan', id: 32 },
+    { step: 'run', describe: 'd', type: 'Test Run', id: 700 },
+    { step: 'case-1', describe: 'd', type: 'Test Case', id: 3 },
+  ];
+
+  await test('AC5 live: suites before plans before work items; no test artifact reaches deleteWorkItem; reused/kept get no request; run + case undeletable; pool re-read after the deletes', async () => {
+    const { dir } = throwaway('live', routingEntries());
+    const a = artifactAdapter();
+    const r = await runTeardown({ dir, adapter: a, runsDir: tmp(), envFromDir: fullEnvSource(), poolFile: poolFile() });
+    assert.strictEqual(r.exitCode, 3, JSON.stringify(r));
+    assert.deepStrictEqual(a.log, ['suite:30/41:true', 'plan:32:true', 'wi:1:true', 'get:501', 'get:502']);
+    const l = gl.readLedger(path.join(r.survivingDir, 'ledger.json'));
+    assert.deepStrictEqual(l.entries.map((e) => `${e.id}:${e.disposition}`),
+      ['501:reused-pool', '502:reused-pool', '30:kept-pool', '31:kept-pool', '1:deleted', '41:deleted', '32:deleted', '700:undeletable-standard', '3:undeletable-standard']);
+    assert.match(l.entries[7].reason, /run delete is permanent/);
+    assert.strictEqual(r.check.reused, 2);
+    assert.strictEqual(r.check.keptPool, 2);
+    assert.deepStrictEqual(r.check.undeletableStandard.map((e) => e.id), [700, 3]);
+    assert.strictEqual(r.poolCheck.ok, true);
+    assert.strictEqual(r.projectRemoved, true);
+  });
+
+  await test('AC5: a pool Test Case missing after a plan/suite delete FAILs, named; folder kept', async () => {
+    const { dir } = throwaway('live', routingEntries());
+    const r = await runTeardown({ dir, adapter: artifactAdapter({ missing: [502] }), runsDir: tmp(), envFromDir: fullEnvSource(), poolFile: poolFile() });
+    assert.strictEqual(r.exitCode, 1);
+    assert.strictEqual(r.ok, false);
+    assert.deepStrictEqual(r.poolCheck, { ran: true, ok: false, missing: [502] });
+    assert.strictEqual(r.projectRemoved, false);
+  });
+
+  await test('AC5: no suite/plan delete attempted -> no pool re-read (nothing to re-prove)', async () => {
+    const { dir } = throwaway('live', [{ step: 'pool-case', describe: 'd', kind: 'reused', type: 'Test Case', id: 501 }]);
+    const a = artifactAdapter();
+    const r = await runTeardown({ dir, adapter: a, runsDir: tmp(), envFromDir: fullEnvSource(), poolFile: poolFile() });
+    assert.strictEqual(r.exitCode, 0, JSON.stringify(r));
+    assert.deepStrictEqual(a.log, []);
+    assert.strictEqual(r.poolCheck.ran, false);
+  });
+
+  await test('AC5: reused / kept-pool rows with no pool, or a mismatching one, are non-terminal -> exit 1', async () => {
+    const { dir } = throwaway('live', routingEntries().slice(0, 4));
+    const r = await runTeardown({ dir, adapter: artifactAdapter(), runsDir: tmp(), envFromDir: fullEnvSource() });
+    assert.strictEqual(r.exitCode, 1, JSON.stringify(r.check));
+    assert.deepStrictEqual(r.check.nonTerminal.map((x) => x.id).sort(), [30, 31, 501, 502]);
+    const t = throwaway('live', routingEntries().slice(0, 4));
+    const r2 = await runTeardown({ dir: t.dir, adapter: artifactAdapter(), runsDir: tmp(), envFromDir: fullEnvSource(), poolFile: poolFile({ testCaseIds: [501], suite: { planId: 30, suiteId: 99 } }) });
+    assert.strictEqual(r2.exitCode, 1);
+    assert.deepStrictEqual(r2.check.nonTerminal.map((x) => x.id).sort(), [31, 502]);
+  });
+
+  await test('AC5: Azure DevOps Server (refused delete) -> undeletable-standard, waivable, never pending', async () => {
+    const { dir } = throwaway('live', [{ step: 'req-suite', describe: 'd', type: 'Test Suite', id: 41, planId: 30 }]);
+    const r = await runTeardown({ dir, adapter: artifactAdapter({ serverLike: true }), runsDir: tmp(), envFromDir: fullEnvSource() });
+    assert.strictEqual(r.exitCode, 3, JSON.stringify(r));
+    const l = gl.readLedger(path.join(r.survivingDir, 'ledger.json'));
+    assert.strictEqual(l.entries[0].disposition, 'undeletable-standard');
+    assert.match(l.entries[0].reason, /permanent/);
+  });
+
+  await test('AC5: a Test Suite row with no planId cannot be deleted -> pending with the cause (never guessed)', async () => {
+    const { dir } = throwaway('live', [{ step: 'req-suite', describe: 'd', type: 'Test Suite', id: 41 }]);
+    const a = artifactAdapter();
+    const r = await runTeardown({ dir, adapter: a, runsDir: tmp(), envFromDir: fullEnvSource() });
+    assert.strictEqual(r.exitCode, 1);
+    assert.deepStrictEqual(a.log, []);
+    const l = gl.readLedger(path.join(dir, '.agentex', 'release-gate', 'ledger.json'));
+    assert.match(l.entries[0].reason, /planId/);
+  });
+
+  await test('AC3 regression: phase-2 shape (Test Plan delete answered 400 with the org URL) leaves a finalized ledger with 0 scan hits and no URL in any reason', async () => {
+    const { dir } = throwaway('live', [{ step: 'gate-plan', describe: 'd', type: 'Test Plan', id: 32 }]);
+    const err = new TrackerError({
+      op: 'deleteTestPlan', status: 400,
+      url: 'https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/plans/32?api-version=7.1',
+      serverMessage: 'Cannot delete plan in project Sample Project of exampleorg at https://dev.azure.com/exampleorg/Sample%20Project/x',
+    });
+    const r = await runTeardown({ dir, adapter: artifactAdapter({ failPlan: err }), runsDir: tmp(), envFromDir: fullEnvSource() });
+    assert.strictEqual(r.exitCode, 1);
+    assert.strictEqual(r.scan.ok, true, JSON.stringify(r.scan));
+    assert.strictEqual(r.scan.hits.length, 0);
+    const text = fs.readFileSync(path.join(r.survivingDir, 'ledger.json'), 'utf8');
+    assert.ok(!/https?:\/\//.test(text), text);
+    assert.ok(!text.includes('exampleorg') && !text.includes('Sample Project'), text);
+    const [e] = JSON.parse(text).entries;
+    assert.strictEqual(e.disposition, 'pending');
+    assert.match(e.reason, /^delete failed: deleteTestPlan HTTP 400 — /);
+    // the independent backstop agrees
+    const { scanSecrets } = require('./scan-secrets.js');
+    assert.strictEqual(scanSecrets({ targets: [r.survivingDir], envFromDir: fullEnvSource() }).hits.length, 0);
+  });
+
+  await test('AC5 sentinel: testplan-route DELETE descriptors asserted, nothing sent; reused/kept get none; a wit/workitems or destroy descriptor is rejected', async () => {
+    const { dir } = throwaway('sentinel', [
+      { step: 'pool-case', describe: 'd', kind: 'reused', type: 'Test Case', id: 501 },
+      { step: 'plan', describe: 'd', type: 'Test Plan', id: 30, disposition: 'kept-pool' },
+      { step: 'req-suite', describe: 'd', type: 'Test Suite', id: 41, planId: 30 },
+      { step: 'gate-plan', describe: 'd', type: 'Test Plan', id: 32 },
+      { step: 'run', describe: 'd', type: 'Test Run', id: 700 },
+    ]);
+    const a = artifactAdapter();
+    const r = await runTeardown({ dir, adapter: a, runsDir: tmp(), envFromDir: fullEnvSource(), poolFile: poolFile() });
+    assert.deepStrictEqual(a.log, ['suite:30/41:false', 'plan:32:false']);
+    assert.strictEqual(r.exitCode, 3, JSON.stringify(r));
+    for (const bad of [
+      { op: 'x', method: 'DELETE', url: 'https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/41?api-version=7.1' },
+      { op: 'x', method: 'DELETE', url: 'https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/plans/32?destroy=true' },
+      { op: 'x', method: 'POST', url: 'https://dev.azure.com/exampleorg/Sample%20Project/_apis/testplan/plans/32' },
+    ]) {
+      const t = throwaway('sentinel', [{ step: 'gate-plan', describe: 'd', type: 'Test Plan', id: 32 }]);
+      const b = artifactAdapter(); b.deleteTestPlan = async () => bad;
+      await assert.rejects(runTeardown({ dir: t.dir, adapter: b, runsDir: tmp(), envFromDir: fullEnvSource() }), /structurally forbidden/);
+    }
+  });
+
+  await test('CLI --pool: a sentinel run with reused + kept rows settles against the pool file (exit 0), a wrong pool fails (exit 1)', async () => {
+    const entries = routingEntries().slice(0, 4);
+    const run = (pool) => {
+      const { dir } = throwaway('sentinel', entries);
+      const env = { ...process.env };
+      for (const k of Object.keys(env)) if (k.startsWith('AZURE_')) delete env[k];
+      return spawnSync(process.execPath, [CLI, dir, '--runs-dir', path.join(tmp(), 'runs'), '--env-from', envSource(), '--pool', pool], { encoding: 'utf8', env });
+    };
+    const good = run(poolFile());
+    assert.strictEqual(good.status, 0, good.stdout + good.stderr);
+    assert.strictEqual(JSON.parse(good.stdout.trim()).check.keptPool, 2);
+    assert.strictEqual(run(poolFile({ testCaseIds: [], suite: {} })).status, 1);
+    assert.strictEqual(run(path.join(tmp(), 'missing.json')).status, 2);
   });
 
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);

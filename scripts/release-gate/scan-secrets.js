@@ -108,4 +108,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { scanSecrets };
+module.exports = { scanSecrets, loadNeedles };
