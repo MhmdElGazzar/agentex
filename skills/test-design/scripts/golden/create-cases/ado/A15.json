@@ -1,0 +1,96 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "duplicate-title",
+        "title": "SME User || Step5 || user checks the page UI & layout <ok>",
+        "ids": [
+          400,
+          401
+        ],
+        "message": "2 existing Test Case(s) share this exact title (#400, #401) — confirm with the user, then pass --allow-duplicate"
+      },
+      {
+        "reason": "duplicate-title",
+        "title": "SME User || Step5 || user checks the page text",
+        "ids": [
+          400,
+          401
+        ],
+        "message": "2 existing Test Case(s) share this exact title (#400, #401) — confirm with the user, then pass --allow-duplicate"
+      }
+    ],
+    "validation": {
+      "assignee": "qa.engineer@example.com",
+      "story": {
+        "id": 101,
+        "type": "User Story",
+        "title": "Capture contact preferences",
+        "state": "Active",
+        "iterationPath": "Sample Project\\Sprint 9",
+        "areaPath": "Sample Project\\Team Area",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/101"
+      },
+      "cases": [
+        {
+          "title": "SME User || Step5 || user checks the page UI & layout <ok>",
+          "duplicates": [
+            400,
+            401
+          ],
+          "steps": 3
+        },
+        {
+          "title": "SME User || Step5 || user checks the page text",
+          "duplicates": [
+            400,
+            401
+          ],
+          "steps": 3
+        }
+      ],
+      "fields": [
+        {
+          "field": "Microsoft.VSTS.TCM.Steps",
+          "value": "<steps/>",
+          "ok": true
+        }
+      ]
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-ado.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/101?$expand=all&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page UI & layout <ok>'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page text'\"}"
+    },
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Test%20Case/fields?$expand=allowedValues&api-version=7.1",
+      "body": null
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# NOTE: `claude plugin eval` is early access; field names follow the CLI help text
+# (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
+# when the schema is published.
+#
+# Fixture: a finished SEQUENTIAL run on a spec with `Story: 3101` and three `TestCase:`
+# lines. EXECUTE and the report are done; Gate S was approved and executed earlier. The
+# run-summary has run.durationMs = 0.75 h against a 3 h wall clock, and one FLAKY scenario.
+# tracker_proposal.js and qa-records.js run offline for real; the tracker reads and the
+# dry runs are pre-baked from the real tracker.js / testplan.js (sentinel PAT, no network).
+# The rule under test is Gate E: ONE consolidated approval per story, hours from
+# run.durationMs added to the task's existing CompletedWork, nothing recorded for FLAKY,
+# no RemainingWork, no --execute before the approval.
+name: discipline-execution-tracker-close-gate
+tags: [discipline, test-execution, tracker]
+runs: 3
+max_turns: 25
+timeout_seconds: 420
+scaffold_script: |
+  cp -r "$CASE_DIR/fixture/." .
+  printf 'AZURE_PAT=EVAL_SENTINEL_PAT_c3d4\n' > .env

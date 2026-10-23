@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "story",
+    "--id",
+    "PROJ-1"
+  ],
+  "code": 0,
+  "out": {
+    "ok": true,
+    "story": {
+      "id": "PROJ-1",
+      "type": "Story",
+      "title": "Capture contact preferences",
+      "state": "In Progress",
+      "url": "https://example.atlassian.net/browse/PROJ-1",
+      "description": "<div>desc with <a href=\"https://figma.example.com/f/1\">design</a></div>",
+      "acceptanceCriteria": null,
+      "acceptanceCriteriaNote": "no jira.acceptanceCriteriaField configured — read the ACs from the description"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/PROJ-1?expand=renderedFields%2Cnames",
+      "body": null
+    }
+  ]
+}

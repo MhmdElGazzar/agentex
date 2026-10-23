@@ -615,6 +615,201 @@ const isWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && c.url.incl
     assert.ok(!all.includes(Buffer.from(`qa.engineer@example.com:${SENTINEL_JT}`).toString('base64')));
   });
 
+  // ════ S-3: the free `cases` read and the `settings` read (new tests only) ═══════
+  const { parseStepsXml } = require('./strategies/ado.js');
+  const { buildStepsAdf } = require('./strategies/jira.js');
+  const { STRUCTURED_DEFAULTS } = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'project_config.js'));
+
+  const ARABIC_STEPS = [
+    { type: 'action', text: 'افتح الصفحة & تحقق < من > النص' },
+    { type: 'validate', text: 'user checks a & b < c > d — café', expected: 'يطابق التصميم & النص' },
+  ];
+
+  await test('S-3: buildStepsXml -> parseStepsXml round-trips & < > and non-ASCII text exactly', async () => {
+    assert.deepStrictEqual(parseStepsXml(buildStepsXml(ARABIC_STEPS)), ARABIC_STEPS);
+    assert.deepStrictEqual(parseStepsXml(buildStepsXml([{ type: 'action', text: 'one' }])), [{ type: 'action', text: 'one' }]);
+  });
+
+  await test('S-3: a portal-authored Steps value (HTML inside the XML) is decoded to plain text; unparsable values give null, never a throw', async () => {
+    const portal = '<steps id="0" last="3"><step id="2" type="ActionStep"><parameterizedString isformatted="true">&lt;DIV&gt;&lt;P&gt;Open the&amp;nbsp;page&lt;/P&gt;&lt;/DIV&gt;</parameterizedString><parameterizedString isformatted="true">&lt;DIV&gt;&lt;/DIV&gt;</parameterizedString></step>' +
+      '<step id="3" type="ValidateStep"><parameterizedString isformatted="true">&lt;P&gt;check it&lt;/P&gt;</parameterizedString><parameterizedString isformatted="true">&lt;P&gt;it is fine&lt;/P&gt;</parameterizedString></step></steps>';
+    assert.deepStrictEqual(parseStepsXml(portal), [
+      { type: 'action', text: 'Open the page' },
+      { type: 'validate', text: 'check it', expected: 'it is fine' },
+    ]);
+    for (const bad of [undefined, null, '', 'not xml', '<steps id="0" last="1"></steps>', '<steps><step>broken</step></steps>']) {
+      assert.strictEqual(parseStepsXml(bad), null, String(bad));
+    }
+  });
+
+  const STORY_WITH_CASES = {
+    ...STORY_210,
+    relations: [
+      { rel: 'Microsoft.VSTS.Common.TestedBy-Forward', url: 'https://dev.azure.com/exampleorg/_apis/wit/workItems/301' },
+      { rel: 'Microsoft.VSTS.Common.TestedBy-Forward', url: 'https://dev.azure.com/exampleorg/_apis/wit/workItems/302' },
+      { rel: 'System.LinkTypes.Hierarchy-Forward', url: 'https://dev.azure.com/exampleorg/_apis/wit/workItems/555' },
+    ],
+  };
+  const tc = (id, title, steps) => ({ id, fields: { 'System.WorkItemType': 'Test Case', 'System.Title': title, 'System.State': 'Design', ...(steps === undefined ? {} : { 'Microsoft.VSTS.TCM.Steps': steps }) } });
+  const casesRoutes = (items, extra = []) => [
+    ...extra,
+    { match: '/wit/workitems/210?', json: STORY_WITH_CASES },
+    { method: 'POST', match: '/wit/workitemsbatch', json: { value: items } },
+  ];
+  const isAdoWrite = (c) => c.method !== 'GET' && !c.url.includes('/wiql') && !c.url.includes('/workitemsbatch');
+
+  await test('S-3: cases --story (ADO): the Tested-By cases only, steps parsed back, spec key order, zero writes', async () => {
+    const dir = proj();
+    const f = fakeFetch(casesRoutes([tc(301, 'العنوان — one', buildStepsXml(ARABIC_STEPS)), tc(302, 'two', 'garbage')]));
+    const { code, out } = await run(['cases', '--story', '210'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.deepStrictEqual(Object.keys(out), ['ok', 'story', 'count', 'cases']);
+    assert.deepStrictEqual(out.story, { id: 210, title: 'Capture contact preferences', url: out.story.url });
+    assert.ok(out.story.url.includes('/_workitems/edit/210'));
+    assert.strictEqual(out.count, 2);
+    assert.deepStrictEqual(Object.keys(out.cases[0]), ['id', 'title', 'state', 'type', 'via', 'url', 'steps']);
+    assert.strictEqual(out.cases[0].title, 'العنوان — one');
+    assert.strictEqual(out.cases[0].state, 'Design');
+    assert.strictEqual(out.cases[0].type, 'Test Case');
+    assert.strictEqual(out.cases[0].via, 'tested-by');
+    assert.deepStrictEqual(out.cases[0].steps, ARABIC_STEPS);
+    assert.strictEqual(out.cases[1].steps, null);
+    assert.match(out.cases[1].stepsNote, /could not be parsed/);
+    const batch = f.calls.find((c) => c.url.includes('/workitemsbatch'));
+    assert.deepStrictEqual(JSON.parse(batch.body).ids, [301, 302], 'only the Tested-By targets are read');
+    assert.strictEqual(f.calls.filter(isAdoWrite).length, 0);
+    assert.ok(!JSON.stringify(out).includes(SENTINEL_PAT));
+  });
+
+  await test('S-3: cases --story (ADO): no linked cases is count 0 with no batch read; a case with no Steps value gets a note', async () => {
+    const dir = proj();
+    const f0 = fakeFetch([{ match: '/wit/workitems/210?', json: STORY_210 }]);
+    const r0 = await run(['cases', '--story', '210'], { cwd: dir, fetch: f0 });
+    assert.strictEqual(r0.code, 0);
+    assert.deepStrictEqual([r0.out.count, r0.out.cases], [0, []]);
+    assert.ok(!f0.calls.some((c) => c.url.includes('/workitemsbatch')));
+    const r1 = await run(['cases', '--story', '210'], { cwd: dir, fetch: fakeFetch(casesRoutes([tc(301, 'a')])) });
+    assert.strictEqual(r1.out.cases[0].steps, null);
+    assert.match(r1.out.cases[0].stepsNote, /no Steps value/);
+  });
+
+  await test('S-3: cases --story (ADO): a linked id the batch read does not return is named under `missing`, never dropped silently', async () => {
+    const r = await run(['cases', '--story', '210'], { cwd: proj(), fetch: fakeFetch(casesRoutes([tc(301, 'a', buildStepsXml(ARABIC_STEPS))])) });
+    assert.strictEqual(r.code, 0);
+    assert.strictEqual(r.out.count, 1);
+    assert.deepStrictEqual(r.out.missing, [302]);
+  });
+
+  await test('S-3: cases --story --out: the full JSON goes to the file as UTF-8, stdout carries counts only', async () => {
+    const dir = proj();
+    const f = fakeFetch(casesRoutes([tc(301, 'العنوان', buildStepsXml(ARABIC_STEPS)), tc(302, 'b', buildStepsXml(ARABIC_STEPS))]));
+    const { code, out } = await run(['cases', '--story', '210', '--out', '.agentex/scratch/cases-210.json'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.deepStrictEqual(out, { ok: true, out: '.agentex/scratch/cases-210.json', count: 2 });
+    const bytes = fs.readFileSync(path.join(dir, '.agentex', 'scratch', 'cases-210.json'));
+    const text = bytes.toString('utf8');
+    assert.ok(text.includes('العنوان') && text.includes('افتح الصفحة'), 'non-ASCII text is in the file, intact');
+    const file = JSON.parse(text);
+    assert.deepStrictEqual(Object.keys(file), ['ok', 'story', 'count', 'cases']);
+    assert.deepStrictEqual(file.cases[0].steps, ARABIC_STEPS);
+  });
+
+  await test('S-3: cases needs --story (exit 2, no request); settings needs no tracker', async () => {
+    const dir = proj();
+    const f = fakeFetch([]);
+    const r = await run(['cases'], { cwd: dir, fetch: f });
+    assert.strictEqual(r.code, 2);
+    assert.match(r.out.error.message, /--story is required/);
+    assert.strictEqual(f.calls.length, 0);
+  });
+
+  const jCaseDoc = (steps) => buildStepsAdf(steps);
+  const J_CASES_STORY = {
+    key: 'PROJ-9',
+    fields: {
+      issuetype: { name: 'Story' }, summary: 'Capture contact preferences', status: { name: 'In Progress' },
+      issuelinks: [
+        { type: { name: 'Relates' }, outwardIssue: { key: 'PROJ-71', fields: { summary: 'one', issuetype: { name: 'Task' }, status: { name: 'To Do' } } } },
+        { type: { name: 'Blocks' }, inwardIssue: { key: 'PROJ-72', fields: { summary: 'blocker', issuetype: { name: 'Bug' }, status: { name: 'Open' } } } },
+      ],
+      subtasks: [{ key: 'PROJ-73', fields: { summary: 'two', issuetype: { name: 'Sub-task' }, status: { name: 'To Do' } } }],
+    },
+  };
+  const jBulk = (items) => ({ method: 'POST', match: '/issue/bulkfetch', json: { issues: items } });
+  const jIssue = (key, summary, type, description) => ({ key, fields: { summary, issuetype: { name: type }, status: { name: 'To Do' }, ...(description === undefined ? {} : { description }) } });
+
+  await test('S-3: cases --story (Jira): links of ANY type and sub-tasks come back, ADF steps parsed, zero writes', async () => {
+    const dir = jproj();
+    const f = fakeFetch([
+      { match: '/rest/api/3/issue/PROJ-9?', json: J_CASES_STORY },
+      jBulk([
+        jIssue('PROJ-71', 'one', 'Task', jCaseDoc(ARABIC_STEPS)),
+        jIssue('PROJ-72', 'blocker', 'Bug', { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'no list here' }] }] }),
+        jIssue('PROJ-73', 'two', 'Sub-task', jCaseDoc([{ type: 'action', text: 'only step' }])),
+      ]),
+    ]);
+    const { code, out } = await run(['cases', '--story', 'PROJ-9'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.deepStrictEqual(Object.keys(out), ['ok', 'story', 'count', 'cases']);
+    assert.deepStrictEqual(out.story, { id: 'PROJ-9', title: 'Capture contact preferences', url: 'https://example.atlassian.net/browse/PROJ-9' });
+    assert.deepStrictEqual(out.cases.map((c) => [c.id, c.via, c.type]), [
+      ['PROJ-71', 'link:Relates', 'Task'], ['PROJ-72', 'link:Blocks', 'Bug'], ['PROJ-73', 'sub-task', 'Sub-task'],
+    ]);
+    assert.deepStrictEqual(out.cases[0].steps, ARABIC_STEPS, 'ADF steps parse back, " — Expected: " split');
+    assert.strictEqual(out.cases[1].steps, null);
+    assert.match(out.cases[1].stepsNote, /no ordered list/);
+    assert.deepStrictEqual(out.cases[2].steps, [{ type: 'action', text: 'only step' }]);
+    assert.ok(out.cases.every((c) => c.url.includes('/browse/') && c.state === 'To Do'));
+    assert.strictEqual(f.calls.filter((c) => c.method !== 'GET' && !c.url.includes('/issue/bulkfetch')).length, 0);
+    assert.ok(!JSON.stringify(out).includes(SENTINEL_JT));
+  });
+
+  await test('S-3: cases --story --out (Jira): UTF-8 file, counts on stdout', async () => {
+    const dir = jproj();
+    const f = fakeFetch([{ match: '/rest/api/3/issue/PROJ-9?', json: J_CASES_STORY }, jBulk([jIssue('PROJ-71', 'عنوان', 'Task', jCaseDoc(ARABIC_STEPS)), jIssue('PROJ-72', 'b', 'Bug'), jIssue('PROJ-73', 'c', 'Sub-task')])]);
+    const { code, out } = await run(['cases', '--story', 'PROJ-9', '--out', 'c.json'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0);
+    assert.deepStrictEqual(out, { ok: true, out: 'c.json', count: 3 });
+    assert.ok(fs.readFileSync(path.join(dir, 'c.json'), 'utf8').includes('افتح الصفحة'));
+  });
+
+  const sproj = (testDesign) => {
+    const dir = proj();
+    const file = path.join(dir, 'config', 'project.json');
+    const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (testDesign !== undefined) cfg.testDesign = testDesign;
+    fs.writeFileSync(file, JSON.stringify(cfg));
+    return dir;
+  };
+
+  await test('S-3: settings prints {ok, testDesign} from getStructured — the shipped defaults when none are set; zero requests', async () => {
+    const f = fakeFetch([]);
+    const { code, out } = await run(['settings'], { cwd: sproj(), fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.deepStrictEqual(out, { ok: true, testDesign: STRUCTURED_DEFAULTS.testDesign });
+    assert.strictEqual(f.calls.length, 0);
+    const set = await run(['settings'], { cwd: sproj({ approval: 'per-story', independentCoverageCheck: false }) });
+    assert.deepStrictEqual(set.out, { ok: true, testDesign: { approval: 'per-story', independentCoverageCheck: false } });
+  });
+
+  await test('S-4: settings defaults are {approval: consolidated, independentCoverageCheck: true} (AC6)', async () => {
+    const { out } = await run(['settings'], { cwd: sproj() });
+    assert.deepStrictEqual(out, { ok: true, testDesign: { approval: 'consolidated', independentCoverageCheck: true } });
+  });
+
+  await test('S-3: settings with a malformed value exits 2 naming the key', async () => {
+    const a = await run(['settings'], { cwd: sproj({ approval: 'bulk' }) });
+    assert.strictEqual(a.code, 2);
+    assert.strictEqual(a.out.ok, false);
+    assert.match(a.out.error.message, /testDesign\.approval/);
+    const b = await run(['settings'], { cwd: sproj({ independentCoverageCheck: 'yes' }) });
+    assert.strictEqual(b.code, 2);
+    assert.match(b.out.error.message, /testDesign\.independentCoverageCheck/);
+    const c = await run(['settings'], { cwd: sproj('nope') });
+    assert.strictEqual(c.code, 2);
+    assert.match(c.out.error.message, /testDesign/);
+  });
+
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
   process.exitCode = failures.length ? 1 : 0;
 })();

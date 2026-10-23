@@ -225,7 +225,7 @@ test('getStructured with no config at all: every default, typed; no tracker -> w
   const got = getStructured(proj());
   assert.deepStrictEqual(Object.keys(got), ['workflow', 'reproSummaryRow', 'testDesign', 'qaRecords']);
   assert.strictEqual(got.reproSummaryRow, true);
-  assert.deepStrictEqual(got.testDesign, { approval: 'consolidated', independentCoverageCheck: false });
+  assert.deepStrictEqual(got.testDesign, { approval: 'consolidated', independentCoverageCheck: true });
   assert.deepStrictEqual(got.qaRecords, D.qaRecords);
   assert.strictEqual(got.workflow, null);
   assert.deepStrictEqual(getStructured(proj(), 'qaRecords'), D.qaRecords);
@@ -307,10 +307,21 @@ test('reproSummaryRow: JSON boolean or exactly "true"/"false"; from the configur
 
 test('per-key merge: setting only testDesign.approval keeps every other default', () => {
   const got = getStructured(cfgDir({ testDesign: { approval: 'per-story' } }));
-  assert.deepStrictEqual(got.testDesign, { approval: 'per-story', independentCoverageCheck: false });
+  assert.deepStrictEqual(got.testDesign, { approval: 'per-story', independentCoverageCheck: true });
   assert.deepStrictEqual(got.qaRecords, D.qaRecords);
   const qa = getStructured(cfgDir({ qaRecords: { envIssues: 'notes/env.jsonl' } }), 'qaRecords');
   assert.deepStrictEqual(qa, { ...D.qaRecords, envIssues: 'notes/env.jsonl' }, 'one override, three defaults; .jsonl accepted for teams that override');
+});
+
+test('independentCoverageCheck defaults to true, and STRUCTURED_DEFAULTS, the scaffold template and docs/configuration.md agree', () => {
+  assert.deepStrictEqual(D.testDesign, { approval: 'consolidated', independentCoverageCheck: true });
+  const root = path.join(__dirname, '..', '..');
+  const template = JSON.parse(fs.readFileSync(path.join(root, 'templates', 'config', 'project.json'), 'utf8'));
+  assert.deepStrictEqual(template.testDesign, D.testDesign, 'templates/config/project.json carries the shipped defaults');
+  const docs = fs.readFileSync(path.join(root, 'docs', 'configuration.md'), 'utf8');
+  const row = docs.split('\n').find((l) => l.startsWith('| `testDesign` |'));
+  assert.ok(row, 'docs/configuration.md has a testDesign row');
+  assert.match(row, /independentCoverageCheck`: `true` by default/);
 });
 
 test('workflow: from azure.workflow vs jira.workflow, same shape; deep merge incl. closeOut; arrays replace wholesale', () => {

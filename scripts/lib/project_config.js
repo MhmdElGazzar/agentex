@@ -163,7 +163,7 @@ function resolveApiTarget(cwd, envName) {
 //
 // The defaults reproduce today's behaviour exactly: workflow states EMPTY (a
 // lifecycle step whose state is unset names the key and skips — never guesses),
-// the repro summary row on, consolidated approval, no independent coverage check.
+// the repro summary row on, consolidated approval, the independent coverage check on.
 
 const STRUCTURED_DEFAULTS = Object.freeze({
   workflow: {
@@ -172,7 +172,7 @@ const STRUCTURED_DEFAULTS = Object.freeze({
     closeOut: { state: '', assignee: '' },
   },
   reproSummaryRow: true,
-  testDesign: { approval: 'consolidated', independentCoverageCheck: false },
+  testDesign: { approval: 'consolidated', independentCoverageCheck: true },
   // The QA watchlist (owner decision #6): one committed folder at the project
   // root, all Markdown, the folder and each file created lazily on that kind's
   // first append. THE one home of these default paths — everything else (tests,

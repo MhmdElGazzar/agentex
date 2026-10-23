@@ -93,6 +93,7 @@ authoritative verdict.
 | `session` | string | optional | The session that ran it. |
 | `screenshots` | array | optional | Evidence for pass AND fail: `{path, caption}`. Paths RELATIVE to this JSON's folder (the run root), e.g. `browser-sessions/<s>/screenshots/x.png`. |
 | `flaky` | object | optional | Only on flaky scenarios: `{attempt1Symptom, attempt1Evidence[], attempt2Evidence[]}` — symptom verbatim, evidence paths relative. |
+| `caseIds` | array | optional | The tracker test case ids this scenario covers (strings), verbatim from the spec's `TestCase:` lines. Read by test-execution's `tracker_proposal.js`; the renderer ignores it. |
 | `blockedBy` | string | optional | Upstream-block causality on BLOCKED rows: the upstream scenario's name. |
 | `deferred` | array | optional | RESOLVED NEEDS-USER records only: `{question, resolution, finalStatus, baselineImage, actualImage}`. Unresolved NEEDS-USER never appears in a final artifact. |
 | `steps` | array | required | Step rows (below). |

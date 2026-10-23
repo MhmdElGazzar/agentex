@@ -22,7 +22,7 @@
       "hintEn": "The shared test-account password — its value is kept in .env only; the environment file refers to it by variable name" },
     { "key": "otp", "label": "OTP الافتراضي", "labelEn": "Default OTP", "default": "0000" }
   ],
-  "testDesign": { "approval": "consolidated", "independentCoverageCheck": false },
+  "testDesign": { "approval": "consolidated", "independentCoverageCheck": true },
   "qaRecords": {
     "pendingQuestions": "qa-watchlist/awaiting-answers.md",
     "pendingRechecks": "qa-watchlist/awaiting-retest.md",

@@ -1,0 +1,170 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "bad-title",
+        "title": "   ",
+        "message": "every case needs a non-empty title"
+      },
+      {
+        "reason": "duplicate-title-in-spec",
+        "title": "Dup title",
+        "message": "\"Dup title\" appears more than once in the spec — one artifact per condition"
+      },
+      {
+        "reason": "bad-steps",
+        "title": "No steps key",
+        "message": "\"No steps key\": steps must be a non-empty array"
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Empty steps",
+        "message": "\"Empty steps\": steps must be a non-empty array"
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Bad type",
+        "message": "\"Bad type\": steps[0].type must be \"action\" or \"validate\""
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Bad type",
+        "message": "\"Bad type\": steps[1].type must be \"action\" or \"validate\""
+      },
+      {
+        "reason": "bad-steps",
+        "title": "No text",
+        "message": "\"No text\": steps[0] has no text"
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Validate without expected",
+        "message": "\"Validate without expected\": steps[0] is a validate step with no expected result"
+      }
+    ],
+    "validation": {
+      "assignee": "qa.engineer@example.com",
+      "assigneeAccountId": "acc-9",
+      "story": {
+        "id": "PROJ-1",
+        "type": "Story",
+        "title": "Capture contact preferences",
+        "state": "In Progress",
+        "url": "https://example.atlassian.net/browse/PROJ-1"
+      },
+      "artifactType": "Task",
+      "linkType": "Relates",
+      "cases": [
+        {
+          "title": "   "
+        },
+        {
+          "title": "Dup title",
+          "duplicates": [],
+          "steps": 1
+        },
+        {
+          "title": "Dup title",
+          "duplicates": [],
+          "steps": 1
+        },
+        {
+          "title": "No steps key",
+          "duplicates": []
+        },
+        {
+          "title": "Empty steps",
+          "duplicates": []
+        },
+        {
+          "title": "Bad type",
+          "duplicates": []
+        },
+        {
+          "title": "No text",
+          "duplicates": []
+        },
+        {
+          "title": "Validate without expected",
+          "duplicates": []
+        }
+      ],
+      "validateOnly": "unsupported-on-jira"
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-jira.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/user/search?query=qa.engineer%40example.com",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/PROJ-1?expand=renderedFields%2Cnames",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/createmeta/PROJ/issuetypes?maxResults=100",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issueLinkType",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"Dup title\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"Dup title\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"No steps key\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"Empty steps\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"Bad type\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"No text\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"Validate without expected\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/createmeta/PROJ/issuetypes/10004?startAt=0&maxResults=100",
+      "body": null
+    }
+  ]
+}

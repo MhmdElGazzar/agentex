@@ -196,7 +196,9 @@ OUTPUT (your final message only — it is consumed by the orchestrator, not a hu
 - A heading naming the test you ran.
 - Per scenario: PASS / FAIL / FLAKY / BLOCKED (reason verbatim), started/ended (the ISO
   timestamps you recorded) and the duration, observed vs expected, evidence path (screenshot
-  for browser steps, runner log for `api:`/`db:`), console/network notes.
+  for browser steps, runner log for `api:`/`db:`), console/network notes, and the scenario's
+  `TestCase:` ids copied verbatim from the spec (omit when it has none). You never read or
+  write a tracker: the orchestrator handles it after MERGE.
 - `kb:` steps are reported as an advisory note (the KB answer, or "not covered in the KB"),
   never as a scenario PASS / FAIL and never counted in the final pass/fail tally.
 - `ui-check:` steps are reported with the skill's verdict vocabulary (PASS / PASS + warning /

@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "missing-required-field",
+        "field": "storyId",
+        "message": "spec.storyId is required"
+      },
+      {
+        "reason": "missing-required-field",
+        "field": "cases",
+        "message": "spec.cases must be a non-empty array"
+      }
+    ]
+  },
+  "requests": []
+}

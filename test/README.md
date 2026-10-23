@@ -52,6 +52,15 @@ It then runs with no browser: no `Target:` line and no `portalUrl` needed, local
 CI. Without a `Drivers:` line a spec is a browser spec plus the `api:` / `db:` / `kb:` /
 `ui-check:` steps it uses (`ui-check:` always needs the browser).
 
+## Linking a spec to a story
+
+Add `Story: <id>` to the header and a `TestCase: <id>[, <id>…]` line under each scenario that
+covers a test case. In an interactive run with a tracker configured, AgenTeX then asks once
+before the run (move the story into test, start the Test Execution task, prepare the test
+plan) and once per story after it (record the outcomes, log the measured hours, close the
+task). Nothing is written without that approval, and CI ignores both lines. Details:
+[Linking a spec to a story](../docs/test-execution.md#linking-a-spec-to-a-story).
+
 ## Rules the agent already follows
 
 - Logging in is part of the job: a step like "login as expired_user" signs in with that user
