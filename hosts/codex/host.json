@@ -6,7 +6,6 @@
   },
   "tag": "codex-v{version}",
   "exclude": [
-    "skills/browser-testing",
     "docs/contributing",
     ".claude-plugin/icon.png"
   ],

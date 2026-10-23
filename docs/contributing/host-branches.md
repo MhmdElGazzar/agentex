@@ -77,8 +77,7 @@ builds, then:
    fixtures (`skills/*/scripts/golden/`, `scripts/golden/`), `.github/`, `.gitattributes`,
    `hosts/`, `scripts/hosts/`. Then it drops the host's own `exclude` list. The non-Claude hosts also
    drop `docs/contributing/`, because it documents `main` and the converters would rewrite its
-   Claude examples, and `skills/browser-testing/`, a deprecated CI forwarder with no
-   `SKILL.md` that their stores reject.
+   Claude examples.
 2. Runs the host's `transforms`, in order (`scripts/hosts/transforms.js`).
 3. Copies `hosts/<name>/overlay/` on top, for files only that host gets.
 4. Runs the host's `guards` (`scripts/hosts/guards.js`). Any finding fails the build.

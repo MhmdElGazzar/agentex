@@ -6,7 +6,6 @@
   },
   "tag": "devin-v{version}",
   "exclude": [
-    "skills/browser-testing",
     "docs/contributing"
   ],
   "transforms": [

@@ -47,7 +47,8 @@ test('each lane is reachable from a typical file', () => {
 
 test('the execution core and shared libraries force the full gate', () => {
   for (const file of [
-    'skills/browser-testing/scripts/ci_gate.js',
+    'skills/test-execution/scripts/ci_gate.js',
+    'skills/browser-testing/scripts/ci_gate.js',   // deleted in 1.0.0: --no-renames still lists it, and it must keep forcing the full gate
     'agents/qa-executor.md',
     'skills/test-execution/scripts/merge_run.js',
     'skills/extent-report/scripts/make_html_report.js',
@@ -64,7 +65,7 @@ test('the execution core and shared libraries force the full gate', () => {
 
 test('docs, evals and tests only → docsOnly, every lane off (the gate is skipped)', () => {
   const plan = gp.planLanes(['docs/configuration.md', 'README.md', 'CHANGELOG.md', 'evals/x/prompt.md',
-    'skills/api-integration/scripts/run_api.test.js', 'skills/browser-testing/scripts/ci_gate.test.js',
+    'skills/api-integration/scripts/run_api.test.js', 'skills/test-execution/scripts/ci_gate.test.js',
     'skills/task-estimation/scripts/golden/case1.json']);
   assert.deepStrictEqual([plan.docsOnly, plan.full, runs(plan), plan.unmapped], [true, false, [], []]);
 });
@@ -178,7 +179,7 @@ test('the table only names paths that exist in this repo (no stale or misspelt g
   const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: __dirname, encoding: 'utf8' }).trim();
   const tracked = execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8' }).split('\n').filter(Boolean);
   const globs = [...gp.INERT, ...gp.FULL, ...gp.LANE_MAP.map(([g]) => g)];
-  const DELETED_SIDE = ['skills/bug-report-azure/**']; // deliberately matches nothing: the deleted side of the 1.0.0 rename
+  const DELETED_SIDE = ['skills/bug-report-azure/**', 'skills/browser-testing/**']; // deliberately matches nothing: the deleted side of the 1.0.0 rename and forwarder removal
   const dead = globs.filter((g) => !DELETED_SIDE.includes(g) && !tracked.some((f) => gp.globToRegExp(g).test(f)));
   assert.deepStrictEqual(dead, []);
   for (const [g, lanes] of gp.LANE_MAP) for (const l of lanes) assert.ok(gp.LANES.includes(l), `${g}: unknown lane ${l}`);

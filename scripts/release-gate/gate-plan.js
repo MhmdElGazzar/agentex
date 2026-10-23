@@ -40,10 +40,10 @@ const INERT = [
   'scripts/harvest/**',   // the maintainer's field-feedback harvest: reads consumer projects, never shipped
 ];
 
-// The full gate (Q16): the execution core — browser-testing, qa-executor, run
+// The full gate (Q16): the execution core — test-execution, qa-executor, run
 // merging/reporting scripts — and the shared libraries every lane uses.
 const FULL = [
-  'skills/browser-testing/**',
+  'skills/browser-testing/**',                           // deleted side of the 1.0.0 forwarder removal (--no-renames lists the old paths); dropping it would let a deletion skip the full gate
   'agents/qa-executor.md',
   'skills/test-execution/scripts/init_run.js',
   'skills/test-execution/scripts/merge_run.js',

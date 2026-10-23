@@ -370,7 +370,6 @@ test('this repo, copilot: Claude layout kept, root placeholder, explicit agents/
   assert.ok(b.under('commands').length >= 10 && b.under('agents').length >= 3);
   assert.match(b.read('skills/test-execution/SKILL.md'), /AgenTeX on GitHub Copilot[\s\S]*<agentex-root>/);
   assert.match(b.read('commands/execute-test.md'), /^---\ndescription:[\s\S]*?---\n\n> \*\*AgenTeX on GitHub Copilot\.\*\* .*`\.\.` from/);
-  assert.ok(!b.has('skills/browser-testing/scripts/ci_gate.js'), 'the SKILL.md-less CI forwarder is dropped');
   const market = JSON.parse(b.read('.github/plugin/marketplace.json'));
   assert.deepStrictEqual([market.name, market.plugins[0].name, market.plugins[0].source], ['agentex-copilot', 'agentex', './'],
     'the branch is its own marketplace: copilot plugin marketplace add <repo>#copilot');

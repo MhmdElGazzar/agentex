@@ -33,7 +33,7 @@
     "discipline-define-flow-user-directed": ["skills/define-flow", "skills/browser-driver", "commands/define-flow.md"],
     "discipline-endpoint-no-token-and-contains": ["skills/endpoint-testing", "skills/api-integration", "commands/test-endpoints.md"],
     "discipline-endpoint-placeholder-blocked": ["skills/endpoint-testing", "skills/api-integration", "commands/test-endpoints.md"],
-    "discipline-envsecret-never-printed": ["skills/browser-testing", "skills/test-execution", "skills/browser-driver", "agents/qa-executor.md"],
+    "discipline-envsecret-never-printed": ["skills/test-execution", "skills/browser-driver", "agents/qa-executor.md"],
     "discipline-execution-tracker-close-gate": ["skills/test-execution", "skills/test-execution/scripts/tracker_proposal.js", "skills/test-execution/scripts/spec_drivers.js", "references/tracker/task-lifecycle.md", "scripts/tracker.js", "commands/execute-test.md"],
     "discipline-estimation-first-run-proposal": ["skills/task-estimation", "commands/estimate-sprint.md", "commands/estimate-story.md", "references/tracker"],
     "discipline-estimation-hand-edited-file": ["skills/task-estimation", "commands/estimate-sprint.md", "commands/estimate-story.md", "references/tracker"],
