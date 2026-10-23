@@ -49,7 +49,7 @@ never here (`${CLAUDE_PLUGIN_ROOT}/references/project-layout.md`).
 - `problem`: what the plugin could not do, in one or two plain sentences.
 - `workaround`: what was done instead.
 - `script:` (`--script`), `fork:` (`--fork`): the project-relative path of the helper script or
-  the forked skill folder. Both stay on this machine: the export drops them.
+  the forked skill folder.
 - `rule:` (`--rule CLAUDE.md`): pass it when you added a `CLAUDE.md` rule tagged
   `[agentex:promote]` because of this gap.
 

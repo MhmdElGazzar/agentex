@@ -1,7 +1,0 @@
-{
-  "name": "demo-shop",
-  "defaultEnvironment": "qc",
-  "login": {
-    "mode": "session"
-  }
-}

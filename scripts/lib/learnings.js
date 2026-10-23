@@ -44,8 +44,7 @@ const HEADER_LINES = [
   '',
   'Gaps in the AgenTeX plugin that were worked around in this project, recorded by the agent.',
   'Entries are only ever appended; you may edit or delete them. `/update-agentex` proposes',
-  'marking entries the installed plugin now covers. Nothing here leaves this machine unless you',
-  'export it (`/update-agentex feedback`) and send it yourself.',
+  'marking entries the installed plugin now covers. Nothing here leaves this machine.',
   '',
 ];
 const headerText = (eol = '\n') => HEADER_LINES.join(eol) + eol;

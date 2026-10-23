@@ -442,11 +442,11 @@ test('definedPaths: an extra route\'s owns becomes plugin-defined', () => {
 });
 
 test('no scaffold .gitignore entry matches the learnings file (it is committed), while scratch stays ignored', () => {
-  const dir = proj({ '.gitignore': `${scaffold.GITIGNORE_ENTRIES.map((e) => e.entry).join('\n')}\n`, '.agentex/plugin-learnings.md': 'x\n', '.agentex/scratch/field-feedback/export-x.md': 'x\n' });
+  const dir = proj({ '.gitignore': `${scaffold.GITIGNORE_ENTRIES.map((e) => e.entry).join('\n')}\n`, '.agentex/plugin-learnings.md': 'x\n', '.agentex/scratch/field-feedback/scratch-x.md': 'x\n' });
   const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
   git('init', '-q');
   assert.strictEqual(git('check-ignore', '-q', '--', '.agentex/plugin-learnings.md').status, 1, 'the learnings file is not ignored');
-  assert.strictEqual(git('check-ignore', '-q', '--', '.agentex/scratch/field-feedback/export-x.md').status, 0, 'the export folder is ignored');
+  assert.strictEqual(git('check-ignore', '-q', '--', '.agentex/scratch/field-feedback/scratch-x.md').status, 0, 'the scratch folder is ignored');
 });
 
 // ── docs/project-layout.md mirrors the data (R7) ─────────────────────────────

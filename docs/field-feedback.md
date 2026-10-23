@@ -3,11 +3,10 @@
 Sometimes the agent has to work around AgenTeX itself: a skill could not do the job, you had
 to correct it twice, it wrote a helper script for something AgenTeX should do, or someone copied
 an AgenTeX skill into `.claude/skills/` to change it. Each of those is a gap in the plugin. This
-page explains how AgenTeX records them in your project, how you can send them to the AgenTeX
-maintainers, and how a later version retires the ones it fixed.
+page explains how AgenTeX records them in your project and how a later version retires the ones
+it fixed.
 
-**Nothing leaves your machine.** AgenTeX never sends anything anywhere. Sending feedback is
-always something you do yourself, by hand, after reading it.
+**Nothing leaves your machine.** AgenTeX never sends anything anywhere.
 
 ## The learnings file
 
@@ -43,30 +42,6 @@ and the plugin version it was recorded on, then the problem and the workaround i
 A rule you add to `CLAUDE.md` because of a plugin gap can be tagged `[agentex:promote]`: it marks
 the rule as one the plugin itself might adopt.
 
-## Sending feedback: `/update-agentex feedback`
-
-`/update-agentex feedback` writes a sanitized copy of your open learnings and does nothing else
-(no update check, no migration). You can also just ask the agent to export or send your AgenTeX
-feedback.
-
-1. The export is one file, `.agentex/scratch/field-feedback/export-<timestamp>.md`. That folder
-   is gitignored; if it is not in your project yet, the export refuses and tells you to run
-   `/update-agentex` first. Your learnings file is not changed.
-2. Before writing, AgenTeX replaces secrets, organization, project and site names, URLs, host
-   names, IP and email addresses, user names, paths and test data with placeholders such as
-   `<secret>` or `<org-name>`, then re-checks the result. Anything left over stops the export,
-   and no file is written. Forked skills appear by the AgenTeX skill name only, never your
-   folder's name or content.
-3. The agent tells you the path and how many values of each kind were replaced. It never shows
-   the values.
-
-**Sanitization is best effort, not a guarantee.** Read the whole file and remove anything that
-identifies your organization, client, application or data.
-
-**The destination is public.** To send it, open the AgenTeX public issue tracker (the link is in
-the file's header), start a new issue, add the `field-feedback` label, paste the file's contents
-and remove anything you are unsure about. Anyone can read what you post there.
-
 ## After an update: retiring what the new version covers
 
 After `/update-agentex` migrates your project (or finds it already up to date), it checks your
@@ -85,6 +60,3 @@ the new version's changelog and skills.
   - **No**, or no answer: nothing changes, and the same items are offered again next time.
 - If the learnings file or a fork has uncommitted changes, it asks you to commit them first and
   re-run.
-
-At the end, when open learnings remain, `/update-agentex` adds one line: "N open AgenTeX
-learnings — `/update-agentex feedback` writes a sanitized export you can review and send."

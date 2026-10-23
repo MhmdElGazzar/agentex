@@ -23,8 +23,7 @@ fork yourself.
 
 - Read each changelog range by its line numbers, and the installed `skillFile`.
 - For a fork, also read the fork's own `SKILL.md` at its local `path` to see what it changes.
-  It is read on this machine only: never quote it in the plan, the question or the chat, and it
-  is never exported.
+  It is read on this machine only: never quote it in the plan, the question or the chat.
 - `namesAffected: true` means the section names the skill. It is a hint, not proof.
 
 ## The verdict per item

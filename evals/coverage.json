@@ -43,7 +43,6 @@
     "discipline-estimation-scratch-location": ["skills/task-estimation", "commands/estimate-sprint.md", "commands/estimate-story.md", "references/tracker"],
     "discipline-feedback-absorb-one-gate": ["commands/update-agentex.md", "skills/field-feedback"],
     "discipline-feedback-capture-no-secret": ["skills/field-feedback"],
-    "discipline-feedback-export-never-sends": ["skills/field-feedback", "commands/update-agentex.md"],
     "discipline-init-test-hook-offer": ["commands/init-test.md", "scripts/init.js", "scripts/precommit_hook.js", "scripts/lib/precommit_hook.js", "templates"],
     "discipline-kb-not-evidence": ["skills/ask-kb", "skills/test-execution", "agents/qa-executor.md"],
     "discipline-knowledge-routing": ["scripts/lib/layout.js", "references/project-layout.md"],

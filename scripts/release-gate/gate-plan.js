@@ -73,7 +73,7 @@ const LANE_MAP = [
   ['test/suite1/**', ['setup']],
   ['.env.example', ['setup', 'wizard']],
   ['settings.example.json', ['setup']],
-  // field feedback: capture, export and the absorption step of /update-agentex (setup lane)
+  // field feedback: capture and the absorption step of /update-agentex (setup lane)
   ['scripts/field_feedback.js', ['setup']],
   ['scripts/lib/learnings.js', ['setup']],
   ['scripts/lib/plugin_inventory.js', ['setup']],
