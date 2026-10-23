@@ -1101,7 +1101,11 @@ function projectBugRoutes(board, { wiqlStatus, wiqlMessage } = {}) {
     assert.match(bootstrap, /defer the bundle until that work closes the set/);
     assert.match(bootstrap, /Never\s+auto-decide `testCase\.action` or any other explicit user choice/);
 
-    const duplicates = skill.slice(duplicatesAt, prepareAt);
+    // Step 4's detail (candidate sources, watchlist table, full view and its triggers) lives in an
+    // on-demand reference; step 4 itself must point at it, and every rule stays pinned there.
+    const stepFour = skill.slice(duplicatesAt, prepareAt);
+    assert.match(stepFour, /references\/duplicate-review\.md/, 'step 4 points at the duplicate-review reference');
+    const duplicates = fs.readFileSync(path.join(__dirname, '..', 'references', 'duplicate-review.md'), 'utf8');
     assert.match(duplicates, /Top-25 view is the default semantic decision surface/);
     assert.match(duplicates, /truncated list or nonzero omitted count alone is not a reason/);
     assert.match(duplicates, /never invoke `--duplicate-view all` merely "to be safe/);
@@ -1112,7 +1116,7 @@ function projectBugRoutes(board, { wiqlStatus, wiqlMessage } = {}) {
     assert.match(duplicates, /Before invoking the fallback, state in the operational record which trigger fired/);
     assert.match(duplicates, /full view remains available/);
     assert.match(duplicates, /does not weaken fail-closed discovery/);
-    assert.match(duplicates, /never open a\s+second round after an early bundle/);
+    assert.match(stepFour, /never open a\s+second round after an early bundle/, 'the one-round rule stays in step 4 itself');
     assert.ok(!duplicates.includes('exhaustive review is warranted'));
   });
 
