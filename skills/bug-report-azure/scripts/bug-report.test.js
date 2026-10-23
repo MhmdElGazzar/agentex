@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { run } = require('./bug-report.js');
+const { makeRegistry, defaultRegistry } = require('./strategies/index.js');
 const qaRecords = require('../../../scripts/qa-records.js');
 const { STRUCTURED_DEFAULTS } = require('../../../scripts/lib/project_config.js');
 
@@ -1537,17 +1538,20 @@ function projectBugRoutes(board, { wiqlStatus, wiqlMessage } = {}) {
     assert.ok(String(mirrorQueries()[before + 1].body).includes(windowDay), 'refresh queries the full window');
   });
 
-  await test('a Jira-configured project is refused before any request', async () => {
+  await test('a provider with an adapter but no registered strategy is refused before any request', async () => {
+    // A synthetic registry that knows only ado, over a Jira-configured project: the refusal is
+    // the registry's, so it holds for any future provider that has an adapter and no strategy.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-br-'));
     fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'config', 'project.json'), JSON.stringify({
       jira: { site: 'example', project: 'PROJ', assignee: 'qa.engineer@example.com' },
     }));
+    const registry = makeRegistry({ ado: defaultRegistry.get('ado') });
     for (const argv of [['context', '--parent', 'PROJ-9', '--emit-intent'], ['prepare', '--intent', 'missing.json', '--plan', 'p.json'], ['execute', '--plan', 'missing.json']]) {
       const fetch = fakeFetch();
-      const result = await run(argv, { cwd: dir, fetch });
+      const result = await run(argv, { cwd: dir, fetch, registry });
       assert.strictEqual(result.code, 2, JSON.stringify(result.out));
-      assert.strictEqual(result.out.blocked[0].reason, 'unsupported-tracker');
+      assert.match(result.out.error.message, /bug-filing strategy is registered for tracker provider 'jira'/);
       assert.strictEqual(result.out.nothingWritten, true);
       assert.strictEqual(fetch.calls.length, 0);
     }
