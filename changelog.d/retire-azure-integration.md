@@ -1,0 +1,2 @@
+### Removed
+- **Breaking: the `azure-integration` skill is gone, with every `az` permission rule.** Nothing in the plugin called it (the boards run on bundled REST scripts), and its write commands (`az webapp deploy`, `az group create`, `az storage blob upload`) sat behind one "confirm first" sentence. To reach Azure resources, run `az` yourself, or ask the agent and it hands you the command. `/update-agentex` lists the project files that still name the skill and changes nothing; delete the `az` rules from your own `.claude/settings.json`.
