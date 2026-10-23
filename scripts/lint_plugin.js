@@ -79,6 +79,8 @@ const INTERNAL_ENV = new Set([
   // the secret scan's hook terminal)
   'AGENTEX_CI_RETRY_DELAY_MS', 'AGENTEX_PWCLI_PROBE_CMD', 'AGENTEX_SQLCMD_PROBE_CMD', 'FIGMA_API_BASE',
   'AGENTEX_SECRET_SCAN_TTY',
+  // test seam: m14 (the renamed-skill notice) throws on purpose to prove the loud, non-blocking error flag
+  'AGENTEX_M14_FORCE_ERROR',
   // maintainer-only: the project roots scripts/harvest/harvest.js reads (a PATH-style list). It is
   // not shipped, so a consumer .env.example never carries it
   'AGENTEX_HARVEST_ROOTS',

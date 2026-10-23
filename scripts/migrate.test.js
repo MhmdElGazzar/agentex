@@ -1059,18 +1059,19 @@ test('m12 uses the ONE shared function: apply == withPluginConfigBlocks on the p
   }
 });
 
-test('migrations 01→13 chain on a 0.10-era project: m12 applies after m11, m13 last, the stamp moves, a second run is a no-op', () => {
+test('migrations 01→14 chain on a 0.10-era project: m12 applies after m11, m13 right before m14, the stamp moves, a second run is a no-op', () => {
   const dir = fixture010();
   const r = run(dir);
   assert.strictEqual(r.code, 0, r.out);
   const ids = [...r.out.matchAll(/^\[migrated\] ([\w-]+)/gm)].map((m) => m[1]);
-  assert.strictEqual(ids[ids.length - 1], 'claude-md-layout-block', `m13 runs last: ${ids.join(', ')}`);
+  assert.strictEqual(ids[ids.length - 1], 'claude-md-layout-block', `m13 is the last that writes (m14 is report-only): ${ids.join(', ')}`);
   assert.strictEqual(ids[ids.length - 2], 'qa-records-and-workflow', `m12 right before it: ${ids.join(', ')}`);
   const order = fs.readdirSync(path.join(__dirname, 'migrations')).filter((f) => /^\d{2}-.*\.js$/.test(f)).sort()
     .map((f) => require(path.join(__dirname, 'migrations', f)).id);
-  assert.strictEqual(order[order.length - 1], 'claude-md-layout-block');
-  assert.strictEqual(order[order.length - 2], 'qa-records-and-workflow');
-  assert.strictEqual(order.length, 13, 'thirteen migrations, 01→13');
+  assert.strictEqual(order[order.length - 1], 'skill-rename-notice');
+  assert.strictEqual(order[order.length - 2], 'claude-md-layout-block');
+  assert.strictEqual(order[order.length - 3], 'qa-records-and-workflow');
+  assert.strictEqual(order.length, 14, 'fourteen migrations, 01→14');
   const pos = ids.map((id) => order.indexOf(id));
   assert.deepStrictEqual(pos, [...pos].sort((a, b) => a - b), 'applied in file order');
   const cfg = readJson(dir, 'config/project.json');
@@ -1525,6 +1526,134 @@ test('estimation file: an existing config/estimation.json is byte-identical acro
   commitAll(fresh);
   assert.strictEqual(run(fresh).code, 0);
   assert.strictEqual(readText(fresh, ESTIMATION), ESTIMATION_BYTES);
+});
+
+// ── m14: the renamed-skill notice (bug-report-rename; report-only, never writes) ──
+const M14 = require('./migrations/14-skill-rename-notice.js');
+const OLD = 'bug-report' + '-azure';
+const M14_FLAG = /^\[flag\] skill renamed — bug-report-azure is now bug-report \(no alias\); still named in (\d+) file\(s\): (.*) — update them by hand; nothing was changed$/;
+function m14Project(files) {
+  const dir = proj();
+  runInit(dir);
+  fs.writeFileSync(path.join(dir, '.agentex', 'version.json'), JSON.stringify({ version: '0.22.0' }, null, 2) + '\n');
+  // CLAUDE.md is appended to, so the scaffolded layout block stays and m13 has nothing to write
+  const { 'CLAUDE.md': claude, ...rest } = files;
+  if (claude !== undefined) fs.appendFileSync(path.join(dir, 'CLAUDE.md'), `\n${claude}`);
+  addFiles(dir, rest);
+  gitInit(dir);
+  return dir;
+}
+const renameLines = (out) => out.split('\n').filter((l) => l.startsWith('[flag] skill renam'));
+const shaMap = (dir) => Object.fromEntries(Object.entries(snapshot(dir)).filter(([p]) => p !== '.agentex/version.json'));
+const m14ctx = (dir) => {
+  const lines = [];
+  return { lines, projectRoot: dir, report: { manuals: 0, flag: (m) => lines.push(m), ok() {}, manual() { throw new Error('m14 never raises a manual'); } } };
+};
+
+test('m14: one [flag] line names CLAUDE.md, a forked skill, settings.local.json and a spec; every file is byte-identical; exit 0 and the stamp moves', () => {
+  const dir = m14Project({
+    'CLAUDE.md': `# Project\n\nUse agentex:${OLD} to file bugs.\n`,
+    '.claude/skills/bug-report-azure/SKILL.md': `---\nname: ${OLD}\n---\nmy fork\n`,
+    '.claude/settings.local.json': `{"permissions":{"allow":["Bash(node /p/skills/${OLD}:*)"]}}\n`,
+    'test/suite1/x.md': `# x\n\nStep: file via ${OLD}\n`,
+  });
+  const before = shaMap(dir);
+  const r = run(dir);
+  assert.strictEqual(r.code, 0, r.out);
+  const lines = renameLines(r.out);
+  assert.strictEqual(lines.length, 1, r.out);
+  const m = lines[0].match(M14_FLAG);
+  assert.ok(m, lines[0]);
+  assert.strictEqual(m[1], '4');
+  assert.deepStrictEqual(m[2].split(', ').sort(), [
+    'CLAUDE.md:' + (readText(dir, 'CLAUDE.md').split('\n').findIndex((l) => l.includes(OLD)) + 1), '.claude/settings.local.json:1', '.claude/skills/bug-report-azure/SKILL.md:2', 'test/suite1/x.md:3',
+  ].sort());
+  const after = shaMap(dir);
+  const changed = Object.keys({ ...before, ...after }).filter((k) => before[k] !== after[k]);
+  assert.deepStrictEqual(changed, [], 'changed: ' + changed.join(','));
+  assert.strictEqual(readJson(dir, '.agentex/version.json').version, INSTALLED, 'the stamp is written (m14 never withholds it)');
+  assert.ok(!/\[stamp\] withheld/.test(r.out));
+});
+
+test('m14: no rename line for no reference, only bug-report, a longer token, or hits under executions/, .agentex/scratch/, .git/, node_modules/', () => {
+  const dir = m14Project({
+    'CLAUDE.md': '# Project\n\nUse agentex:bug-report to file bugs.\n',
+    'test/a.md': `see ${OLD}-notes and agentex:${OLD}s and x${OLD}\n`,
+    [`executions/execu_1/report.md`]: `${OLD}\n`,
+    '.agentex/scratch/bugs/n.md': `${OLD}\n`,
+    'node_modules/pkg/.claude/n.md': `${OLD}\n`,
+    '.claude/node_modules/q.md': `${OLD}\n`,
+    'knowledge/.git/n.md': `${OLD}\n`,
+  });
+  const r = run(dir);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.deepStrictEqual(renameLines(r.out), [], r.out);
+});
+
+test('m14: symlinks, non-regular files, files over 1 MB and unreadable files are skipped silently', () => {
+  const dir = m14Project({ 'test/real.md': 'nothing here\n', 'big/ok.txt': 'x' });
+  fs.writeFileSync(path.join(dir, 'test', 'big.md'), `${OLD}\n` + 'x'.repeat(1024 * 1024 + 10));
+  fs.writeFileSync(path.join(dir, 'outside.md'), `${OLD}\n`);
+  fs.symlinkSync(path.join(dir, 'outside.md'), path.join(dir, 'test', 'link.md'));
+  fs.mkdirSync(path.join(dir, 'test', 'dirlink'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'real-dir'));
+  fs.writeFileSync(path.join(dir, 'real-dir', 'd.md'), `${OLD}\n`);
+  fs.symlinkSync(path.join(dir, 'real-dir'), path.join(dir, 'test', 'dirlink2'));
+  fs.writeFileSync(path.join(dir, 'test', 'locked.md'), `${OLD}\n`);
+  fs.chmodSync(path.join(dir, 'test', 'locked.md'), 0o000);
+  const lines = [];
+  try {
+    M14.apply({ projectRoot: dir, report: { flag: (m) => lines.push(m), manual() { throw new Error('manual'); } } });
+  } finally { fs.chmodSync(path.join(dir, 'test', 'locked.md'), 0o644); }
+  assert.deepStrictEqual(lines, [], 'nothing flagged, nothing thrown');
+});
+
+test('m14: more than 5 hits end the line with "+N more"; the sentinel check: no file content reaches the output', () => {
+  const SENT = 'SENTINEL_M14_CONTENT_5r8t';
+  const files = {};
+  for (let i = 1; i <= 8; i++) files[`test/s${i}.md`] = `line one ${SENT}\nuse ${OLD} here ${SENT}\n`;
+  const dir = m14Project(files);
+  const r = run(dir);
+  assert.strictEqual(r.code, 0, r.out);
+  const lines = renameLines(r.out);
+  assert.strictEqual(lines.length, 1);
+  const m = lines[0].match(M14_FLAG);
+  assert.ok(m, lines[0]);
+  assert.strictEqual(m[1], '8');
+  assert.match(m[2], /^(test\/s\d\.md:2, ){4}test\/s\d\.md:2 \(\+3 more\)$/);
+  assert.ok(!r.out.includes(SENT), 'file content never printed');
+});
+
+test('m14: never a manual item (the real engine keeps flags apart from manuals)', () => {
+  const ctx = m14ctx(m14Project({ 'CLAUDE.md': `${OLD}\n` }));
+  assert.strictEqual(M14.detect(ctx), true);
+  M14.apply(ctx);
+  assert.strictEqual(ctx.lines.length, 1);
+  assert.strictEqual(ctx.report.manuals, 0);
+});
+
+test('m14: a project whose stamp equals the installed version gets no rename line (fast path)', () => {
+  const dir = m14Project({ 'CLAUDE.md': `${OLD}\n` });
+  fs.writeFileSync(path.join(dir, '.agentex', 'version.json'), JSON.stringify({ version: INSTALLED }, null, 2) + '\n');
+  commitAll(dir);
+  const r = run(dir);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.match(r.out, /already up to date/i);
+  assert.deepStrictEqual(renameLines(r.out), []);
+});
+
+test('m14: an internal error prints the "did not run" flag and exits 0 (seam AGENTEX_M14_FORCE_ERROR, and a direct throw)', () => {
+  const dir = m14Project({ 'CLAUDE.md': `${OLD}\n` });
+  const out = execFileSync(process.execPath, [MIGRATE, dir], { encoding: 'utf8', env: { ...process.env, AGENTEX_M14_FORCE_ERROR: 'boom-reason' } });
+  ALL_OUTPUT.push(out);
+  const lines = renameLines(out);
+  assert.deepStrictEqual(lines, ['[flag] skill rename check did not run — boom-reason']);
+  assert.strictEqual(readJson(dir, '.agentex/version.json').version, INSTALLED, 'the stamp still moves');
+  const ctx = m14ctx(dir);
+  ctx.projectRoot = null;
+  M14.apply(ctx);
+  assert.strictEqual(ctx.lines.length, 1);
+  assert.match(ctx.lines[0], /^skill rename check did not run — /);
 });
 
 // ── secrecy ───────────────────────────────────────────────────────────────────

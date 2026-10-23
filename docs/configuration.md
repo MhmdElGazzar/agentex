@@ -151,7 +151,8 @@ to the installed version's conventions. Refactor/merge, not re-scaffold: your va
   inferred from its files on the first run.
 - **Yours stays yours** — spec files under `test/`, old `executions/` run folders,
   and user-filled catalog files are never rewritten; convention drift in them is
-  flagged in the report instead.
+  flagged in the report instead. A renamed skill still named in your files
+  is flagged the same way and never rewritten.
 - Safe to re-run: an up-to-date project reports `already up to date` with zero file
   writes. If a run is interrupted, commit the partial state (or roll it back with
   `git restore`), then re-run — the next run completes the remaining migrations
