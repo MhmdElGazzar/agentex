@@ -67,8 +67,7 @@ function safeText(e, project) {
   let text = e && e.op ? `${e.op}${e.status ? ` HTTP ${e.status}` : ' failed'}${e.serverMessage ? ` — ${e.serverMessage}` : ''}` : String((e && e.message) || e);
   let needles = [];
   try { needles = loadNeedles(path.resolve(project)); } catch { /* nothing to redact */ }
-  for (const v of needles.map(([, x]) => x).filter(Boolean).sort((a, b) => b.length - a.length)) text = text.split(v).join('<redacted>');
-  return gl.scrubUrls(text);
+  return gl.redactReason(text, needles.map(([, x]) => x));
 }
 
 function readJson(file, what) {

@@ -102,6 +102,15 @@ function runCli(envFrom, target) {
     assert.ok(!(r.stdout + r.stderr).includes('Hush Project'));
   });
 
+  await test('the URL-encoded project name and org segment in an artifact → never-name FAIL', async () => {
+    const env = envSource({ url: 'https://dev.azure.com/Hush Org', project: 'Hush Project' });
+    const dir = artifacts({ 'a.json': '{"reason":"<redacted>/Hush%20Project/x and Hush%20Org"}\n' });
+    const r = scanSecrets({ targets: [dir], envFromDir: env });
+    assert.strictEqual(r.ok, false);
+    assert.ok(r.hits.some((h) => h.key === 'AZURE_PROJECT (URL-encoded)'), JSON.stringify(r.hits));
+    assert.ok(r.hits.some((h) => h.key === 'AZURE_URL (org segment, URL-encoded)'), JSON.stringify(r.hits));
+  });
+
   await test('zero loadable values → exit 2, never a trivial pass', async () => {
     const empty = tmp();
     fs.writeFileSync(path.join(empty, '.env'), '\n');

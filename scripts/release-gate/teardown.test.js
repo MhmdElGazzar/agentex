@@ -372,7 +372,7 @@ function fakeAdapter({ failIds = [] } = {}) {
     assert.strictEqual(r.scan.hits.length, 0);
     const text = fs.readFileSync(path.join(r.survivingDir, 'ledger.json'), 'utf8');
     assert.ok(!/https?:\/\//.test(text), text);
-    assert.ok(!text.includes('exampleorg') && !text.includes('Sample Project'), text);
+    assert.ok(!text.includes('exampleorg') && !text.includes('Sample Project') && !text.includes('Sample%20Project') && !text.includes('%20'), text);
     const [e] = JSON.parse(text).entries;
     assert.strictEqual(e.disposition, 'pending');
     assert.match(e.reason, /^delete failed: deleteTestPlan HTTP 400 — /);

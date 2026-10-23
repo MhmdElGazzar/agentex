@@ -72,8 +72,7 @@ function reasonFor(prefix, e, needles) {
   } else {
     text = (e && e.message) || String(e);
   }
-  const values = needles.map(([, v]) => v).filter(Boolean).sort((a, b) => b.length - a.length);
-  for (const v of values) text = text.split(v).join('<redacted>');
+  text = gl.redactReason(text, needles.map(([, v]) => v));
   return `${prefix}: ${text}`;
 }
 

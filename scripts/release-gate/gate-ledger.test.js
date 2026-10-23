@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const {
   openLedger, readLedger, recordEntry, setDisposition, checkLedger, finalizeLedger,
-  defaultRunsDir, sanitizeEntry,
+  defaultRunsDir, sanitizeEntry, redactReason,
 } = require('./gate-ledger.js');
 
 let passed = 0; const failures = [];
@@ -314,6 +314,11 @@ const CLI = path.join(__dirname, 'gate-ledger.js');
     const d = setDisposition(file, { id: 3, disposition: 'pending', reason: 'delete failed: HTTP 400 (https://dev.azure.com/someorg/Proj/_apis/testplan/plans/9?api-version=7.1)' });
     assert.ok(!d.reason.includes('someorg') && d.reason.includes('<url>'), d.reason);
     assert.ok(!JSON.stringify(readLedger(file)).includes('someorg'));
+  });
+
+  await test('redactReason: URLs first (no fragment survives), then needles, emails and 40+ char tokens; ids and short words untouched', async () => {
+    const out = redactReason('x https://dev.azure.com/org/Sample%20Project/y org Sample%20Project a@b.example ' + 'A1b2'.repeat(12) + ' id 12345 HTTP 400', ['org', 'Sample%20Project']);
+    assert.strictEqual(out, 'x <url> <redacted> <redacted> <email> <token> id 12345 HTTP 400');
   });
 
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);

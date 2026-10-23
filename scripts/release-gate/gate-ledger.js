@@ -55,6 +55,17 @@ function scrubUrls(text) {
   return String(text).replace(/https?:\/\/[^\s"'<>)]+/gi, '<url>');
 }
 
+// A ledger-safe failure text: URLs go FIRST (so a partly redacted URL can never survive as a
+// fragment), then every env needle value (longest first), then any email address and any
+// 40+ character token-shaped run (a PAT-like string; ids are short digits, so no id is touched).
+function redactReason(text, needleValues = []) {
+  let out = scrubUrls(text);
+  for (const v of [...needleValues].filter(Boolean).sort((a, b) => b.length - a.length)) out = out.split(v).join('<redacted>');
+  return out
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>')
+    .replace(/[A-Za-z0-9+/_-]{40,}={0,2}/g, '<token>');
+}
+
 // reused-pool belongs only to kind reused; kept-pool only to created Test Plan / Test Suite.
 function assertCombination(kind, type, disposition) {
   if (disposition === 'reused-pool' && kind !== 'reused') {
@@ -278,5 +289,5 @@ if (require.main === module) {
 
 module.exports = {
   openLedger, readLedger, recordEntry, setDisposition, checkLedger, finalizeLedger,
-  defaultRunsDir, sanitizeEntry, scrubUrls,
+  defaultRunsDir, sanitizeEntry, scrubUrls, redactReason,
 };
