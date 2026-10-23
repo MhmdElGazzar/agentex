@@ -136,6 +136,21 @@ When the project has playwright-cli, each screenshot is attached with an annotat
 ahead of it (red box and label on the defect, a one-line summary banner), exactly as on
 Azure DevOps.
 
+### `/analyze-story` — requirement gaps as questions
+
+The same flow as on Azure DevOps: one screen, then **one** approval posts the comment with a
+real Jira mention of the story's creator (`jira.analysis.mention`), records each question on
+the QA watchlist and handles the `[Testing] Requirement Review` sub-task. Jira time is a
+worklog the tracker CLI does not write, so the screen asks whether to close the sub-task
+without hours or leave it open.
+
+### Board scan and reconciliation
+
+"Scan the board" and "what's really left in testing" work as on Azure DevOps, from your
+`jira.workflow` states. Two Jira differences: the board scan cannot count test cases (see
+the limitations below), and closing a `[Testing]` sub-task asks the same hours question as
+above.
+
 ### Field validation & the cache
 
 Field metadata comes from Jira's per-issue-type create metadata and is cached per project
@@ -158,6 +173,7 @@ Honest capability gaps, declared by the adapter's capability flags — each one 
 | `validateOnly` = `false` | No server-side create dry-run | The create-metadata cache + required-field checks carry pre-gate validation; the plan states `validateOnly: 'unsupported-on-jira'` so the approval screen is honest about what was proven. |
 | `deleteWorkItem` = `false` | Jira Cloud's only issue delete is **permanent** (no Recycle Bin) | Never offered — a delete ask gets an upfront "not supported on this tracker" answer; cleanup in the portal is your call. |
 | No native Test Case type | — | `/design-test` informs you and asks what to create before writing anything (see above). |
+| `relations.testedBy` = `false` (board scan) | Test cases can't be counted per story | The board scan uses the `[Testing] Test Creation` sub-task state instead (finished = test cases exist), marks those rows as a stand-in, and says so at the top of the report. |
 
 Everything else — one consolidated approval per write batch, fail-closed validation, exact
 per-write ledgers, secrets never printed — is identical to the ADO flows.
