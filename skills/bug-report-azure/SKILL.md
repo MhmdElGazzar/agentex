@@ -154,8 +154,8 @@ Immediately after bootstrap context returns, inventory every unresolved explicit
 decision and determine whether that complete question set is closed. A null
 `testCase.action` is unresolved unless the user already chose `fail-existing`, `create-new`,
 or `skip`; a prefilled `skip` on a tracker without test plans is not a question. The set
-is closed only when the run, evidence work, and bootstrap facts show that later
-classification, duplicate, or evidence analysis cannot introduce another required question.
+is closed only when the run, evidence work, and bootstrap facts show that
+later classification, duplicate, or evidence analysis cannot introduce another required question.
 If it is closed and nonempty, issue the single bundled input question at this point; if it is empty, continue without a question. Where the host permits, continue
 independent intent and evidence work while waiting for the answer. If later semantic work
 may still add a required question, defer the bundle until that work closes the set. Never
