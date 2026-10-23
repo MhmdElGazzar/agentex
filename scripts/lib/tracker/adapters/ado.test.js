@@ -1267,6 +1267,77 @@ const PROJ = 'Sample%20Project';
     } finally { delete process.env.AGENTEX_CI; }
   });
 
+  // ════ deleteTestSuite / deleteTestPlan (release gate only) ════
+  await test('deleteTestSuite / deleteTestPlan: dry run = DELETE descriptor on the testplan route, never wit/workitems, never destroy', async () => {
+    const f = fake2([]);
+    const a = createAdapter({ cwd: proj(), fetch: f });
+    const ds = await a.deleteTestSuite(3, 4, { execute: false });
+    assert.strictEqual(ds.method, 'DELETE');
+    assert.strictEqual(ds.url, `${BASE}/${PROJ}/_apis/testplan/Plans/3/suites/4?api-version=7.1`);
+    const dp = await a.deleteTestPlan(3, { execute: false });
+    assert.strictEqual(dp.method, 'DELETE');
+    assert.strictEqual(dp.url, `${BASE}/${PROJ}/_apis/testplan/plans/3?api-version=7.1`);
+    for (const d of [ds, dp]) assert.ok(!/destroy/i.test(JSON.stringify(d)) && !/wit\/workitems/i.test(d.url));
+    await assert.rejects(a.deleteTestSuite(3, '4; x', { execute: false }), (e) => e.exitCode === 2);
+    await assert.rejects(a.deleteTestPlan(0, { execute: false }), (e) => e.exitCode === 2);
+    assert.strictEqual(f.calls.length, 0);
+  });
+
+  await test('deleteTestSuite --execute: ONE DELETE then a re-read; gone (404) -> ok, still present -> throws; plan likewise', async () => {
+    let gone = false;
+    const f = fake2([
+      { method: 'DELETE', match: '/testplan/Plans/3/suites/4', respond: () => { gone = true; return { text: '' }; } },
+      { match: '/testplan/Plans/3/suites/4', respond: () => (gone ? { status: 404, json: { message: 'not found' } } : { json: { id: 4 } }) },
+    ]);
+    const r = await createAdapter({ cwd: proj(), fetch: f }).deleteTestSuite(3, 4, { execute: true });
+    assert.deepStrictEqual(r, { id: 4, planId: 3, deleted: true });
+    assert.deepStrictEqual(f.calls.map((c) => c.method), ['DELETE', 'GET']);
+    assert.ok(!f.calls.some((c) => /wit\/workitems|destroy/i.test(c.url)));
+    const still = fake2([{ method: 'DELETE', match: '/testplan/plans/3', text: '' }, { match: '/testplan/plans/3', json: { id: 3 } }]);
+    await assert.rejects(createAdapter({ cwd: proj(), fetch: still }).deleteTestPlan(3, { execute: true }),
+      (e) => e instanceof TrackerError && /still present/.test(e.message));
+    assert.deepStrictEqual(still.calls.map((c) => c.method), ['DELETE', 'GET']);
+    let pgone = false;
+    const pf = fake2([
+      { method: 'DELETE', match: '/testplan/plans/3', respond: () => { pgone = true; return { text: '' }; } },
+      { match: '/testplan/plans/3', respond: () => (pgone ? { status: 404, json: {} } : { json: { id: 3 } }) },
+    ]);
+    assert.deepStrictEqual(await createAdapter({ cwd: proj(), fetch: pf }).deleteTestPlan(3, { execute: true }), { id: 3, deleted: true });
+    // a failed DELETE propagates as a TrackerError, no re-read
+    const bad = fake2([{ method: 'DELETE', match: '/testplan/plans/3', status: 400, json: { message: 'nope' } }]);
+    await assert.rejects(createAdapter({ cwd: proj(), fetch: bad }).deleteTestPlan(3, { execute: true }), (e) => e instanceof TrackerError && e.status === 400);
+    assert.deepStrictEqual(bad.calls.map((c) => c.method), ['DELETE']);
+  });
+
+  await test('deleteTestSuite / deleteTestPlan --execute refused (exit 2, nothing sent) off Services, in CI, or with a non-canonical id', async () => {
+    const okOrgs = ['exampleorg', 'https://dev.azure.com/exampleorg', 'https://exampleorg.visualstudio.com'];
+    for (const org of okOrgs) {
+      const f = fake2([{ method: 'DELETE', match: '/testplan/', text: '' }, { match: '/testplan/', status: 404, json: {} }]);
+      await createAdapter({ cwd: proj({ org }), fetch: f }).deleteTestPlan(3, { execute: true });
+      assert.strictEqual(f.calls[0].method, 'DELETE', org);
+    }
+    for (const org of ['https://tfs.example.com/Collection', 'http://localhost:8080/tfs']) {
+      const f = fake2([]);
+      const a = createAdapter({ cwd: proj({ org }), fetch: f });
+      for (const call of [() => a.deleteTestPlan(3, { execute: true }), () => a.deleteTestSuite(3, 4, { execute: true })]) {
+        await assert.rejects(call(), (e) => e.exitCode === 2 && e.reason === 'not-services' && /Services/.test(e.message));
+      }
+      assert.strictEqual(f.calls.length, 0, org);
+    }
+    const g = fake2([]);
+    const a = createAdapter({ cwd: proj(), fetch: g });
+    for (const id of ['03', ' 3', '3.5', '-1', 0, 1.5, '#3']) {
+      await assert.rejects(a.deleteTestPlan(id, { execute: true }), (e) => e.exitCode === 2, String(id));
+      await assert.rejects(a.deleteTestSuite(3, id, { execute: true }), (e) => e.exitCode === 2, String(id));
+    }
+    process.env.AGENTEX_CI = '1';
+    try {
+      await assert.rejects(a.deleteTestPlan(3, { execute: true }), (e) => e.reason === 'ci-mode');
+      await assert.rejects(a.deleteTestSuite(3, 4, { execute: true }), (e) => e.reason === 'ci-mode');
+    } finally { delete process.env.AGENTEX_CI; }
+    assert.strictEqual(g.calls.length, 0);
+  });
+
   // ── primitives shared with Phase 0 (listIterations, getWorkItems) ──────────
   await test('listIterations({team}): ONE GET {project}/{team}/_apis/work/teamsettings/iterations, team URL-encoded; neutral shape, unfiltered', async () => {
     const f = fakeFetch([{ match: '/_apis/work/teamsettings/iterations', json: { value: [

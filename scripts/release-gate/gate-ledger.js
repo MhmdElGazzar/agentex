@@ -10,7 +10,8 @@
 // for sentinel-mode writes that stopped at the execute:false descriptor — chosen
 // over "done + not-attempted" so an entry is self-describing: nothing with
 // status 'descriptor-only' ever existed on the board, so no deletion is owed.
-// disposition: 'deleted' | 'undeletable-standard' | 'removed' | 'pending' | 'not-attempted'.
+// disposition: 'deleted' | 'undeletable-standard' | 'removed' | 'pending' | 'not-attempted'
+// | 'reused-pool' | 'kept-pool'.
 //
 // kind: 'created' — a work item the gate created (owed a delete);
 //       'associated' — a suite entry the gate added to an EXISTING test case
@@ -20,6 +21,15 @@
 //         — never a work-item delete. Terminal only when 'removed' (or
 //         descriptor-only + not-attempted in sentinel mode).
 //
+//       'reused' — a pool Test Case the gate used but did not create (default
+//         disposition 'reused-pool'): terminal only when its id is in the pool
+//         file's testCaseIds; nothing is owed and nothing is ever sent for it.
+//       'kept-pool' (a disposition, valid only on created Test Plan / Test Suite
+//         rows) — the bootstrap plan/suite the pool is bound to: terminal only
+//         when the id equals pool.suite.planId / pool.suite.suiteId. Both are
+//         verified against the pool file and FAIL CLOSED: no pool, or a mismatch,
+//         is non-terminal.
+//
 // TERMINAL-DISPOSITION RULE (decision 4): every kind:'created' entry must end
 // 'deleted' or 'undeletable-standard' — except entries that never put anything
 // on the board ('descriptor-only', or 'failed' with no id), whose
@@ -27,15 +37,49 @@
 // waivable finding (exit 3), never silent. Anything else non-terminal = FAIL.
 //
 // NEVER-NAME RULE: every stored entry is stripped of url fields, however deep —
-// ADO URLs embed the org name. IDs and work-item types only.
+// ADO URLs embed the org name — and every stored string has its http(s)://…
+// substrings replaced by <url> (an error message carries a "(<url>)" tail).
+// IDs and work-item types only.
 //
 // Exit codes (check): 0 all terminal, none undeletable · 3 terminal but
 // undeletable-standard present (waivable) · 1 any non-terminal (FAIL) · 2 usage.
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Deep-strip every field named url (any casing) — never-name rule.
+const KINDS = ['created', 'associated', 'reused'];
+const DISPOSITIONS = ['deleted', 'undeletable-standard', 'removed', 'pending', 'not-attempted', 'reused-pool', 'kept-pool'];
+const POOL_PLAN_TYPES = ['Test Plan', 'Test Suite'];
+
+// Replace every http(s)://… substring (up to whitespace, a quote, an angle bracket or ')').
+function scrubUrls(text) {
+  return String(text).replace(/https?:\/\/[^\s"'<>)]+/gi, '<url>');
+}
+
+// A ledger-safe failure text: URLs go FIRST (so a partly redacted URL can never survive as a
+// fragment), then every env needle value (longest first), then any email address and any
+// 40+ character token-shaped run (a PAT-like string; ids are short digits, so no id is touched).
+function redactReason(text, needleValues = []) {
+  let out = scrubUrls(text);
+  for (const v of [...needleValues].filter(Boolean).sort((a, b) => b.length - a.length)) out = out.split(v).join('<redacted>');
+  return out
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>')
+    .replace(/[A-Za-z0-9+/_-]{40,}={0,2}/g, '<token>');
+}
+
+// reused-pool belongs only to kind reused; kept-pool only to created Test Plan / Test Suite.
+function assertCombination(kind, type, disposition) {
+  if (disposition === 'reused-pool' && kind !== 'reused') {
+    throw usageError('disposition reused-pool is valid only on a kind reused entry');
+  }
+  if (disposition === 'kept-pool' && !(kind === 'created' && POOL_PLAN_TYPES.includes(type))) {
+    throw usageError('disposition kept-pool is valid only on a created Test Plan or Test Suite entry');
+  }
+}
+
+// Deep-strip every field named url (any casing) — never-name rule — and scrub
+// URLs out of every stored string.
 function sanitizeEntry(value) {
+  if (typeof value === 'string') return scrubUrls(value);
   if (Array.isArray(value)) return value.map(sanitizeEntry);
   if (value && typeof value === 'object') {
     const out = {};
@@ -74,12 +118,17 @@ function recordEntry(file, entry) {
     throw usageError('an entry needs at least {step, describe}');
   }
   const sentinel = ledger.mode === 'sentinel';
+  const kind = entry.kind === undefined ? 'created' : entry.kind;
+  if (!KINDS.includes(kind)) throw usageError(`kind must be one of ${KINDS.join('|')}`);
+  const defaultDisposition = kind === 'reused' ? 'reused-pool' : (sentinel ? 'not-attempted' : 'pending');
   const e = sanitizeEntry({
-    kind: 'created',
     status: sentinel ? 'descriptor-only' : 'done',
-    disposition: sentinel ? 'not-attempted' : 'pending',
     ...entry,
+    kind,
+    disposition: entry.disposition === undefined ? defaultDisposition : entry.disposition,
   });
+  if (!DISPOSITIONS.includes(e.disposition)) throw usageError(`disposition must be one of ${DISPOSITIONS.join('|')}`);
+  assertCombination(e.kind, e.type, e.disposition);
   if (e.id !== undefined && e.id !== null && String(e.id).trim() !== '' && !Number.isNaN(Number(e.id))) e.id = Number(e.id);
   // Stable field order for human diffing of surviving ledgers.
   const ordered = { step: e.step, describe: e.describe, kind: e.kind };
@@ -98,8 +147,7 @@ function recordEntry(file, entry) {
 // The optional kind filter separates rows that share an id: a pooled test case
 // can be both a reused row and a suite entry ('associated').
 function setDisposition(file, { id, step, disposition, reason, kind }) {
-  const allowed = ['deleted', 'undeletable-standard', 'removed', 'pending', 'not-attempted'];
-  if (!allowed.includes(disposition)) throw usageError(`disposition must be one of ${allowed.join('|')}`);
+  if (!DISPOSITIONS.includes(disposition)) throw usageError(`disposition must be one of ${DISPOSITIONS.join('|')}`);
   const ledger = readLedger(file);
   const byId = id !== undefined && id !== null;
   const kindOk = (e) => kind === undefined || e.kind === kind;
@@ -107,14 +155,26 @@ function setDisposition(file, { id, step, disposition, reason, kind }) {
     ? ledger.entries.find((e) => e.id === Number(id) && kindOk(e))
     : ledger.entries.find((e) => (e.id === undefined || e.id === null) && e.step === step && kindOk(e));
   if (!entry) throw usageError(`no ledger entry matches ${byId ? `id ${id}` : `id-less step ${step}`}${kind !== undefined ? ` of kind ${kind}` : ''}`);
+  assertCombination(entry.kind, entry.type, disposition);
   entry.disposition = disposition;
-  if (reason !== undefined) entry.reason = reason;
+  if (reason !== undefined) entry.reason = scrubUrls(reason);
   writeLedger(file, ledger);
   return entry;
 }
 
 // Is this created/associated entry allowed to rest where it is? (terminal-disposition rule)
-function isTerminal(entry) {
+function isTerminal(entry, pool) {
+  if (entry.kind === 'reused') {
+    return entry.disposition === 'reused-pool' && Boolean(pool) && Array.isArray(pool.testCaseIds)
+      && pool.testCaseIds.map(Number).includes(Number(entry.id));
+  }
+  if (entry.kind === 'created' && entry.disposition === 'kept-pool') {
+    const s = pool && pool.suite;
+    if (!s || entry.id === undefined || entry.id === null) return false;
+    if (entry.type === 'Test Plan') return s.planId !== undefined && Number(s.planId) === Number(entry.id);
+    if (entry.type === 'Test Suite') return s.suiteId !== undefined && Number(s.suiteId) === Number(entry.id);
+    return false;
+  }
   if (entry.kind === 'associated') {
     if (entry.disposition === 'removed') return true;
     return entry.status === 'descriptor-only' && entry.disposition === 'not-attempted';
@@ -126,11 +186,12 @@ function isTerminal(entry) {
   return false;
 }
 
-function checkLedger(ledgerOrFile) {
+function checkLedger(ledgerOrFile, { pool } = {}) {
   const ledger = typeof ledgerOrFile === 'string' ? readLedger(ledgerOrFile) : ledgerOrFile;
   const created = ledger.entries.filter((e) => e.kind === 'created');
   const associated = ledger.entries.filter((e) => e.kind === 'associated');
-  const nonTerminal = [...created, ...associated].filter((e) => !isTerminal(e))
+  const reused = ledger.entries.filter((e) => e.kind === 'reused');
+  const nonTerminal = [...created, ...associated, ...reused].filter((e) => !isTerminal(e, pool))
     .map((e) => ({ step: e.step, kind: e.kind, type: e.type, id: e.id, status: e.status, disposition: e.disposition }));
   const undeletableStandard = created.filter((e) => e.disposition === 'undeletable-standard')
     .map((e) => ({ step: e.step, type: e.type, id: e.id }));
@@ -143,6 +204,8 @@ function checkLedger(ledgerOrFile) {
     deleted: created.filter((e) => e.disposition === 'deleted').length,
     associations: associated.length,
     associationsRemoved: associated.filter((e) => e.disposition === 'removed').length,
+    reused: reused.length,
+    keptPool: created.filter((e) => e.disposition === 'kept-pool').length,
     undeletableStandard,
     nonTerminal,
   };
@@ -177,7 +240,7 @@ function usageError(message) {
 // node gate-ledger.js open <ledger> --mode live|sentinel
 // node gate-ledger.js record <ledger> --step s --describe d [--type t] [--id n] [--status s] [--disposition d] [--reason r]
 // node gate-ledger.js disposition <ledger> (--id n | --step s) [--kind k] --disposition d [--reason r]
-// node gate-ledger.js check <ledger>
+// node gate-ledger.js check <ledger> [--pool pool.json]
 // node gate-ledger.js finalize <ledger> [--runs-dir dir]
 function parseFlags(argv) {
   const flags = {};
@@ -199,8 +262,13 @@ function main(argv) {
       return { ok: true, recorded: recordEntry(file, flags) };
     case 'disposition':
       return { ok: true, entry: setDisposition(file, flags) };
-    case 'check':
-      return checkLedger(file);
+    case 'check': {
+      let pool;
+      if (flags.pool !== undefined) {
+        try { pool = JSON.parse(fs.readFileSync(flags.pool, 'utf8')); } catch (e) { throw usageError(`cannot read the pool file: ${e.message}`); }
+      }
+      return checkLedger(file, { pool });
+    }
     case 'finalize':
       return { ok: true, ...finalizeLedger(file, { runsDir: flags['runs-dir'] }) };
     default:
@@ -221,5 +289,5 @@ if (require.main === module) {
 
 module.exports = {
   openLedger, readLedger, recordEntry, setDisposition, checkLedger, finalizeLedger,
-  defaultRunsDir, sanitizeEntry,
+  defaultRunsDir, sanitizeEntry, scrubUrls, redactReason,
 };

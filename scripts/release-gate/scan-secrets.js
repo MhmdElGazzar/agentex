@@ -41,10 +41,16 @@ function loadNeedles(envFromDir) {
   if (url) {
     needles.push(['AZURE_URL', url]);
     const seg = url.replace(/\/+$/, '').split('/').pop();
-    if (seg && seg !== url) needles.push(['AZURE_URL (org segment)', seg]);
+    if (seg && seg !== url) {
+      needles.push(['AZURE_URL (org segment)', seg]);
+      if (encodeURIComponent(seg) !== seg) needles.push(['AZURE_URL (org segment, URL-encoded)', encodeURIComponent(seg)]);
+    }
   }
   const project = pc.readEnvVar(envFromDir, 'AZURE_PROJECT');
-  if (project) needles.push(['AZURE_PROJECT', project]);
+  if (project) {
+    needles.push(['AZURE_PROJECT', project]);
+    if (encodeURIComponent(project) !== project) needles.push(['AZURE_PROJECT (URL-encoded)', encodeURIComponent(project)]);
+  }
   return needles;
 }
 
@@ -108,4 +114,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { scanSecrets };
+module.exports = { scanSecrets, loadNeedles };

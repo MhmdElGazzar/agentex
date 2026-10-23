@@ -136,8 +136,21 @@ test('the test-execution tracker hooks map to the tracker lane on top of ui and 
     assert.deepStrictEqual(runs(plan), ['reporting', 'setup', 'tracker', 'ui', 'wizard'], file);
     assert.deepStrictEqual([plan.full, plan.unmapped], [false, []], file);
   }
+  // the Story: spec step runs the whole shipped flow, so every test-execution file feeds the tracker lane too
   assert.deepStrictEqual(runs(gp.planLanes(['skills/test-execution/references/procedures/report.md'])),
-    ['reporting', 'setup', 'ui', 'wizard'], 'the rest of test-execution is unchanged');
+    ['reporting', 'setup', 'tracker', 'ui', 'wizard'], 'the rest of test-execution now reaches the tracker lane as well');
+});
+
+test('the Story: spec step: test-execution/SKILL.md, /execute-test and story-spec-check.js map to the tracker lane; none forces full', () => {
+  const skill = gp.planLanes(['skills/test-execution/SKILL.md']);
+  assert.deepStrictEqual(runs(skill), ['reporting', 'setup', 'tracker', 'ui', 'wizard']);
+  const cmd = gp.planLanes(['commands/execute-test.md']);
+  assert.deepStrictEqual(runs(cmd), ['setup', 'tracker', 'ui', 'wizard']);
+  const check = gp.planLanes(['scripts/release-gate/story-spec-check.js']);
+  assert.deepStrictEqual(runs(check), ['setup', 'tracker', 'wizard']);
+  for (const plan of [skill, cmd, check]) assert.deepStrictEqual([plan.full, plan.unmapped], [false, []]);
+  assert.strictEqual(gp.planLanes(['scripts/release-gate/story-spec-check.test.js']).docsOnly, true, 'its test is inert');
+  assert.deepStrictEqual(runs(gp.planLanes(['scripts/release-gate/fixtures/story-spec.md'])), ['setup', 'tracker', 'wizard'], 'the template is a tracker-lane fixture');
 });
 
 test('an unmapped non-doc file forces full and is listed (fail safe)', () => {

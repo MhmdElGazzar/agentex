@@ -309,6 +309,31 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
     });
   }
 
+  // Shared body of deleteTestSuite / deleteTestPlan (see the notes there).
+  async function deleteTestArtifact(op, route, ids, result, execute) {
+    for (const [label, id] of ids) {
+      const n = Number(id);
+      if (!Number.isInteger(n) || n <= 0) throw configError(`${op} needs a positive integer ${label} (got ${JSON.stringify(id)})`);
+    }
+    const u = url(route);
+    if (!execute) return descriptor(op, 'DELETE', u);
+    assertCiWritesAllowed(op);
+    for (const [label, id] of ids) requireId(op, label, id);
+    if (!/^https:\/\/dev\.azure\.com\/[^/]+$/i.test(cfg.base) && !/^https:\/\/[^./]+\.visualstudio\.com$/i.test(cfg.base)) {
+      const e = configError(`${op} is refused: the test-plan recycle bin (a restorable delete) exists only on Azure DevOps Services — Azure DevOps Server would delete permanently`);
+      e.reason = 'not-services';
+      throw e;
+    }
+    await request(op, 'DELETE', u);
+    try {
+      await request(op, 'GET', u);
+    } catch (e) {
+      if (e instanceof TrackerError && e.status === 404) return { ...result, deleted: true };
+      throw e;
+    }
+    throw new TrackerError({ op, url: scrub(u), serverMessage: 'the request succeeded but the artifact is still present on re-read' });
+  }
+
   // The org's identity host — derived ONLY from the two hosted URL shapes.
   function identityHost() {
     let m = cfg.base.match(/^https:\/\/dev\.azure\.com\/([^/]+)$/i);
@@ -874,6 +899,22 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
         }
       }
       return { ids, removed: toRemove, notMembers: ids.filter((id) => !before.has(id)), planId: Number(planId), suiteId: Number(suiteId) };
+    },
+
+    // Release gate only: delete a test SUITE / test PLAN the gate created —
+    // DELETE testplan/Plans/{p}/suites/{s} and testplan/plans/{p}. On Azure DevOps
+    // Services the testplan route is the standard soft delete (the test-plan
+    // recycle bin keeps it restorable for 14 days); Azure DevOps Server deletes
+    // permanently, so there both ops are refused (exit 2, reason 'not-services',
+    // nothing sent). Never the wit/workitems route, no destroy option. After the
+    // DELETE the artifact is re-read: a 404 is "gone", anything still readable throws.
+    async deleteTestSuite(planId, suiteId, { execute = false } = {}) {
+      return deleteTestArtifact('deleteTestSuite', `testplan/Plans/${planId}/suites/${suiteId}`,
+        [['plan id', planId], ['suite id', suiteId]], { id: Number(suiteId), planId: Number(planId) }, execute);
+    },
+
+    async deleteTestPlan(planId, { execute = false } = {}) {
+      return deleteTestArtifact('deleteTestPlan', `testplan/plans/${planId}`, [['plan id', planId]], { id: Number(planId) }, execute);
     },
 
     async createRun(body, { execute = false } = {}) {

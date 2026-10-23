@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const {
   openLedger, readLedger, recordEntry, setDisposition, checkLedger, finalizeLedger,
-  defaultRunsDir, sanitizeEntry,
+  defaultRunsDir, sanitizeEntry, redactReason,
 } = require('./gate-ledger.js');
 
 let passed = 0; const failures = [];
@@ -238,12 +238,87 @@ const CLI = path.join(__dirname, 'gate-ledger.js');
     recordEntry(file, suiteEntry(77));
     setDisposition(file, { id: 77, kind: 'associated', disposition: 'removed' });
     const l = readLedger(file);
-    assert.strictEqual(l.entries[0].disposition, 'pending', 'the reused row is untouched');
+    assert.strictEqual(l.entries[0].disposition, 'reused-pool', 'the reused row is untouched (its default disposition)');
     assert.strictEqual(l.entries[1].disposition, 'removed');
     assert.throws(() => setDisposition(file, { id: 77, kind: 'created', disposition: 'deleted' }), /kind created/);
     const r = spawnSync(process.execPath, [CLI, 'disposition', file, '--id', '77', '--kind', 'reused', '--disposition', 'not-attempted'], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr);
     assert.strictEqual(readLedger(file).entries[0].disposition, 'not-attempted');
+  });
+
+  // ════ kind 'reused' + kept-pool + URL scrub (release-gate-story-spec-lane, AC1-3) ════
+  const POOL = { projectBinding: 'b', testCaseIds: [501, 502], suite: { planId: 30, suiteId: 31 } };
+  const poolFile = (pool = POOL) => { const f = path.join(tmp(), 'pool.json'); fs.writeFileSync(f, JSON.stringify(pool)); return f; };
+  const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+
+  await test('AC1: reused-pool is valid only on kind reused, and is its default; kept-pool only on created Test Plan/Test Suite', async () => {
+    const file = ledgerIn(tmp(), 'live');
+    const r = recordEntry(file, { step: 'pool', describe: 'pool case', kind: 'reused', type: 'Test Case', id: 501 });
+    assert.strictEqual(r.kind, 'reused');
+    assert.strictEqual(r.disposition, 'reused-pool');
+    assert.throws(() => recordEntry(file, { step: 'x', describe: 'd', kind: 'bogus', type: 'Test Case', id: 1 }), (e) => e.exitCode === 2);
+    assert.throws(() => recordEntry(file, { step: 'x', describe: 'd', type: 'Bug', id: 1, disposition: 'reused-pool' }), (e) => e.exitCode === 2);
+    assert.throws(() => recordEntry(file, { step: 'x', describe: 'd', kind: 'associated', type: 'suite-entry', id: 1, disposition: 'reused-pool' }), (e) => e.exitCode === 2);
+    assert.throws(() => recordEntry(file, { step: 'x', describe: 'd', type: 'Test Case', id: 1, disposition: 'kept-pool' }), (e) => e.exitCode === 2);
+    assert.throws(() => recordEntry(file, { step: 'x', describe: 'd', kind: 'reused', type: 'Test Plan', id: 1, disposition: 'kept-pool' }), (e) => e.exitCode === 2);
+    assert.strictEqual(recordEntry(file, { step: 'plan', describe: 'd', type: 'Test Plan', id: 30, disposition: 'kept-pool' }).disposition, 'kept-pool');
+    assert.strictEqual(recordEntry(file, { step: 'suite', describe: 'd', type: 'Test Suite', id: 31, disposition: 'kept-pool' }).disposition, 'kept-pool');
+    // disposition: same matrix
+    recordEntry(file, { step: 'bug', describe: 'd', type: 'Bug', id: 9 });
+    assert.throws(() => setDisposition(file, { id: 9, disposition: 'kept-pool' }), (e) => e.exitCode === 2);
+    assert.throws(() => setDisposition(file, { id: 9, disposition: 'reused-pool' }), (e) => e.exitCode === 2);
+    assert.throws(() => setDisposition(file, { id: 501, kind: 'reused', disposition: 'kept-pool' }), (e) => e.exitCode === 2);
+    assert.strictEqual(setDisposition(file, { id: 30, kind: 'created', disposition: 'kept-pool' }).disposition, 'kept-pool');
+    // CLI exit codes
+    const f2 = path.join(tmp(), 'l.json');
+    assert.strictEqual(cli('open', f2, '--mode', 'live').status, 0);
+    assert.strictEqual(cli('record', f2, '--step', 's', '--describe', 'd', '--kind', 'reused', '--type', 'Test Case', '--id', '5').status, 0);
+    assert.strictEqual(cli('record', f2, '--step', 's', '--describe', 'd', '--type', 'Bug', '--id', '6', '--disposition', 'reused-pool').status, 2);
+    assert.strictEqual(cli('disposition', f2, '--id', '5', '--kind', 'reused', '--disposition', 'kept-pool').status, 2);
+  });
+
+  await test('AC2: checkLedger pool rule — reused terminal only when in pool.testCaseIds; kept-pool only on the bound plan/suite; no pool -> exit 1', async () => {
+    const file = ledgerIn(tmp(), 'live');
+    recordEntry(file, { step: 'pc', describe: 'd', kind: 'reused', type: 'Test Case', id: 501 });
+    recordEntry(file, { step: 'plan', describe: 'd', type: 'Test Plan', id: 30, disposition: 'kept-pool' });
+    recordEntry(file, { step: 'suite', describe: 'd', type: 'Test Suite', id: 31, disposition: 'kept-pool' });
+    const ok = checkLedger(file, { pool: POOL });
+    assert.strictEqual(ok.exitCode, 0, JSON.stringify(ok));
+    assert.strictEqual(ok.reused, 1);
+    assert.strictEqual(ok.keptPool, 2);
+    assert.strictEqual(ok.created, 2);
+    assert.strictEqual(ok.deleted, 0);
+    assert.strictEqual(checkLedger(file).exitCode, 1, 'no pool -> non-terminal');
+    assert.strictEqual(checkLedger(file, { pool: {} }).exitCode, 1);
+    const bad = checkLedger(file, { pool: { testCaseIds: [999], suite: { planId: 1, suiteId: 2 } } });
+    assert.strictEqual(bad.exitCode, 1);
+    assert.deepStrictEqual(bad.nonTerminal.map((x) => x.id).sort(), [30, 31, 501]);
+    // swapped ids: a Test Plan row equal to the suite id is not terminal
+    const f2 = ledgerIn(tmp(), 'live');
+    recordEntry(f2, { step: 'plan', describe: 'd', type: 'Test Plan', id: 31, disposition: 'kept-pool' });
+    assert.strictEqual(checkLedger(f2, { pool: POOL }).exitCode, 1);
+    // CLI
+    assert.strictEqual(cli('check', file, '--pool', poolFile()).status, 0);
+    assert.strictEqual(cli('check', file).status, 1);
+    assert.strictEqual(cli('check', file, '--pool', path.join(tmp(), 'nope.json')).status, 2);
+    // created rows still need their own terminal state alongside
+    recordEntry(file, { step: 'story', describe: 'd', type: 'User Story', id: 1 });
+    assert.strictEqual(checkLedger(file, { pool: POOL }).exitCode, 1);
+  });
+
+  await test('AC3: every stored string has http(s) URLs replaced by <url> (record and disposition reason), values only', async () => {
+    const file = ledgerIn(tmp(), 'live');
+    const e = recordEntry(file, { step: 's', describe: 'see https://dev.azure.com/someorg/Proj/_apis/x?a=1 now', type: 'Bug', id: 3, extra: { note: ['http://h/p'] } });
+    assert.strictEqual(e.describe, 'see <url> now');
+    assert.deepStrictEqual(e.extra.note, ['<url>']);
+    const d = setDisposition(file, { id: 3, disposition: 'pending', reason: 'delete failed: HTTP 400 (https://dev.azure.com/someorg/Proj/_apis/testplan/plans/9?api-version=7.1)' });
+    assert.ok(!d.reason.includes('someorg') && d.reason.includes('<url>'), d.reason);
+    assert.ok(!JSON.stringify(readLedger(file)).includes('someorg'));
+  });
+
+  await test('redactReason: URLs first (no fragment survives), then needles, emails and 40+ char tokens; ids and short words untouched', async () => {
+    const out = redactReason('x https://dev.azure.com/org/Sample%20Project/y org Sample%20Project a@b.example ' + 'A1b2'.repeat(12) + ' id 12345 HTTP 400', ['org', 'Sample%20Project']);
+    assert.strictEqual(out, 'x <url> <redacted> <redacted> <email> <token> id 12345 HTTP 400');
   });
 
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
