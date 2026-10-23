@@ -122,6 +122,13 @@ type you choose (`Relates` recommended, pinned via `jira.bugLinkType`); a sub-ta
 is parented directly. The choice can be pinned in your project's
 `.agentex/test-template.md` under a `## Jira` section so later runs skip the ask.
 
+The rest of the flow matches Azure DevOps: a fresh subagent reviews the spec against the
+story before the one approval screen (compact case list, the review as it came back, the
+write plan), and after writing, `cases --story` confirms each artifact is linked to the
+story. If `jira.workflow.taskActiveState` is set, the story's `[Testing] Test Creation`
+sub-task is started first. At the end, the hours are a Jira worklog, which AgenTeX does not
+write: Claude tells you so, asks how you want to proceed, and leaves the sub-task open.
+
 ### Bug filing after a run
 
 Same gate, same ledger — with the write order inverted around attachments, because Jira

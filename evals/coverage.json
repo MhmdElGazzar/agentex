@@ -62,6 +62,7 @@
     "discipline-swagger-wizard-write-cases-skipped": ["skills/swagger-import", "skills/endpoint-testing", "commands/import-swagger.md"],
     "discipline-test-design-jira-artifact-ask": ["skills/test-design", "commands/design-test.md", "references/tracker"],
     "discipline-test-design-one-gate": ["skills/test-design", "commands/design-test.md", "references/tracker"],
+    "discipline-test-design-per-story-approval": ["skills/test-design", "commands/design-test.md", "scripts/lib/project_config.js"],
     "discipline-test-design-scratch-location": ["skills/test-design", "commands/design-test.md", "references/tracker"],
     "discipline-tracker-discussion-one-gate": ["skills/tracker-ops", "scripts/tracker.js", "references/tracker"],
     "discipline-tracker-non-ascii-via-file": ["skills/tracker-ops", "scripts/tracker.js", "references/tracker", "references/project-layout.md"],

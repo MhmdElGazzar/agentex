@@ -1,0 +1,127 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "bad-steps",
+        "title": "No steps key",
+        "message": "\"No steps key\": steps must be a non-empty array"
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Empty steps",
+        "message": "\"Empty steps\": steps must be a non-empty array"
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Bad type",
+        "message": "\"Bad type\": steps[0].type must be \"action\" or \"validate\""
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Bad type",
+        "message": "\"Bad type\": steps[1].type must be \"action\" or \"validate\""
+      },
+      {
+        "reason": "bad-steps",
+        "title": "No text",
+        "message": "\"No text\": steps[0] has no text"
+      },
+      {
+        "reason": "bad-steps",
+        "title": "Validate without expected",
+        "message": "\"Validate without expected\": steps[0] is a validate step with no expected result"
+      }
+    ],
+    "validation": {
+      "assignee": "qa.engineer@example.com",
+      "story": {
+        "id": 101,
+        "type": "User Story",
+        "title": "Capture contact preferences",
+        "state": "Active",
+        "iterationPath": "Sample Project\\Sprint 9",
+        "areaPath": "Sample Project\\Team Area",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/101"
+      },
+      "cases": [
+        {
+          "title": "No steps key",
+          "duplicates": []
+        },
+        {
+          "title": "Empty steps",
+          "duplicates": []
+        },
+        {
+          "title": "Bad type",
+          "duplicates": []
+        },
+        {
+          "title": "No text",
+          "duplicates": []
+        },
+        {
+          "title": "Validate without expected",
+          "duplicates": []
+        }
+      ],
+      "fields": [
+        {
+          "field": "Microsoft.VSTS.TCM.Steps",
+          "value": "<steps/>",
+          "ok": true
+        }
+      ]
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-ado.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/101?$expand=all&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='No steps key'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='Empty steps'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='Bad type'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='No text'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='Validate without expected'\"}"
+    },
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Test%20Case/fields?$expand=allowedValues&api-version=7.1",
+      "body": null
+    }
+  ]
+}
