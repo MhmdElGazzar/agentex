@@ -54,7 +54,7 @@ See [docs/](./docs/) for the full reference on any feature.
 
 ### What you run, and what it uses
 
-12 commands, 20 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
+12 commands, 21 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
 
 ```mermaid
 flowchart LR
@@ -93,6 +93,7 @@ flowchart LR
     s_db_integration["db-integration"]
     s_extent_report["extent-report"]
     s_optimize_login["optimize-login"]
+    s_qa_reconciliation["qa-reconciliation"]
     s_tracker_ops["tracker-ops"]
     s_ui_check["ui-check"]
   end
@@ -128,6 +129,7 @@ An arrow means the skill reads the other skill's instructions or runs its script
 flowchart LR
   s_api_integration["api-integration"]
   s_ask_kb["ask-kb"]
+  s_board_scan["board-scan"]
   s_browser_driver["browser-driver"]
   s_bug_report_azure["bug-report-azure"]
   s_db_integration["db-integration"]
@@ -137,6 +139,7 @@ flowchart LR
   s_field_feedback["field-feedback"]
   s_mobile_testing["mobile-testing"]
   s_optimize_login["optimize-login"]
+  s_qa_reconciliation["qa-reconciliation"]
   s_requirement_analysis["requirement-analysis"]
   s_swagger_import["swagger-import"]
   s_task_estimation["task-estimation"]
@@ -157,6 +160,7 @@ flowchart LR
   s_mobile_testing --> s_ask_kb
   s_mobile_testing --> s_db_integration
   s_mobile_testing --> s_extent_report
+  s_qa_reconciliation --> s_board_scan
   s_requirement_analysis --> s_task_estimation
   s_requirement_analysis --> s_test_design
   s_requirement_analysis --> s_tracker_ops
