@@ -12,6 +12,7 @@ const TRACKER_LIB = path.join(__dirname, '..', '..', '..', '..', 'scripts', 'lib
 const fieldCache = require(path.join(TRACKER_LIB, 'cache.js'));
 const { toPlainText } = require(path.join(TRACKER_LIB, 'adf.js'));
 const createBug = require('../create-bug.js');
+const bugCache = require('../bug-cache.js');
 const {
   RAW_INTENT_CONTRACT, buildScaffoldSection, nonEmpty, missing, normalizeEvidence,
 } = require('../intent-contract.js');
@@ -219,9 +220,30 @@ async function parentCandidates(adapter, parentRaw) {
   return out;
 }
 
-// Project-wide recall arrives with the mirror (bug-cache.js, S-4); until then there is none.
-async function projectCandidates() {
-  return [];
+// Project-wide recall: Bugs under OTHER stories, from the local mirror (bug-cache.js) brought up
+// to date by a JQL delta. A sync that cannot complete rejects, and the spine fails the check
+// closed; an incomplete answer carries the window advice on the error as `agentHint`.
+async function projectCandidates(cwd, adapter, { refresh = false, excludeIds = [] } = {}) {
+  try {
+    const synced = await bugCache.sync(cwd, adapter, {
+      toEntry: (issue) => candidateOf(adapter, issue, issue.key),
+      refresh,
+    });
+    const taken = new Set(excludeIds.map((id) => String(id).toUpperCase()));
+    return synced.bugs
+      .filter((bug) => !taken.has(String(bug.id).toUpperCase()))
+      .map((bug) => {
+        const { changedDate, parentId, ...rest } = bug;
+        return {
+          ...rest, type: 'Bug',
+          ...(!rest.url && webUrlOf(adapter, bug.id) ? { url: webUrlOf(adapter, bug.id) } : {}),
+          source: 'project', parentId: parentId || null,
+        };
+      });
+  } catch (e) {
+    if (e && typeof e === 'object' && e.incomplete) e.agentHint = '. Lower jira.bugCacheDays to shrink the window (0 turns the project-wide mirror off)';
+    throw e;
+  }
 }
 
 async function duplicateCandidates(adapter, ids) {

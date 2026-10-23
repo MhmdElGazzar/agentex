@@ -133,6 +133,49 @@ function bulk(issues) {
     }
   });
 
+  // ── AC 5: the project-wide mirror on Jira ────────────────────────────────────────────────────
+  const mirrorBug = (key, summary, story, desc) => ({
+    ...fx.BUG_ISSUE(key, summary, desc),
+    fields: { ...fx.BUG_ISSUE(key, summary, desc).fields, updated: '2026-09-30T08:00:00.000+0000',
+      issuelinks: story ? [{ type: { name: 'Relates' }, outwardIssue: { key: story, fields: { issuetype: { name: 'Story' } } } }] : [] },
+  });
+  const mirrorRoute = (issues, extra = {}) => ({ method: 'POST', match: '/search/jql', bodyMatch: 'updated >=', respond: () => (extra.status
+    ? { status: extra.status, text: '{"errorMessages":["search down"]}' } : { json: { issues, ...(extra.truncated ? { nextPageToken: 'more' } : {}) } }) });
+
+  await test('mirror: a Bug under another story is a ranked project candidate with its linked story', async () => {
+    const s = setup({ jira: { bugCacheDays: 365 }, extra: [mirrorRoute([
+      mirrorBug('PROJ-30', 'Payment fails at checkout with HTTP 500', 'PROJ-12', 'Click Pay; an HTTP 500 page is shown'),
+      mirrorBug('PROJ-31', 'Logout button misaligned on mobile', 'PROJ-13'),
+    ])] });
+    const r = await s.context();
+    assert.strictEqual(r.code, 0, JSON.stringify(r.out));
+    const top = r.out.duplicateCandidates[0];
+    assert.strictEqual(top.id, 'PROJ-30');
+    assert.strictEqual(top.source, 'project');
+    assert.strictEqual(top.parentId, 'PROJ-12');
+    assert.strictEqual(top.url, 'https://example.atlassian.net/browse/PROJ-30');
+    assert.strictEqual(r.out.duplicateReview.projectWideCandidates, 2);
+    assert.ok(fs.existsSync(path.join(s.dir, '.agentex', 'cache', 'bugs', 'tracker-bugs-jira.json')));
+    assert.strictEqual(writes(s.fetch.calls).length, 0);
+  });
+
+  await test('mirror: a Bug already a parent-scoped candidate is not repeated; a failed search fails closed with the hint', async () => {
+    const story = fx.STORY({ issuelinks: [linked('PROJ-30', 'Bug')] });
+    const both = setup({ jira: { bugCacheDays: 365 }, extra: [
+      { match: '/rest/api/3/issue/PROJ-9?', json: story }, bulk([fx.BUG_ISSUE('PROJ-30', 'Payment fails')]),
+      mirrorRoute([mirrorBug('PROJ-30', 'Payment fails', 'PROJ-9')]),
+    ] });
+    const ok = await both.context();
+    assert.deepStrictEqual(ok.out.duplicateCandidates.map((c) => c.id), ['PROJ-30']);
+    assert.strictEqual(ok.out.duplicateCandidates[0].source, undefined);
+    const down = setup({ jira: { bugCacheDays: 365 }, extra: [mirrorRoute([], { status: 503 })] });
+    const r = await down.context();
+    assert.strictEqual(r.code, 2);
+    assert.strictEqual(r.out.blocked[0].reason, 'dup-check-failed');
+    assert.match(r.out.blocked[0].message, /project-wide duplicate check failed/);
+    assert.doesNotMatch(r.out.blocked[0].message, /bugCacheDays/, 'a 503 is not the window');
+  });
+
   await test('the watchlist marks sameStory by key', async () => {
     const s = setup();
     const clock = { now: () => new Date('2026-09-01T00:00:00Z'), randomHex: () => 'a1b2' };

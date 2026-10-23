@@ -33,6 +33,7 @@ flags the adapters declare, so this table cannot drift from the code.
 | `testplan.js ensure-suite` | `testPlans` | supported | refused (`testPlans: false`) |
 | `testplan.js record --outcome` (and `fail`) | `testPlans`, `testRuns` | supported | refused (`testPlans: false`, `testRuns: false`) |
 | Remove a case from a suite (release gate only) | `testPlans` | supported | refused (`testPlans: false`) |
+| `bug-report.js` test-case action (`fail-existing` / `create-new`) | `testPlans`, `testRuns` | supported | refused (`testPlans: false`, `testRuns: false`) |
 
 Notes:
 
