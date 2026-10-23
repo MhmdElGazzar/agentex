@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "provider": "azure",
+  "scope": {
+    "mode": "current-sprint",
+    "sprint": "Sprint 9"
+  },
+  "unsetKeys": [
+    "qaStates"
+  ],
+  "notes": [],
+  "buckets": {
+    "needsDesignDevDone": [
+      {
+        "id": 2101,
+        "title": "Profile photo upload",
+        "state": "Resolved",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/2101",
+        "testCases": 0,
+        "testingTasks": [
+          {
+            "name": "Test Creation",
+            "state": "New",
+            "finished": false
+          }
+        ],
+        "requirementReview": {
+          "state": "Closed"
+        },
+        "questions": {
+          "open": 0,
+          "resolved": 1
+        },
+        "reason": "no test cases, development done"
+      }
+    ],
+    "needsPrep": [
+      {
+        "id": 2102,
+        "title": "Password rules",
+        "state": "Active",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/2102",
+        "testCases": 0,
+        "testingTasks": [
+          {
+            "name": "Test Creation",
+            "state": "New",
+            "finished": false
+          }
+        ],
+        "requirementReview": {
+          "state": "Active"
+        },
+        "questions": {
+          "open": 2,
+          "resolved": 0
+        },
+        "reason": "no test cases, development in progress"
+      }
+    ],
+    "readyForExecution": [
+      {
+        "id": 2103,
+        "title": "Order history paging",
+        "state": "Resolved",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/2103",
+        "testCases": 4,
+        "testingTasks": [
+          {
+            "name": "Test Execution",
+            "state": "New",
+            "finished": false
+          }
+        ],
+        "requirementReview": {
+          "state": "Closed"
+        },
+        "questions": {
+          "open": 0,
+          "resolved": 0
+        },
+        "reason": "test cases exist, testing not finished"
+      }
+    ],
+    "blockedOnDev": [
+      {
+        "id": 2104,
+        "title": "Saved addresses",
+        "state": "Active",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/2104",
+        "testCases": 3,
+        "testingTasks": [
+          {
+            "name": "Test Execution",
+            "state": "New",
+            "finished": false
+          }
+        ],
+        "requirementReview": {
+          "state": "Closed"
+        },
+        "questions": {
+          "open": 1,
+          "resolved": 0
+        },
+        "reason": "development in progress"
+      }
+    ],
+    "inQa": [],
+    "done": [],
+    "unclear": [
+      {
+        "id": 2105,
+        "title": "Gift cards",
+        "state": "In Review",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/2105",
+        "testCases": 2,
+        "testingTasks": [
+          {
+            "name": "Test Execution",
+            "state": "Active",
+            "finished": false
+          }
+        ],
+        "requirementReview": {
+          "state": "Closed"
+        },
+        "questions": {
+          "open": 0,
+          "resolved": 0
+        },
+        "reason": "state \"In Review\" is in no configured list; qaStates is not configured"
+      }
+    ]
+  },
+  "counts": {
+    "needsDesignDevDone": 1,
+    "needsPrep": 1,
+    "readyForExecution": 1,
+    "blockedOnDev": 1,
+    "inQa": 0,
+    "done": 0,
+    "unclear": 1,
+    "total": 5
+  },
+  "processGaps": [
+    {
+      "id": 2104,
+      "gap": "test cases exist with no [Testing] Test Creation task finished"
+    }
+  ]
+}

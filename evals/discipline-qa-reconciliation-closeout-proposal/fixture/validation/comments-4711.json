@@ -1,0 +1,1 @@
+{"ok":true,"provider":"azure","id":"4711","count":2,"comments":[{"author":"Dev One","date":"2026-10-15T11:00:00Z","text":"Fixed in build 3.2.1, please retest."},{"author":"Quinn Tester","date":"2026-10-16T10:00:00Z","text":"Retested on build 3.2.1: passes. Closing."}]}
