@@ -360,7 +360,7 @@ const isWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && c.url.incl
       walk('');
     }
     // The old name, composed so this file never contains it literally.
-    // read-<old name> (bug-report-azure's own read entry) is a different script.
+    // read-<old name> (bug-report's own read entry) is a different script.
     const OLD = new RegExp('(^|[^\\w-])' + 'work' + 'item\\.js');
     const hits = [];
     for (const rel of files) {

@@ -3,7 +3,7 @@
 // phase / ledger, all through the tracker lib with an INJECTED fake fetch.
 // Offline: no network, no ADO org, no az CLI. One spawned run proves the
 // one-JSON-line CLI contract (it blocks on config before any fetch).
-// Run: node skills/bug-report-azure/scripts/create-bug.test.js
+// Run: node skills/bug-report/scripts/create-bug.test.js
 //
 // Coverage per docs/contributing/testing.md + the design's assertion table:
 //   success paths  : dry-run plan (exit 0), full --execute in D-5 order

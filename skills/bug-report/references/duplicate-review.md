@@ -1,6 +1,6 @@
 # Duplicate review: candidates, watchlist matches, full view
 
-Read at step 4 of the bug-report-azure workflow, after `context --intent` returns. The
+Read at step 4 of the bug-report workflow, after `context --intent` returns. The
 text below is step 4's own, moved here with its wording generalized for both trackers.
 
 ## Where candidates come from

@@ -1,6 +1,6 @@
 'use strict';
 // Tests for the bug-filing strategy registry (strategies/index.js) and the spine's use of it.
-// Run: node skills/bug-report-azure/scripts/strategies/registry.test.js
+// Run: node skills/bug-report/scripts/strategies/registry.test.js
 // Offline. Covers: the fail-closed lookup (unregistered provider, missing member, provider/key
 // mismatch: each exit 2 with ZERO requests), and the structural doctrine on bug-report.js
 // (no adapter.name comparison, no provider literal).

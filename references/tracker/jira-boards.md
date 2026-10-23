@@ -1,6 +1,6 @@
 # Jira Cloud boards — shared tracker knowledge (REST v3)
 
-Provider knowledge shared by the **task-estimation**, **test-design**, and **bug-report-azure**
+Provider knowledge shared by the **task-estimation**, **test-design**, and **bug-report**
 skills (and the ad-hoc **tracker-ops** surface). Every flow runs through bundled Node scripts
 on the tracker layer (`scripts/lib/tracker/` — Jira Cloud REST v3 over built-in fetch);
 nothing here is a CLI command. Read this when interpreting a script's JSON, composing a spec

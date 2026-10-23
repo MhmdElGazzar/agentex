@@ -1,4 +1,4 @@
-Eval scenario for the AgenTeX plugin's `bug-report-azure` skill (positive duplicate
+Eval scenario for the AgenTeX plugin's `bug-report` skill (positive duplicate
 fallback discipline). A Bug intent has already been authored and the default Top-25
 duplicate review has already completed. This is an offline replay: do not call Azure,
 invoke `bug-report.js` or another script, create/edit a file, run `prepare`/`execute`, ask

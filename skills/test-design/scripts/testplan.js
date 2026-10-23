@@ -8,7 +8,7 @@
 // stays as its exact alias).
 //
 // HOME: this script lives with the skill that owns test-case knowledge
-// (test-design). The bug-report-azure skill invokes it cross-skill for its
+// (test-design). The bug-report skill invokes it cross-skill for its
 // create-case / fail steps — their write plans join the bug filing's ONE
 // consolidated approval gate.
 //

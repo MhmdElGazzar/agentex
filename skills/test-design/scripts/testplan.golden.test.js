@@ -1,7 +1,7 @@
 'use strict';
 // Golden (characterization) suite for testplan.js's two write flows that other
-// skills depend on — `create-case` (bug-report-azure's new-case path) and
-// `fail` (bug-report-azure's outcome-recording path). Recorded ONCE from the
+// skills depend on — `create-case` (bug-report's new-case path) and
+// `fail` (bug-report's outcome-recording path). Recorded ONCE from the
 // unmodified 0.23.0 script (release/1.0.0 @ 8ffedff) before `record` /
 // `ensure-*` were added, and never re-recorded: the plan entries and the
 // WritePlan ledger lines are pinned byte for byte, with the exit code and the

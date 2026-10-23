@@ -1,6 +1,6 @@
 'use strict';
 // Unit tests for the pure members of the ADO bug-filing strategy; the flow is covered by
-// bug-report.test.js, the goldens and conformance.test.js. Run: node skills/bug-report-azure/scripts/strategies/ado.test.js
+// bug-report.test.js, the goldens and conformance.test.js. Run: node skills/bug-report/scripts/strategies/ado.test.js
 const assert = require('node:assert');
 const ado = require('./ado.js');
 

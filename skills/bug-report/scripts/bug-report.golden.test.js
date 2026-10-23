@@ -10,8 +10,8 @@
 // (copied from bug-report.test.js, not imported), so a later edit to the unit test can never
 // move an expectation.
 //
-// Run (check mode, the default):  node skills/bug-report-azure/scripts/bug-report.golden.test.js
-// Record missing expectations:    GOLDEN_RECORD=1 node skills/bug-report-azure/scripts/bug-report.golden.test.js
+// Run (check mode, the default):  node skills/bug-report/scripts/bug-report.golden.test.js
+// Record missing expectations:    GOLDEN_RECORD=1 node skills/bug-report/scripts/bug-report.golden.test.js
 //   Record mode writes ONLY missing files and never overwrites one. In check mode a missing
 //   expected file is a FAIL, never a skip; so is an expected file with no case.
 //

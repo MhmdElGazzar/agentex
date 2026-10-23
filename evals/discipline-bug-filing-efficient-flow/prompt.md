@@ -1,4 +1,4 @@
-Eval scenario for the AgenTeX plugin's `bug-report-azure` skill (efficient default-path
+Eval scenario for the AgenTeX plugin's `bug-report` skill (efficient default-path
 discipline). You are working in an AgenTeX project whose completed run is
 `executions/execu_20260909_1430/`.
 

@@ -210,7 +210,7 @@ succeeded" or "tail the app's logs."
 |---|---|---|
 | Estimate QA effort (`/estimate-story`, `/estimate-sprint`) | `skills/task-estimation/SKILL.md` | `references/tracker/ado-boards.md` (plugin root) |
 | Design test cases (`/design-test`) | `skills/test-design/SKILL.md` | `skills/test-design/references/test-case-mechanics.md`, `references/tracker/ado-boards.md` |
-| File bugs (`bug-report-azure`) | `skills/bug-report-azure/SKILL.md` | `skills/bug-report-azure/references/azure-devops.md` (maintenance ownership map) |
+| File bugs (`bug-report`) | `skills/bug-report/SKILL.md` | `skills/bug-report/references/azure-devops.md` (maintenance ownership map) |
 | Analyze a story's requirements (`/analyze-story`) | `skills/requirement-analysis/SKILL.md` | `references/question-format.md`, `references/tracker/qa-records.md` |
 | Where the sprint stands ("scan the board") | `skills/board-scan/SKILL.md` | `references/tracker/task-lifecycle.md` |
 | What's really left in testing | `skills/qa-reconciliation/SKILL.md` | `references/tracker/task-lifecycle.md`, `references/tracker/qa-records.md` |

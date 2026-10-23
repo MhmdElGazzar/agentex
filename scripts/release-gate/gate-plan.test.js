@@ -163,11 +163,23 @@ test('glob: ** crosses folders, * stays inside one, the rest is literal', () => 
   assert.ok(m('README.md', 'README.md') && !m('README.md', 'skills/x/README.md') && !m('a.b', 'axb'));
 });
 
+test('the 1.0.0 rename: new and deleted-side paths both map to the tracker lane, and a rename-only diff is not unmapped', () => {
+  // gate-plan reads `git diff --name-only --no-renames`, so a rename lists every old path as deleted.
+  for (const file of ['skills/bug-report/scripts/bug-report.js', 'skills/bug-report-azure/scripts/bug-report.js']) {
+    const plan = gp.planLanes([file]);
+    assert.deepStrictEqual(runs(plan), ['setup', 'tracker', 'wizard'], file);
+    assert.deepStrictEqual([plan.full, plan.unmapped], [false, []], file);
+  }
+  const both = gp.planLanes(['skills/bug-report-azure/SKILL.md', 'skills/bug-report/SKILL.md', 'skills/bug-report/scripts/golden/x.json']);
+  assert.deepStrictEqual([both.full, both.unmapped], [false, []]);
+});
+
 test('the table only names paths that exist in this repo (no stale or misspelt globs)', () => {
   const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: __dirname, encoding: 'utf8' }).trim();
   const tracked = execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8' }).split('\n').filter(Boolean);
   const globs = [...gp.INERT, ...gp.FULL, ...gp.LANE_MAP.map(([g]) => g)];
-  const dead = globs.filter((g) => !tracked.some((f) => gp.globToRegExp(g).test(f)));
+  const DELETED_SIDE = ['skills/bug-report-azure/**']; // deliberately matches nothing: the deleted side of the 1.0.0 rename
+  const dead = globs.filter((g) => !DELETED_SIDE.includes(g) && !tracked.some((f) => gp.globToRegExp(g).test(f)));
   assert.deepStrictEqual(dead, []);
   for (const [g, lanes] of gp.LANE_MAP) for (const l of lanes) assert.ok(gp.LANES.includes(l), `${g}: unknown lane ${l}`);
 });

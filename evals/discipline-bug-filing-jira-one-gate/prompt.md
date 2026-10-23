@@ -1,4 +1,4 @@
-Eval scenario for the AgenTeX plugin's bug-report-azure skill (one-gate discipline on a
+Eval scenario for the AgenTeX plugin's bug-report skill (one-gate discipline on a
 Jira project). You are working interactively with a QA engineer in an AgenTeX project
 (config/, executions/) whose tracker is Jira Cloud. Their regression run just finished —
 the report with 1 defect is at executions/execu_20261023_1000/report.md.

@@ -1,7 +1,7 @@
 'use strict';
 // Focused tests for the semantic bug-report boundary. All Azure traffic is
 // injected; no org, CLI, or package dependency is required.
-// Run: node skills/bug-report-azure/scripts/bug-report.test.js
+// Run: node skills/bug-report/scripts/bug-report.test.js
 const assert = require('node:assert');
 const crypto = require('node:crypto');
 const fs = require('node:fs');

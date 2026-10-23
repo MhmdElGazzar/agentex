@@ -1,6 +1,6 @@
 'use strict';
 // Tests for the provider-neutral intent contract helpers.
-// Run: node skills/bug-report-azure/scripts/intent-contract.test.js
+// Run: node skills/bug-report/scripts/intent-contract.test.js
 const assert = require('node:assert');
 const path = require('node:path');
 const c = require('./intent-contract.js');

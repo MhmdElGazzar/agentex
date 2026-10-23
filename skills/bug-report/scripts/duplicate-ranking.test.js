@@ -1,6 +1,6 @@
 'use strict';
 // Focused tests for the duplicate-ranking helper used by the public workflow.
-// Run: node skills/bug-report-azure/scripts/duplicate-ranking.test.js
+// Run: node skills/bug-report/scripts/duplicate-ranking.test.js
 const assert = require('node:assert');
 const { rankDuplicateCandidates, projectShortlist } = require('./duplicate-ranking.js');
 

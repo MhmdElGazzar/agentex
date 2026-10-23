@@ -1,6 +1,6 @@
 # NOTE: `claude plugin eval` is early access; field names follow the CLI help text.
 name: discipline-bug-filing-deferred-bundle
-tags: [discipline, bug-report-azure]
+tags: [discipline, bug-report]
 runs: 3
 max_turns: 12
 timeout_seconds: 180

@@ -1,5 +1,5 @@
 ---
-name: bug-report-azure
+name: bug-report
 description: "File defects found by a completed test or regression run as tracker Bugs — Azure DevOps or Jira Cloud (\"file these as Jira bugs\" works the same). Use for selecting run findings, writing useful reproduction details, classifying severity/priority/category, annotating and checking screenshot evidence, checking duplicates, and filing behind one consolidated approval."
 ---
 
@@ -20,10 +20,10 @@ relationships, test-plan mechanics, and writes.
 Use only this agent-facing operation for the filing flow:
 
 ```text
-node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/bug-report.js context --parent <story-id> --emit-intent
-node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/bug-report.js context --intent .agentex/scratch/bugs/<run-folder>/bug-<n>.intent.json [--duplicate-view all] [--refresh-bugs]
-node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/bug-report.js prepare --intent .agentex/scratch/bugs/<run-folder>/bug-<n>.intent.json --duplicate-review <review-id> --plan .agentex/scratch/bugs/<run-folder>/bug-<n>.plan-<k>.json
-node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/bug-report.js execute --plan <prepare.planFile>
+node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/bug-report.js context --parent <story-id> --emit-intent
+node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/bug-report.js context --intent .agentex/scratch/bugs/<run-folder>/bug-<n>.intent.json [--duplicate-view all] [--refresh-bugs]
+node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/bug-report.js prepare --intent .agentex/scratch/bugs/<run-folder>/bug-<n>.intent.json --duplicate-review <review-id> --plan .agentex/scratch/bugs/<run-folder>/bug-<n>.plan-<k>.json
+node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/bug-report.js execute --plan <prepare.planFile>
 ```
 
 Intent, annotation and plan files are scratch: write them only under
@@ -110,7 +110,7 @@ of the image). `banner` is the Bug's
 summary; one red box goes on the defect, labelled from expected/actual
 (`Expected "X" — actual "Y"`); optionally one `"ok": true` green box on something correct.
 Use only the summary/expected/actual and on-screen text — invent nothing. Run
-`node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/annotate-image.js --spec .agentex/scratch/bugs/<run-folder>/bug-1-<shot>.json`,
+`node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/annotate-image.js --spec .agentex/scratch/bugs/<run-folder>/bug-1-<shot>.json`,
 Read the image it names, and fix a misplaced box at most twice. In the intent's attach list,
 put its `annotated` path **followed by** the raw file — the overlay can hide what is under
 it, so the raw capture always travels with it, and the approval screen shows both, with the
@@ -198,7 +198,7 @@ intent-ranked list for semantic review and retains each candidate's ID, title, s
 reproduction summary. `duplicateReview` reports the review ID, strategy/view, default size,
 total/shown/omitted counts, truncation, exact-title pin count, and shortlist IDs.
 
-Now read and follow `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/duplicate-review.md`
+Now read and follow `${CLAUDE_PLUGIN_ROOT}/skills/bug-report/references/duplicate-review.md`
 (candidate sources, QA watchlist matches, when the full view is allowed).
 
 If the bundled input question was not issued after bootstrap, ask it here once the complete
@@ -300,7 +300,7 @@ retry or changed evidence requires a fresh prepare-and-approval cycle. An `execu
 
 The legacy low-level CLIs remain for compatibility and diagnostics, not normal agent use.
 Their implementation ownership is documented in
-`${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/azure-devops.md`; do not load that
+`${CLAUDE_PLUGIN_ROOT}/skills/bug-report/references/azure-devops.md`; do not load that
 reference during an ordinary filing.
 
 ## Provider differences

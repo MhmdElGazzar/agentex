@@ -45,7 +45,7 @@ never compose REST calls for board operations:
   **`${CLAUDE_PLUGIN_ROOT}/references/tracker/jira-boards.md`** — board knowledge per tracker
   (fields, links, the Test-Case no-delete constraint; Jira's missing test plans and Tested-By).
 - **`${CLAUDE_PLUGIN_ROOT}/skills/test-design/scripts/testplan.js`** — test-plan mechanics,
-  a separate concern that bug-report-azure invokes cross-skill. **ADO only**: on Jira it
+  a separate concern that bug-report invokes cross-skill. **ADO only**: on Jira it
   refuses upfront (exit 2, `testPlans:false`).
 
 ## Configuration (never hardcode)
