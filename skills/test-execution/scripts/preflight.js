@@ -68,10 +68,11 @@ function probePlaywrightCli() {
 }
 
 // The playwright PACKAGE, resolved the way session.js resolves it — from the project, not
-// from the plugin. Separate from playwright-cli above: only the library can load a saved
-// storageState, so a saved-login resume (login.mode "session", the optimize-login skill) needs this one, and finding out at preflight beats
-// finding out when a resume fails mid-run.
-const PLAYWRIGHT_MISSING_ERROR = 'not installed in this project — npm i -D playwright && npx playwright install chromium (needed only to resume a saved login: login.mode "session", the optimize-login skill; a normal run is not blocked)';
+// from the plugin. Separate from playwright-cli above: a run's saved login (login.mode "session")
+// goes through playwright-cli (login_state.js), so it does not need this one; only the
+// optimize-login skill's standalone session.js check does, and finding out at preflight beats
+// finding out when that check fails.
+const PLAYWRIGHT_MISSING_ERROR = 'not installed in this project — npm i -D playwright && npx playwright install chromium (needed only for the standalone session check of the optimize-login skill, login.mode "session"; a test run and its saved login do not need it, and a normal run is not blocked)';
 
 function probePlaywrightPackage(cwd = process.cwd()) {
   const path = require('path');
@@ -93,11 +94,21 @@ module.exports = { PLAYWRIGHT_MISSING_ERROR, probe, judgePlaywrightCliProbe, pro
 
 // --needs <list> (from spec_drivers.js): without browser, the playwright probes are skipped
 // (the CLI probe can take up to 60s). Default: every probe, as before.
+// The Node floor: Node 20+, the version the shipped CI templates (skills/test-execution/
+// templates/ci/*) and docs/ci-quality-gate.md declare (the repo has no package.json engines).
+const MIN_NODE_MAJOR = 20;
+function judgeNode(version) {
+  const major = parseInt(String(version).replace(/^v/, ''), 10);
+  const required = `>=${MIN_NODE_MAJOR}`;
+  if (!(major >= MIN_NODE_MAJOR)) return { ok: false, error: `Node ${version} found, ${required} required — upgrade Node`, version, required };
+  return { ok: true, version, required };
+}
+
 function inventory(needs) {
   const skip = { ok: null, skipped: 'not needed by this run' };
   const browser = !needs || needs.has('browser');
   return {
-    node: { ok: true, version: process.version },
+    node: judgeNode(process.version),
     'playwright-cli': browser ? probePlaywrightCli() : skip,
     playwright: browser ? probePlaywrightPackage() : skip,
     curl: probe('curl', ['--version']),
@@ -106,6 +117,8 @@ function inventory(needs) {
 }
 
 module.exports.inventory = inventory;
+module.exports.judgeNode = judgeNode;
+module.exports.MIN_NODE_MAJOR = MIN_NODE_MAJOR;
 
 if (require.main === module) {
   const i = process.argv.indexOf('--needs');

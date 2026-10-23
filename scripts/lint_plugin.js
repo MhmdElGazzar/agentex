@@ -88,6 +88,8 @@ const INTERNAL_ENV = new Set([
   'AGENTEX_FILL_TMP', 'AGENTEX_PWCLI_CMD',
   // test seam: browser_bridge.js's tests point it at golden/fake_playwright_cli.js
   'AGENTEX_PLAYWRIGHT_CLI',
+  // maintainer e2e harness (scripts/dev/e2e, never shipped): where to find Playwright, and the flag that turns a skip into a failure
+  'AGENTEX_E2E_NODE_MODULES', 'AGENTEX_E2E_REQUIRE',
   // scripts/dev/reproof_fill_secret_rerender.js (maintainer re-proof, never shipped): where to
   // find @playwright/cli, and verbose output
   'AGENTEX_REPROOF_NODE_MODULES', 'REPROOF_DEBUG',
