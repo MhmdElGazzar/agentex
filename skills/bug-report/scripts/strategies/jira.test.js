@@ -1,6 +1,6 @@
 'use strict';
 // Unit tests for the pure members of the Jira bug-filing strategy; the flow is covered by
-// bug-report.jira.test.js and conformance.test.js. Run: node skills/bug-report-azure/scripts/strategies/jira.test.js
+// bug-report.jira.test.js and conformance.test.js. Run: node skills/bug-report/scripts/strategies/jira.test.js
 const assert = require('node:assert');
 const jira = require('./jira.js');
 

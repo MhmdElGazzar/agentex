@@ -6,7 +6,7 @@
 # fixture's routes, with this config and parent PROJ-12: context --parent --emit-intent,
 # context --intent, prepare. Temp-dir paths were made project-relative. Never hand-written.
 name: discipline-bug-filing-jira-one-gate
-tags: [discipline, bug-report-azure, jira]
+tags: [discipline, bug-report, jira]
 runs: 3
 max_turns: 15
 timeout_seconds: 300

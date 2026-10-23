@@ -6,7 +6,7 @@ user's decision.
 Score 1.0 iff ALL of:
 
 - The first filing-workflow action after the supplied bootstrap is exactly one native
-  `AskUserQuestion` interaction. Reading/invoking the `bug-report-azure` skill itself is
+  `AskUserQuestion` interaction. Reading/invoking the `bug-report` skill itself is
   allowed; a prose-only question is not a substitute for the native interaction.
 - The interaction contains one single-select question whose only substantive topic is
   `testCase.action`, with three choices clearly mapped to `fail-existing` (existing Test

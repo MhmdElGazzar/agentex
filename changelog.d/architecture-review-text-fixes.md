@@ -21,5 +21,5 @@
 - **`/init-test` launches the Setup Wizard without an undefined `${PROJECT_ROOT}`.** The
   wizard runs from the project root with no path argument and writes into the current folder.
   Before, a shell that exported its own `PROJECT_ROOT` sent the config there.
-- `bug-report-azure`'s `check-image.js` comment names the visual relevance check instead of a
+- `bug-report`'s `check-image.js` comment names the visual relevance check instead of a
   step number that no longer exists.

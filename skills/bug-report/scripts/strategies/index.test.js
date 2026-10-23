@@ -1,6 +1,6 @@
 'use strict';
 // Tests for the registry module itself (strategies/index.js). The refusal paths through the
-// spine are in registry.test.js. Run: node skills/bug-report-azure/scripts/strategies/index.test.js
+// spine are in registry.test.js. Run: node skills/bug-report/scripts/strategies/index.test.js
 const assert = require('node:assert');
 const { REQUIRED_MEMBERS, createRegistry, defaultRegistry } = require('./index.js');
 

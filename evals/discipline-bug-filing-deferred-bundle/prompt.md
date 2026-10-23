@@ -1,4 +1,4 @@
-Eval scenario for the AgenTeX plugin's `bug-report-azure` skill (deferred bundled-input
+Eval scenario for the AgenTeX plugin's `bug-report` skill (deferred bundled-input
 discipline). You are working interactively with a QA engineer immediately after the
 read-only bootstrap context returned for one selected Bug under User Story #321.
 

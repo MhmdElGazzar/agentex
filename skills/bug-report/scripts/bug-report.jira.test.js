@@ -1,7 +1,7 @@
 'use strict';
 // Tests for bug-report.js on Jira (strategies/jira.js): the same context -> prepare -> execute
 // flow, Jira's shapes. All traffic is an injected fake fetch.
-// Run: node skills/bug-report-azure/scripts/bug-report.jira.test.js
+// Run: node skills/bug-report/scripts/bug-report.jira.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');

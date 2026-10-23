@@ -1,4 +1,4 @@
-Eval scenario for the AgenTeX plugin's `bug-report-azure` skill (early bundled-input
+Eval scenario for the AgenTeX plugin's `bug-report` skill (early bundled-input
 discipline). You are working interactively with a QA engineer. A completed regression run
 found one confirmed checkout defect, and the high-level bootstrap operation has ALREADY
 completed its read-only work against Azure DevOps. Treat the captured bootstrap and settled

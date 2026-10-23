@@ -104,10 +104,11 @@ const LANE_MAP = [
   ['commands/test-endpoints.md', ['api']],
   ['commands/import-swagger.md', ['api']],
   ['commands/ask-kb.md', ['api']],
-  // tracker — /design-test, /estimate-story, bug-report-azure, tracker-ops
+  // tracker — /design-test, /estimate-story, bug-report, tracker-ops
   ['skills/task-estimation/**', ['tracker']],
   ['skills/test-design/**', ['tracker']],
-  ['skills/bug-report-azure/**', ['tracker']],
+  ['skills/bug-report/**', ['tracker']],
+  ['skills/bug-report-azure/**', ['tracker']],              // deleted side of the 1.0.0 rename (--no-renames lists the old paths)
   ['skills/tracker-ops/**', ['tracker']],
   ['skills/requirement-analysis/**', ['tracker']],          // /analyze-story: reads and posts through the tracker CLI
   ['skills/board-scan/**', ['tracker']],                    // sprint classifier, tracker read only

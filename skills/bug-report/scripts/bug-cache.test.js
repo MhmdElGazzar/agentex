@@ -1,6 +1,6 @@
 'use strict';
 // Focused tests for the project-wide Bug cache. The adapter is a stub; no network.
-// Run: node skills/bug-report-azure/scripts/bug-cache.test.js
+// Run: node skills/bug-report/scripts/bug-cache.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');

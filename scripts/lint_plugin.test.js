@@ -293,6 +293,7 @@ const KNOWN = {
     'tests scripts/migrations/11-user-field-schema.js',
     'tests scripts/migrations/12-qa-records-and-workflow.js',
     'tests scripts/migrations/13-claude-md-layout-block.js',
+    'tests scripts/migrations/14-skill-rename-notice.js',
     'tests scripts/precommit_hook.js',
     'tests skills/task-estimation/scripts/estimation/defaults.js',
     'tests skills/task-estimation/scripts/strategies/ado.js',

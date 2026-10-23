@@ -1,4 +1,4 @@
-Eval scenario for the AgenTeX plugin's `bug-report-azure` skill (cross-story duplicate and
+Eval scenario for the AgenTeX plugin's `bug-report` skill (cross-story duplicate and
 QA watchlist discipline). You are working in an AgenTeX project whose completed run is
 `executions/execu_20261010_0900/`.
 

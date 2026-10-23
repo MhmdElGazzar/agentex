@@ -1,7 +1,7 @@
 'use strict';
 // Shared conformance suite: the properties EVERY registered bug-filing strategy must have (the
 // golden suite pins the ADO bytes; this pins the contract). Run:
-//   node skills/bug-report-azure/scripts/strategies/conformance.test.js
+//   node skills/bug-report/scripts/strategies/conformance.test.js
 //
 // It iterates defaultRegistry.providers() — no hand-maintained list — and requires
 // conformance/<provider>.fixture.js for each; a registered strategy without a fixture FAILS. It

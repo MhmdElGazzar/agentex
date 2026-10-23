@@ -3,7 +3,7 @@
 // validation. Fully offline and dependency-free: fixtures are synthesized
 // PNG/JPEG buffers; the script is spawned to preserve its CLI contract while its
 // exported checks are also reused by the high-level bug-report operation. It has
-// no tracker coupling. Run: node skills/bug-report-azure/scripts/check-image.test.js
+// no tracker coupling. Run: node skills/bug-report/scripts/check-image.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');

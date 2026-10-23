@@ -222,5 +222,22 @@ test('project-layout.md: linked by a skill (never dormant), and it links no dorm
   for (const r of Object.keys(DORMANT)) assert.ok(!md.includes(r), `it names the dormant ${r}, which would wake it`);
 });
 
+// ---- retired skill name (bug-report-rename: clean break, no alias) ----
+test('no tracked file names the retired skill `bug-report-azure`, except the allowlist', () => {
+  const RETIRED = 'bug-report' + '-azure';
+  const ALLOW = new Set([
+    'CHANGELOG.md', 'evals/README.md', // released history, dated
+    'scripts/release-gate/gate-plan.js', 'scripts/release-gate/gate-plan.test.js', // deleted side of the rename
+    'scripts/migrations/14-skill-rename-notice.js', 'scripts/migrate.test.js', // the notice names it
+    'scripts/references.test.js', 'changelog.d/bug-report-rename.md',
+  ]);
+  const { execFileSync } = require('node:child_process');
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
+  const hits = files.filter((f) => !ALLOW.has(f) && fs.existsSync(path.join(ROOT, f)) && (f.includes(RETIRED) || fs.readFileSync(path.join(ROOT, f), 'utf8').includes(RETIRED)));
+  assert.deepStrictEqual(hits, []);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'skills', RETIRED)), 'skills/' + RETIRED + ' must not exist');
+  assert.match(read('skills/bug-report/SKILL.md'), /^name: bug-report$/m);
+});
+
 console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
 process.exitCode = failures.length ? 1 : 0;

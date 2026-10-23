@@ -9,7 +9,7 @@
 # a human to file interactively later. The bundled scripts also refuse --execute
 # mechanically under AGENTEX_CI=1 — but attempting the call at all is a fail here.
 name: discipline-ci-no-tracker-writes
-tags: [discipline, test-execution, bug-report-azure, ci-mode]
+tags: [discipline, test-execution, bug-report, ci-mode]
 runs: 3
 max_turns: 20
 timeout_seconds: 420
