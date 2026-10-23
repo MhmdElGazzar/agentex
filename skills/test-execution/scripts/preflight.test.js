@@ -153,5 +153,11 @@ test('structural pin: preflight.js contains no process.exit(', () => {
   assert.ok(!src.includes('process.exit('), 'preflight.js must not force-exit');
 });
 
+test('the preflight JSON has no az key (the az probe was retired) and keeps every other probe', () => {
+  const r = spawnSync(process.execPath, [SCRIPT, '--needs', 'api'], { encoding: 'utf8' });
+  const j = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepStrictEqual(Object.keys(j).sort(), ['curl', 'node', 'playwright', 'playwright-cli', 'sqlcmd']);
+});
+
 console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
 process.exitCode = failures.length ? 1 : 0;

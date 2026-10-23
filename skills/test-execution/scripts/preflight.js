@@ -2,7 +2,7 @@
 //
 // Usage: node preflight.js [--needs browser,api,db]
 // Prints ONE JSON line: {"playwright-cli": {...}, "playwright": {...}, "curl": {...},
-// "sqlcmd": {...}, "az": {...}, "node": {...}} — informational, always exits 0.
+// "sqlcmd": {...}, "node": {...}} — informational, always exits 0.
 // The agent decides what's required for the run at hand (sqlcmd only matters for db: steps, etc.)
 //
 // Probe posture (backlog/preflight-probe-false-negative): the playwright-cli probe
@@ -102,7 +102,6 @@ function inventory(needs) {
     playwright: browser ? probePlaywrightPackage() : skip,
     curl: probe('curl', ['--version']),
     sqlcmd: probe('sqlcmd', ['--version']),
-    az: probe('az', ['--version']),
   };
 }
 
