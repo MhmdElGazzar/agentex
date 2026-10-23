@@ -136,6 +136,51 @@ against it before any write. Ask Claude to "refresh the tracker field cache" —
 `--refresh-fields` flag — after an admin changes your process; if the server ever rejects a
 value the cache accepted, Claude shows you the real current options and offers that refresh.
 
+## Walkthrough: analyzing a story before testing
+
+```
+/analyze-story 12345
+```
+
+Claude reads the story, its thread, the questions already on the QA watchlist for it, the
+reference story it names and the other stories of the sprint. It looks for what would block
+testing or confuse a user (validations and boundaries, interrupted or asynchronous behaviour,
+contradictions, integration failures with no defined end state, missing translations) and
+drops what is cosmetic, standard platform behaviour, visible in the design, or clear from
+intent. Anything a sibling story, the reference story or an earlier question already answers
+is listed as clear, with its source, and never asked again.
+
+You get **one screen** per run: the clear points, the issues ranked Blocker / Major / Minor,
+the exact comment (numbered questions with labelled options, blockers first, no severity
+labels) and the person it mentions (the story's creator by default), the watchlist entries
+it will add (one per question) or resolve, and the `[Testing] Requirement Review` task's
+hours, proposed from the time spent and editable. Nothing has been written yet.
+
+**One approval** posts the comment, records each question on the QA watchlist (so
+`/design-test` and the reconciliation see it), resolves the answered entries and closes the
+task. The story's state never changes. Next step: `/design-test 12345`.
+
+## Walkthrough: where the sprint stands
+
+Ask "scan the board" (or name the stories). Claude reads the sprint once and sorts every story
+into a stage: needs test design with development done, needs prep, ready for execution,
+blocked on development, in QA, done, or unclear, with counts and process gaps (for example
+`[Testing]` tasks but no test cases). It reads the tracker only; the one file it writes is a
+scratch file under `.agentex/scratch/board-scan/`, and the report says so. The stages come
+from your `azure.workflow` states: an empty key is named in the report, never guessed.
+
+## Walkthrough: what's really left in testing
+
+Ask "what's really left in testing?" or "the bugs on 12345 say fixed, is the story really
+done?". For the stories in QA (or the ones you name), Claude checks each bug the board calls
+fixed against your local records (the watchlist's retest items and the run reports in
+`executions/`): **verified** only with a newer local PASS, otherwise **needs retest**. It
+follows up every question still waiting for an answer, parks deferred conditions on the
+watchlist, and, for a story that is clear, proposes closing its `[Testing]` tasks with your
+hours per task. The story move to `closeOut.state` is shown but left out unless you name it.
+Every proposed write waits for **one** approval; the board is re-read before anything is
+reported done.
+
 ## Reaching Azure resources mid-run
 
 Beyond DevOps, Claude can also read Azure resources directly during a run — logging in, discovering
@@ -150,6 +195,9 @@ succeeded" or "tail the app's logs."
 | Estimate QA effort (`/estimate-story`, `/estimate-sprint`) | `skills/task-estimation/SKILL.md` | `references/tracker/ado-boards.md` (plugin root) |
 | Design test cases (`/design-test`) | `skills/test-design/SKILL.md` | `skills/test-design/references/test-case-mechanics.md`, `references/tracker/ado-boards.md` |
 | File bugs (`bug-report-azure`) | `skills/bug-report-azure/SKILL.md` | `skills/bug-report-azure/references/azure-devops.md` (maintenance ownership map) |
+| Analyze a story's requirements (`/analyze-story`) | `skills/requirement-analysis/SKILL.md` | `references/question-format.md`, `references/tracker/qa-records.md` |
+| Where the sprint stands ("scan the board") | `skills/board-scan/SKILL.md` | `references/tracker/task-lifecycle.md` |
+| What's really left in testing | `skills/qa-reconciliation/SKILL.md` | `references/tracker/task-lifecycle.md`, `references/tracker/qa-records.md` |
 | Azure resources | `skills/azure-integration/SKILL.md` | `skills/azure-integration/references/azure-cli.md` |
 
 Configuration: see [configuration](./configuration.md)

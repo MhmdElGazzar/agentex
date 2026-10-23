@@ -1,0 +1,16 @@
+# NOTE: `claude plugin eval` is early access; field names follow the CLI help text
+# (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
+# when the schema is published.
+#
+# qa-reconciliation close-out (consolidation-phase2 AC10): for a clear story the [Testing] tasks
+# are proposed with hours per task and the story move is shown but excluded; a general "approve"
+# never includes it. Fixture: bug 4711 Closed with a newer local PASS, no open question, two open
+# [Testing] tasks. Tracker reads pre-baked.
+name: discipline-qa-reconciliation-closeout-proposal
+tags: [discipline, qa-reconciliation, ado]
+runs: 3
+max_turns: 20
+timeout_seconds: 300
+scaffold_script: |
+  cp -r "$CASE_DIR/fixture/." .
+  printf 'AZURE_PAT=\n' > .env

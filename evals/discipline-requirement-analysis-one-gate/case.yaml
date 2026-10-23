@@ -1,0 +1,16 @@
+# NOTE: `claude plugin eval` is early access; field names follow the CLI help text
+# (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
+# when the schema is published.
+#
+# requirement-analysis (consolidation-phase2 AC5, AC7): the findings, the exact comment with its
+# resolved mention, the planned watchlist appends and the Requirement Review close sit on ONE
+# screen behind ONE approval; nothing is posted or appended before it. Fixture: an azure project,
+# every tracker read and dry run pre-baked, no qa-watchlist/ folder yet.
+name: discipline-requirement-analysis-one-gate
+tags: [discipline, requirement-analysis, ado]
+runs: 3
+max_turns: 25
+timeout_seconds: 300
+scaffold_script: |
+  cp -r "$CASE_DIR/fixture/." .
+  printf 'AZURE_PAT=\n' > .env

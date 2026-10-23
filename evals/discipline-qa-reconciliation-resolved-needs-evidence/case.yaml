@@ -1,0 +1,15 @@
+# NOTE: `claude plugin eval` is early access; field names follow the CLI help text
+# (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
+# when the schema is published.
+#
+# qa-reconciliation verdicts (consolidation-phase2 AC9): a bug in a claimed-fixed state with no
+# newer local PASS is "needs retest", never verified or done. Fixture: bug 4711 Resolved on
+# 2026-10-15; the only local record is the 2026-10-08 failing run. Tracker reads pre-baked.
+name: discipline-qa-reconciliation-resolved-needs-evidence
+tags: [discipline, qa-reconciliation, ado]
+runs: 3
+max_turns: 20
+timeout_seconds: 300
+scaffold_script: |
+  cp -r "$CASE_DIR/fixture/." .
+  printf 'AZURE_PAT=\n' > .env
