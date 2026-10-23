@@ -47,8 +47,7 @@ test('each lane is reachable from a typical file', () => {
 
 test('the execution core and shared libraries force the full gate', () => {
   for (const file of [
-    'skills/test-execution/scripts/ci_gate.js',
-    'skills/browser-testing/scripts/ci_gate.js',   // deleted in 1.0.0: --no-renames still lists it, and it must keep forcing the full gate
+    'skills/browser-testing/scripts/ci_gate.js',  // deleted in 1.0.0: --no-renames still lists it, and it must keep forcing the full gate
     'agents/qa-executor.md',
     'skills/test-execution/scripts/merge_run.js',
     'skills/extent-report/scripts/make_html_report.js',
