@@ -17,6 +17,7 @@
 //   intent(dir)     a complete intent: one attachment, test-case action skip
 //   isWrite(call)   true for a board write request
 //   isUpload(call), uploadedDigest(call)   the evidence upload and the sha256 of the bytes it carries
+//                   (uploadedDigest may be async)
 // Offline: every request goes to an injected fake fetch (or the in-memory acme adapter).
 const assert = require('node:assert');
 const crypto = require('node:crypto');
@@ -47,8 +48,9 @@ function fakeFetch(routes, isWrite, failAt) {
     if (isWrite(call) && ++writes === failAt) return { ok: false, status: 500, text: async () => JSON.stringify({ message: 'write denied' }) };
     for (const r of routes) {
       if ((r.method || 'GET') !== call.method || !call.url.includes(r.match)) continue;
-      const status = r.status || 200;
-      return { ok: status < 300, status, text: async () => (r.text !== undefined ? r.text : JSON.stringify(r.json ?? {})) };
+      const resp = r.respond ? r.respond(call) : r;
+      const status = resp.status || 200;
+      return { ok: status < 300, status, text: async () => (resp.text !== undefined ? resp.text : JSON.stringify(resp.json ?? {})) };
     }
     return { ok: true, status: 200, text: async () => '{}' };
   };
@@ -137,7 +139,7 @@ async function conformance(key, strategy, fixture, registry) {
     assert.strictEqual((await s.exec()).code, 0);
     const uploads = s.calls.filter(fixture.isUpload);
     assert.strictEqual(uploads.length, 1);
-    assert.strictEqual(fixture.uploadedDigest(uploads[0]), proof);
+    assert.strictEqual(await fixture.uploadedDigest(uploads[0]), proof);
   });
 
   await test(`[${key}] evidence changed after prepare blocks before any write`, async () => {

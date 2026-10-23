@@ -283,7 +283,7 @@ async function loadRuntime(cwd, adapter, strategy, { parentStoryId, refreshField
   }
 
   return {
-    adapter, strategy, cacheInfo: fields.cacheInfo, fieldMap: fields.fieldMap, blocked,
+    adapter, strategy, fields, cacheInfo: fields.cacheInfo, fieldMap: fields.fieldMap, blocked,
     template: tpl.template, templateFields: tpl.templateFields, parent, parentRaw,
     duplicateCandidates: [...parentCandidates, ...projectCandidates],
     watchlist,

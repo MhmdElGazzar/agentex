@@ -123,10 +123,12 @@ function createRegistry(map) {
 }
 
 const ado = require('./ado.js');
+const jira = require('./jira.js');
 
 // One line per provider.
 const defaultRegistry = createRegistry({
   ado,
+  jira,
 });
 
 module.exports = { REQUIRED_MEMBERS, createRegistry, makeRegistry: createRegistry, defaultRegistry };
