@@ -359,6 +359,25 @@ function fakeAdapter({ failIds = [] } = {}) {
     assert.match(l.entries[0].reason, /planId/);
   });
 
+  await test('R3: a plain created/pending row for the pool\'s own plan or suite is refused loudly, no delete request, exit 1', async () => {
+    for (const mode of ['live', 'sentinel']) {
+      const { dir } = throwaway(mode, [
+        { step: 'own-suite', describe: 'd', type: 'Test Suite', id: 31, planId: 30 },
+        { step: 'own-plan', describe: 'd', type: 'Test Plan', id: 30 },
+        { step: 'other-suite', describe: 'd', type: 'Test Suite', id: 41, planId: 30 },
+      ]);
+      const a = artifactAdapter();
+      const r = await runTeardown({ dir, adapter: a, runsDir: tmp(), envFromDir: fullEnvSource(), poolFile: poolFile() });
+      assert.strictEqual(r.exitCode, 1, `${mode}: ${JSON.stringify(r.check)}`);
+      assert.ok(!a.log.some((x) => x.startsWith('suite:30/31') || x.startsWith('plan:30:')), `${mode}: ${a.log}`);
+      assert.deepStrictEqual(r.check.nonTerminal.map((x) => x.id).sort(), [30, 31]);
+      const l = gl.readLedger(path.join(dir, '.agentex', 'release-gate', 'ledger.json'));
+      assert.match(l.entries[0].reason, /pool's own Test Suite \(id 31\)/);
+      assert.match(l.entries[1].reason, /pool's own Test Plan \(id 30\)/);
+      assert.strictEqual(l.entries[0].disposition, 'pending');
+    }
+  });
+
   await test('AC3 regression: phase-2 shape (Test Plan delete answered 400 with the org URL) leaves a finalized ledger with 0 scan hits and no URL in any reason', async () => {
     const { dir } = throwaway('live', [{ step: 'gate-plan', describe: 'd', type: 'Test Plan', id: 32 }]);
     const err = new TrackerError({

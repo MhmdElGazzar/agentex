@@ -137,6 +137,13 @@ async function runTeardown({ dir, adapter, runsDir, envFromDir, poolFile } = {})
     }
     if (entry.type === 'Test Suite' || entry.type === 'Test Plan') {
       const isSuite = entry.type === 'Test Suite';
+      const own = pool && pool.suite && has(entry.id)
+        && Number(entry.id) === Number(isSuite ? pool.suite.suiteId : pool.suite.planId);
+      if (own) {
+        // R3: the pool's own plan/suite is never deleted unless its row is kept-pool (skipped above).
+        gl.setDisposition(ledgerFile, { id: entry.id, kind: 'created', disposition: 'pending', reason: `refused: this is the pool's own ${entry.type} (id ${entry.id}) and its row is not kept-pool — no delete request was made` });
+        continue;
+      }
       if (mode === 'live') {
         if (entry.status !== 'done' || !has(entry.id)) continue; // nothing reached the board
         if (isSuite && !has(entry.planId)) {
