@@ -6,11 +6,13 @@
 // a notice must not block a migration or turn a run red (an internal error is its own flag).
 //
 // State-based like m08: runs on every migrating run and speaks only while a reference remains.
-// RENAMED_SKILLS is a notice table, not an alias: nothing resolves through it.
+// RENAMED_SKILLS and REMOVED_SKILLS are notice tables, not aliases: nothing resolves through them.
+// A removed skill has no successor: its line says so and names the files, nothing else.
 const fs = require('fs');
 const path = require('path');
 
 const RENAMED_SKILLS = [{ from: 'bug-report-azure', to: 'bug-report' }];
+const REMOVED_SKILLS = [{ name: 'azure-integration' }];
 
 const MAX_BYTES = 1024 * 1024;   // per file
 const MAX_FILES = 2000;          // files read per run
@@ -78,6 +80,7 @@ module.exports = {
   id: 'skill-rename-notice',
   title: 'Flag user files that still name a renamed skill (report-only)',
   RENAMED_SKILLS,
+  REMOVED_SKILLS,
 
   detect() { return true; },   // always runs; apply never modifies anything
 
@@ -90,6 +93,13 @@ module.exports = {
         const shown = hits.slice(0, SHOWN).join(', ');
         const more = hits.length > SHOWN ? ` (+${hits.length - SHOWN} more)` : '';
         ctx.report.flag(`skill renamed — ${rename.from} is now ${rename.to} (no alias); still named in ${hits.length} file(s): ${shown}${more} — update them by hand; nothing was changed`);
+      }
+      for (const gone of REMOVED_SKILLS) {
+        const hits = scan(ctx.projectRoot, { from: gone.name });
+        if (!hits.length) continue;
+        const shown = hits.slice(0, SHOWN).join(', ');
+        const more = hits.length > SHOWN ? ` (+${hits.length - SHOWN} more)` : '';
+        ctx.report.flag(`skill removed — ${gone.name} is gone (no replacement); still named in ${hits.length} file(s): ${shown}${more} — update them by hand; nothing was changed`);
       }
     } catch (e) {
       try { ctx.report.flag(`skill rename check did not run — ${String((e && e.message) || e).split('\n')[0]}`); } catch { /* never throws */ }

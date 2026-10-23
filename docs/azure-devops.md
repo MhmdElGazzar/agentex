@@ -1,11 +1,9 @@
 # Azure DevOps QA
 
 If your team tracks work in Azure DevOps, AgenTeX can estimate QA effort, generate test cases
-from a story's acceptance criteria, file bugs it finds during a run, and reach Azure resources
-mid-test — always with your confirmation before anything is written. Every ADO flow — bug
+from a story's acceptance criteria, file bugs it finds during a run — always with your confirmation before anything is written. Every ADO flow — bug
 filing, estimation, test design, test-plan updates — talks to the ADO REST API directly
-through bundled scripts; no Azure CLI is needed for any of them. (`az` remains only for
-reaching Azure *resources* mid-run, below.) Using **Jira** instead? The same flows run on
+through bundled scripts; no Azure CLI is needed for any of them. Using **Jira** instead? The same flows run on
 Jira Cloud — see [jira.md](./jira.md).
 
 ## One-time setup
@@ -197,13 +195,6 @@ hours per task. The story move to `closeOut.state` is shown but left out unless 
 Every proposed write waits for **one** approval; the board is re-read before anything is
 reported done.
 
-## Reaching Azure resources mid-run
-
-Beyond DevOps, Claude can also read Azure resources directly during a run — logging in, discovering
-resources, and checking a deployment, tailing App Service logs, reading a Storage blob or Key Vault
-secret, getting AKS credentials — through the `az` CLI, e.g. "check if the latest deployment
-succeeded" or "tail the app's logs."
-
 ## Quick reference
 
 | Capability | Skill | Reference |
@@ -214,6 +205,5 @@ succeeded" or "tail the app's logs."
 | Analyze a story's requirements (`/analyze-story`) | `skills/requirement-analysis/SKILL.md` | `references/question-format.md`, `references/tracker/qa-records.md` |
 | Where the sprint stands ("scan the board") | `skills/board-scan/SKILL.md` | `references/tracker/task-lifecycle.md` |
 | What's really left in testing | `skills/qa-reconciliation/SKILL.md` | `references/tracker/task-lifecycle.md`, `references/tracker/qa-records.md` |
-| Azure resources | `skills/azure-integration/SKILL.md` | `skills/azure-integration/references/azure-cli.md` |
 
 Configuration: see [configuration](./configuration.md)

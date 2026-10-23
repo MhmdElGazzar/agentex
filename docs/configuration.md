@@ -164,9 +164,8 @@ Plugin manifests can't ship permission rules. Copy the `permissions` block from
 [`settings.example.json`](../settings.example.json) into your project's
 `.claude/settings.json` (merge with anything already there). This pre-approves what a
 run actually issues — `playwright-cli` and the plugin's bundled `node` scripts (which now
-carry every tracker flow: bug filing, estimation, test design, test-plan updates — no `az`
-prompt can occur there) — puts `curl` / `sqlcmd` and the destructive `az` operations
-behind a prompt, pre-approves the read-only `adb`/`xcrun simctl` commands and
+carry every tracker flow: bug filing, estimation, test design, test-plan updates) —
+puts `curl` / `sqlcmd` behind a prompt, pre-approves the read-only `adb`/`xcrun simctl` commands and
 `npx appium --version` / `server` / `driver list`, prompts before destructive or
 code-running device actions (`adb` uninstall / reboot / `pm clear` / `logcat -c`,
 `xcrun simctl` erase / uninstall / `spawn`, `npx appium driver|plugin install`), and denies

@@ -187,11 +187,16 @@ test('the 1.0.0 rename: new and deleted-side paths both map to the tracker lane,
   assert.deepStrictEqual([both.full, both.unmapped], [false, []]);
 });
 
+test('the 1.0.0 skill removal: the deleted skills/azure-integration/** paths are inert, never unmapped or full', () => {
+  const plan = gp.planLanes(['skills/azure-integration/SKILL.md', 'skills/azure-integration/references/azure-cli.md']);
+  assert.deepStrictEqual([plan.full, plan.unmapped], [false, []]);
+});
+
 test('the table only names paths that exist in this repo (no stale or misspelt globs)', () => {
   const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: __dirname, encoding: 'utf8' }).trim();
   const tracked = execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8' }).split('\n').filter(Boolean);
   const globs = [...gp.INERT, ...gp.FULL, ...gp.LANE_MAP.map(([g]) => g)];
-  const DELETED_SIDE = ['skills/bug-report-azure/**', 'skills/browser-testing/**']; // deliberately matches nothing: the deleted side of the 1.0.0 rename and forwarder removal
+  const DELETED_SIDE = ['skills/bug-report-azure/**', 'skills/browser-testing/**', 'skills/azure-integration/**']; // deliberately matches nothing: the deleted side of the 1.0.0 rename, forwarder removal and skill removal
   const dead = globs.filter((g) => !DELETED_SIDE.includes(g) && !tracked.some((f) => gp.globToRegExp(g).test(f)));
   assert.deepStrictEqual(dead, []);
   for (const [g, lanes] of gp.LANE_MAP) for (const l of lanes) assert.ok(gp.LANES.includes(l), `${g}: unknown lane ${l}`);

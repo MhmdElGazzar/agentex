@@ -55,7 +55,7 @@ See [docs/](./docs/) for the full reference on any feature.
 
 ### What you run, and what it uses
 
-12 commands, 21 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
+12 commands, 20 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
 
 ```mermaid
 flowchart LR
@@ -88,7 +88,6 @@ flowchart LR
   end
   subgraph SK2["Skills triggered by spec steps or other skills"]
     s_api_integration["api-integration"]
-    s_azure_integration["azure-integration"]
     s_board_scan["board-scan"]
     s_bug_report["bug-report"]
     s_db_integration["db-integration"]
