@@ -297,6 +297,35 @@ const verifyIn = (w, p) => verify({ project: p.dir, ledgerFile: p.ledgerFile, su
     assert.strictEqual((await verifyIn(w, p)).line, 'story-spec: FAIL — missing: outcome');
   });
 
+  await test('D2 verify: ambiguous outcome (the point already carried it) passes only with a NEW run id', async () => {
+    const stale = () => board({ points: { 31: { id: 900, results: { outcome: 'passed', lastTestRunId: 650 } } } });
+    const w = stale();
+    const p = await prepared(w);
+    w.finish(); // outcome passed, run 700: the Gate E write happened
+    const ok = await verifyIn(w, p);
+    assert.strictEqual(ok.exitCode, 0, JSON.stringify(ok));
+    for (const results of [{ outcome: 'passed', lastTestRunId: 650 }, { outcome: 'passed' }]) {
+      const w2 = stale();
+      const q = await prepared(w2);
+      w2.finish();
+      w2.points[31] = { id: 900, results }; // the outcome write failed: the stale outcome is still there
+      const r = await verifyIn(w2, q);
+      assert.strictEqual(r.exitCode, 1, JSON.stringify(r));
+      assert.strictEqual(r.line, 'story-spec: FAIL — missing: outcome');
+    }
+  });
+
+  await test('D2 verify: a changed outcome with an unreadable run id still passes, with a warning', async () => {
+    const w = board();
+    const p = await prepared(w);
+    w.finish();
+    w.points[31] = { id: 900, results: { outcome: 'passed' } };
+    const r = await verifyIn(w, p);
+    assert.strictEqual(r.exitCode, 0, JSON.stringify(r));
+    assert.ok(Array.isArray(r.warnings) && r.warnings.length === 1, JSON.stringify(r));
+    assert.strictEqual(r.recorded.run, null);
+  });
+
   await test('AC7 verify: a requirement suite that already existed before the run is "found" and is NOT ledgered (it is not ours to delete)', async () => {
     const w = board({ suites: [{ id: 31, name: 'Pool suite', suiteType: 'staticTestSuite' }, { id: 41, name: 'Story', suiteType: 'requirementTestSuite', requirementId: 7 }] });
     const p = await prepared(w);

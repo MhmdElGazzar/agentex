@@ -248,7 +248,10 @@ async function verify({ project, ledgerFile, summaryFile, adapter, fetch } = {})
       taskClosed: Boolean(expected) && tf['System.State'] === wf.taskClosedState
         && Math.abs(Number(tf[COMPLETED_WORK] || 0) - (Number(snap.task.completedWork) + expected.hours)) <= HOURS_TOLERANCE + 1e-9,
       suite: Boolean(reqSuite),
-      outcome: Boolean(expected && expected.outcome && point && point.outcome && point.outcome.toLowerCase() === expected.outcome.toLowerCase()),
+      // Ambiguous case: the point already carried the expected outcome before the run, so a stale
+      // value could satisfy the check with the Gate E write failed — then a NEW run id is required.
+      outcome: Boolean(expected && expected.outcome && point && point.outcome && point.outcome.toLowerCase() === expected.outcome.toLowerCase())
+        && !(before.outcome && before.outcome.toLowerCase() === expected.outcome.toLowerCase() && !runCreated),
     };
     const recorded = {
       suite: reqSuite ? { id: Number(reqSuite.id), created: suiteCreated } : null,
