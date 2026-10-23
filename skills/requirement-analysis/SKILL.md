@@ -50,9 +50,10 @@ Read before the first run of a session:
 `${CLAUDE_PLUGIN_ROOT}/references/tracker/task-lifecycle.md` (§1 config keys, §3 stage end,
 §6 before reporting done).
 
-Every scratch file (`--out`, `--body-file`, `--text-file`, `--resolution-file`, `--spec`) goes
-under `.agentex/scratch/requirement-analysis/` in the project root. Create the folder when it
-is missing. Never write such a file anywhere else
+Every `qa-records.js` file (`--out`, `--text-file`, `--resolution-file`, `--data`) goes under
+`.agentex/scratch/qa-records/` (qa-records §4). Every other scratch file (`--out`,
+`--body-file`, `--spec`) goes under `.agentex/scratch/requirement-analysis/`. Both are in the
+project root. Create the folder when it is missing. Never write such a file anywhere else
 (`${CLAUDE_PLUGIN_ROOT}/references/project-layout.md`).
 
 Note the start time when the skill begins: the Requirement Review hours are proposed from it.
@@ -90,7 +91,7 @@ guess a value. Also read `<provider>.workflow.taskClosedState` (`config/project.
 ## Step 4: Read the history and the live thread (per story)
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/qa-records.js list --kind pendingQuestions --ref <id> --status all --out .agentex/scratch/requirement-analysis/<id>-history.json
+node ${CLAUDE_PLUGIN_ROOT}/scripts/qa-records.js list --kind pendingQuestions --ref <id> --status all --out .agentex/scratch/qa-records/<id>-history.json
 node ${CLAUDE_PLUGIN_ROOT}/scripts/tracker.js comments --id <id> --out .agentex/scratch/requirement-analysis/<id>-comments.json
 ```
 
@@ -216,14 +217,14 @@ listed as planned, nothing written.
 1. **Post** (only when a comment is planned): the approved dry run, re-run with `--execute`.
    Exit 1 or 2 → stop **FAIL**: comment not posted, nothing else written.
 2. **Record** each posted point: write its text to
-   `.agentex/scratch/requirement-analysis/<id>-point-<n>.txt`, then
+   `.agentex/scratch/qa-records/<id>-point-<n>.txt`, then
    ```bash
-   node ${CLAUDE_PLUGIN_ROOT}/scripts/qa-records.js append --kind pendingQuestions --ref <id> --text-file .agentex/scratch/requirement-analysis/<id>-point-<n>.txt
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/qa-records.js append --kind pendingQuestions --ref <id> --text-file .agentex/scratch/qa-records/<id>-point-<n>.txt
    ```
    Exactly one append per posted point, none for a dropped or duplicate point. Exit 1 or 2 →
    stop **FAIL**: the comment is posted; name the points left unrecorded.
 3. **Resolve** each approved entry:
-   `qa-records.js resolve --kind pendingQuestions --id <entry> --resolution-file .agentex/scratch/requirement-analysis/<entry>-resolution.txt`.
+   `qa-records.js resolve --kind pendingQuestions --id <entry> --resolution-file .agentex/scratch/qa-records/<entry>-resolution.txt`.
    Exit 1 or 2 → stop **FAIL**, naming the unresolved entries; the rest are kept.
 4. **Close the task** (only when approved): `update` (completed work, not on Jira), then
    `transition --to "<taskClosedState>"`, each with `--execute`. Exit 1 or 2 → end: the

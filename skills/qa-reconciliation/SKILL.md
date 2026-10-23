@@ -40,9 +40,10 @@ Read before the first run of a session: `${CLAUDE_PLUGIN_ROOT}/references/tracke
 (§1 config keys, §3 stage end, §4 retest close, §5 close-out, §6 before reporting done) and
 `${CLAUDE_PLUGIN_ROOT}/references/question-format.md` (every follow-up).
 
-Every scratch file (`--out`, `--body-file`, `--text-file`, `--resolution-file`, `--spec`) goes
-under `.agentex/scratch/qa-reconciliation/` in the project root. Create the folder when it is
-missing. Never write such a file anywhere else
+Every `qa-records.js` file (`--out`, `--text-file`, `--resolution-file`, `--data`) goes under
+`.agentex/scratch/qa-records/` (qa-records §4). Every other scratch file (`--out`,
+`--body-file`, `--spec`) goes under `.agentex/scratch/qa-reconciliation/`. Both are in the
+project root. Create the folder when it is missing. Never write such a file anywhere else
 (`${CLAUDE_PLUGIN_ROOT}/references/project-layout.md`). Text goes through `--out` and Read,
 never through a pipe.
 
@@ -68,7 +69,7 @@ Ids named → the first form; otherwise the second.
 ## Step 2: Read the watchlist
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/qa-records.js list --kind all --status all --out .agentex/scratch/qa-reconciliation/watchlist.json
+node ${CLAUDE_PLUGIN_ROOT}/scripts/qa-records.js list --kind all --status all --out .agentex/scratch/qa-records/watchlist.json
 ```
 
 Non-zero exit → stop **BLOCKED**, naming the watchlist config error (`qaRecords`). Add the
@@ -171,7 +172,8 @@ report only: the rows listed as proposed, nothing written.
 
 ## Step 12: Execute, in order
 
-Local rows first (`qa-records.js resolve` / `append`, knowledge entries), then the posts, then
+Local rows first (`qa-records.js resolve` / `append`, their `--resolution-file` / `--text-file`
+under `.agentex/scratch/qa-records/`; knowledge entries), then the posts, then
 the task updates and closes, then the move only when named, each with `--execute`. The first
 failure stops the run: **FAIL**, with the ledger of done and not-done rows. No retry, no
 cleanup writes; remediation is the user's call.
