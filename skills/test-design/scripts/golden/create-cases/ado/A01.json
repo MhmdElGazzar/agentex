@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "story",
+    "--id",
+    "101"
+  ],
+  "code": 0,
+  "out": {
+    "ok": true,
+    "story": {
+      "id": 101,
+      "type": "User Story",
+      "title": "Capture contact preferences",
+      "state": "Active",
+      "iterationPath": "Sample Project\\Sprint 9",
+      "areaPath": "Sample Project\\Team Area",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/101",
+      "description": "<div>desc with <a href=\"https://figma.example.com/f/1\">design</a></div>",
+      "acceptanceCriteria": "<div>ACs</div>",
+      "relations": [
+        {
+          "rel": "System.LinkTypes.Hierarchy-Forward",
+          "url": "https://dev.azure.com/exampleorg/_apis/wit/workItems/555"
+        }
+      ]
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/101?$expand=all&api-version=7.1",
+      "body": null
+    }
+  ]
+}

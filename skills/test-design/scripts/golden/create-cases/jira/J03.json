@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "story",
+    "--id",
+    "PROJ-1"
+  ],
+  "code": 1,
+  "out": {
+    "ok": false,
+    "error": {
+      "message": "PROJ-1 is a \"Bug\", not a \"Story\" — ask the user for a valid story key"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/PROJ-1?expand=renderedFields%2Cnames",
+      "body": null
+    }
+  ]
+}

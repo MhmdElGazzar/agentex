@@ -18,6 +18,41 @@ description, acceptanceCriteria, relations}}`. Description/AC come back as **HTM
 tags to extract the design link (`<a href=...>`) and any translation tables. A non-User-Story
 id exits 1 naming the actual type; ask the user for a valid story id.
 
+## Read a story's cases
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/skills/test-design/scripts/create-cases.js cases --story <STORY_ID> [--out <file>]
+```
+
+Free: it makes no write. One JSON line: `{ok, story: {id, title, url}, count, cases: [{id, title,
+state, type, via, url, steps}]}`.
+
+- **Which cases.** ADO returns the work items on the story's Tested By link (`via: "tested-by"`).
+  Jira returns every issue linked to the story, whatever the link type (`via: "link:<type name>"`),
+  and every sub-task (`via: "sub-task"`). A Jira story can carry unrelated links, so the caller
+  filters by the artifact type and the title grammar.
+- **Steps.** `steps` is `[{type, text, expected?}]`, parsed back from what is stored: the Steps XML on
+  ADO (entities decoded once; a portal-authored value with HTML inside is reduced to plain text), the
+  description's first ordered list on Jira (an item with ` — Expected: ` is a `validate` step). A
+  value that cannot be parsed gives `steps: null` and a `stepsNote`; the read never fails on it.
+- **`missing`.** An ADO case id the batch read did not return is listed under `missing` and is not
+  counted.
+- **`--out <file>`.** For a big story, write the full JSON to a file (UTF-8, `.agentex/scratch/…`, see
+  `${CLAUDE_PLUGIN_ROOT}/references/project-layout.md`) and read it with the Read tool. Stdout then
+  carries counts only: `{ok, out, count}`. Never pipe this output through another program: non-ASCII
+  text can vanish without notice.
+
+## Read test-design settings
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/skills/test-design/scripts/create-cases.js settings
+```
+
+Free, and it needs no tracker. It prints `{ok, testDesign: {approval, independentCoverageCheck}}`, read
+through the config layer with the shipped defaults filled in (`consolidated`, review on).
+`approval` is `consolidated` or `per-story`; `independentCoverageCheck` is a boolean. A malformed value
+exits 2 with a message naming the key (`testDesign.approval`, …), so the run stops before any read.
+
 ## The spec file (agent judgment in, script mechanics out)
 
 The agent writes a spec JSON to `.agentex/scratch/cases.json` (only into `.agentex/scratch/`:

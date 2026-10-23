@@ -129,6 +129,17 @@ test('the phase-2 skills and /analyze-story map to the tracker lane, not full', 
   }
 });
 
+test('the test-execution tracker hooks map to the tracker lane on top of ui and reporting', () => {
+  for (const file of ['skills/test-execution/references/procedures/tracker-hooks.md',
+    'skills/test-execution/scripts/tracker_proposal.js']) {
+    const plan = gp.planLanes([file]);
+    assert.deepStrictEqual(runs(plan), ['reporting', 'setup', 'tracker', 'ui', 'wizard'], file);
+    assert.deepStrictEqual([plan.full, plan.unmapped], [false, []], file);
+  }
+  assert.deepStrictEqual(runs(gp.planLanes(['skills/test-execution/references/procedures/report.md'])),
+    ['reporting', 'setup', 'ui', 'wizard'], 'the rest of test-execution is unchanged');
+});
+
 test('an unmapped non-doc file forces full and is listed (fail safe)', () => {
   const plan = gp.planLanes(['docs/a.md', 'skills/brand-new/SKILL.md', 'scripts/secret_scan.js']);
   assert.strictEqual(plan.full, true);

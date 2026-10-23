@@ -113,6 +113,9 @@ Read `login.mode` from `config/project.json`: `"session"` or `"fresh"`. `"per-te
 | `kb:` | **ask-kb** runner | Advisory only, never a PASS/FAIL. |
 | `ui-check:` | **ui-check** skill | Needs a live page (browser). Read it first. |
 
+### Tracker hooks?
+A spec with `Story: <id>`, a configured tracker, and an interactive run (never CI): read `references/procedures/tracker-hooks.md` before the PLAN step (sequential) or PRESENT (parallel). Otherwise the run makes no tracker read.
+
 ### Retry or not?
 First ask: did the app ever answer? Each driver's infrastructure signatures are in `references/concepts/driver-contract.md`.
 | Attempt 1 | Attempt 2 | Verdict |
@@ -130,6 +133,7 @@ First ask: did the app ever answer? Each driver's infrastructure signatures are 
 | `references/procedures/ci-run.md` | Procedure | Before any action in CI mode |
 | `references/procedures/report.md` | Procedure | Writing `report.md` and `bugs/` |
 | `references/procedures/run-record.md` | Procedure | Recording timestamps; writing `run-summary.json` |
+| `references/procedures/tracker-hooks.md` | Procedure | A spec carries `Story:` in an interactive run |
 | `references/concepts/spec-format.md` | Concept | Reading or seeding specs |
 | `references/concepts/driver-contract.md` | Concept | Deciding retry vs defect; adding a driver |
 
@@ -137,7 +141,8 @@ Scripts in `${CLAUDE_SKILL_DIR}/scripts/` each print one JSON line:
 | Script | Use |
 |---|---|
 | `preflight.js [--needs <drivers>]` | Check the run's tools in one call at session start. Its JSON becomes `run.tools`. |
-| `spec_drivers.js <specs…> \| --all` | The drivers the run's specs need. |
+| `spec_drivers.js <specs…> \| --all` | The drivers the run's specs need, plus any `Story:` / `TestCase:` links under `tracker`. |
 | `init_run.js [--sessions a,b]` | Create the run tree and unique session names. Use the `sessions` keys verbatim. The label `default` is rejected. |
 | `merge_run.js --run-dir <dir> <paths…>` | Copy bug evidence into `bugs/screenshots/`. |
 | `write_verdict.js` | CI only: the deterministic verdict (see `ci-run.md`). |
+| `tracker_proposal.js --summary <run-dir>/run-summary.json` | Tracker hooks only: each story's outcome records and hours share, before Gate E (see `tracker-hooks.md`). |

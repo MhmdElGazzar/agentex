@@ -1,0 +1,85 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "story-not-found",
+        "story": "PROJ-1",
+        "message": "story PROJ-1 could not be read: getWorkItem failed: HTTP 404 — Issue does not exist (https://example.atlassian.net/rest/api/3/issue/PROJ-1?expand=renderedFields%2Cnames)"
+      }
+    ],
+    "validation": {
+      "assignee": "qa.engineer@example.com",
+      "assigneeAccountId": "acc-9",
+      "artifactType": "Task",
+      "linkType": "Relates",
+      "cases": [
+        {
+          "title": "SME User || Step5 || user checks the page UI & layout <ok>",
+          "duplicates": [],
+          "steps": 3
+        },
+        {
+          "title": "SME User || Step5 || user checks the page text",
+          "duplicates": [],
+          "steps": 3
+        }
+      ],
+      "validateOnly": "unsupported-on-jira"
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-jira.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/user/search?query=qa.engineer%40example.com",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/PROJ-1?expand=renderedFields%2Cnames",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/myself",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/createmeta/PROJ/issuetypes?maxResults=100",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issueLinkType",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"SME User || Step5 || user checks the page UI & layout <ok>\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "POST",
+      "url": "https://example.atlassian.net/rest/api/3/search/jql",
+      "body": "{\"jql\":\"project = \\\"PROJ\\\" AND issuetype = \\\"Task\\\" AND summary ~ \\\"SME User || Step5 || user checks the page text\\\"\",\"fields\":[\"summary\"],\"maxResults\":100}"
+    },
+    {
+      "method": "GET",
+      "url": "https://example.atlassian.net/rest/api/3/issue/createmeta/PROJ/issuetypes/10004?startAt=0&maxResults=100",
+      "body": null
+    }
+  ]
+}

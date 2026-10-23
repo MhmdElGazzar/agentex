@@ -1,0 +1,75 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}",
+    "--execute"
+  ],
+  "code": 1,
+  "out": {
+    "ok": false,
+    "mode": "executed",
+    "ledger": [
+      {
+        "step": "create-test-case",
+        "describe": "create Test Case \"SME User || Step5 || user checks the page UI & layout <ok>\" (POST _apis/wit/workitems/$Test Case, Tested By -> story #101 inline)",
+        "status": "done",
+        "id": 7001,
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/7001"
+      },
+      {
+        "step": "create-test-case",
+        "describe": "create Test Case \"SME User || Step5 || user checks the page text\" (POST _apis/wit/workitems/$Test Case, Tested By -> story #101 inline)",
+        "status": "failed",
+        "reason": "createWorkItem failed: HTTP 500 (https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/$Test%20Case?api-version=7.1)"
+      }
+    ],
+    "created": {
+      "storyId": 101,
+      "testCases": [
+        {
+          "id": 7001,
+          "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/7001",
+          "title": "SME User || Step5 || user checks the page UI & layout <ok>"
+        }
+      ]
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-ado.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/101?$expand=all&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page UI & layout <ok>'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='SME User || Step5 || user checks the page text'\"}"
+    },
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Test%20Case/fields?$expand=allowedValues&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/$Test%20Case?api-version=7.1",
+      "body": "[{\"op\":\"add\",\"path\":\"/fields/System.Title\",\"value\":\"SME User || Step5 || user checks the page UI & layout <ok>\"},{\"op\":\"add\",\"path\":\"/fields/Microsoft.VSTS.TCM.Steps\",\"value\":\"<steps id=\\\"0\\\" last=\\\"4\\\"><step id=\\\"2\\\" type=\\\"ActionStep\\\"><parameterizedString isformatted=\\\"true\\\">Open the design for reference: https://figma.example.com/f/1</parameterizedString><parameterizedString isformatted=\\\"true\\\"/></step><step id=\\\"3\\\" type=\\\"ActionStep\\\"><parameterizedString isformatted=\\\"true\\\">Given the customer lands on the homepage &amp; completes Steps 1-4</parameterizedString><parameterizedString isformatted=\\\"true\\\"/></step><step id=\\\"4\\\" type=\\\"ValidateStep\\\"><parameterizedString isformatted=\\\"true\\\">user checks the stepper &lt; header &gt; content</parameterizedString><parameterizedString isformatted=\\\"true\\\">matches the design &amp; the copy</parameterizedString></step></steps>\"},{\"op\":\"add\",\"path\":\"/fields/System.IterationPath\",\"value\":\"Sample Project\\\\Sprint 9\"},{\"op\":\"add\",\"path\":\"/fields/System.AreaPath\",\"value\":\"Sample Project\\\\Team Area\"},{\"op\":\"add\",\"path\":\"/fields/System.AssignedTo\",\"value\":\"qa.engineer@example.com\"},{\"op\":\"add\",\"path\":\"/relations/-\",\"value\":{\"rel\":\"Microsoft.VSTS.Common.TestedBy-Reverse\",\"url\":\"https://dev.azure.com/exampleorg/_apis/wit/workItems/101\"}}]"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/$Test%20Case?api-version=7.1",
+      "body": "[{\"op\":\"add\",\"path\":\"/fields/System.Title\",\"value\":\"SME User || Step5 || user checks the page text\"},{\"op\":\"add\",\"path\":\"/fields/Microsoft.VSTS.TCM.Steps\",\"value\":\"<steps id=\\\"0\\\" last=\\\"4\\\"><step id=\\\"2\\\" type=\\\"ActionStep\\\"><parameterizedString isformatted=\\\"true\\\">Given the customer lands on the Step5 page</parameterizedString><parameterizedString isformatted=\\\"true\\\"/></step><step id=\\\"3\\\" type=\\\"ValidateStep\\\"><parameterizedString isformatted=\\\"true\\\">user checks every label in EN</parameterizedString><parameterizedString isformatted=\\\"true\\\">labels match the copy table</parameterizedString></step><step id=\\\"4\\\" type=\\\"ValidateStep\\\"><parameterizedString isformatted=\\\"true\\\">user checks every label in AR</parameterizedString><parameterizedString isformatted=\\\"true\\\">labels match the copy table</parameterizedString></step></steps>\"},{\"op\":\"add\",\"path\":\"/fields/System.IterationPath\",\"value\":\"Sample Project\\\\Sprint 9\"},{\"op\":\"add\",\"path\":\"/fields/System.AreaPath\",\"value\":\"Sample Project\\\\Team Area\"},{\"op\":\"add\",\"path\":\"/fields/System.AssignedTo\",\"value\":\"qa.engineer@example.com\"},{\"op\":\"add\",\"path\":\"/relations/-\",\"value\":{\"rel\":\"Microsoft.VSTS.Common.TestedBy-Reverse\",\"url\":\"https://dev.azure.com/exampleorg/_apis/wit/workItems/101\"}}]"
+    }
+  ]
+}

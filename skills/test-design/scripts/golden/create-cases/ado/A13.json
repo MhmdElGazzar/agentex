@@ -1,0 +1,85 @@
+{
+  "argv": [
+    "--spec",
+    "{SPEC}"
+  ],
+  "code": 2,
+  "out": {
+    "ok": false,
+    "mode": "plan",
+    "blocked": [
+      {
+        "reason": "bad-title",
+        "title": null,
+        "message": "every case needs a non-empty title"
+      },
+      {
+        "reason": "duplicate-title-in-spec",
+        "title": "Same",
+        "message": "\"Same\" appears more than once in the spec — one test case per condition"
+      }
+    ],
+    "validation": {
+      "assignee": "qa.engineer@example.com",
+      "story": {
+        "id": 101,
+        "type": "User Story",
+        "title": "Capture contact preferences",
+        "state": "Active",
+        "iterationPath": "Sample Project\\Sprint 9",
+        "areaPath": "Sample Project\\Team Area",
+        "url": "https://dev.azure.com/exampleorg/Sample%20Project/_workitems/edit/101"
+      },
+      "cases": [
+        {
+          "title": null
+        },
+        {
+          "title": "Same",
+          "duplicates": [],
+          "steps": 1
+        },
+        {
+          "title": "Same",
+          "duplicates": [],
+          "steps": 1
+        }
+      ],
+      "fields": [
+        {
+          "field": "Microsoft.VSTS.TCM.Steps",
+          "value": "<steps/>",
+          "ok": true
+        }
+      ]
+    },
+    "cache": {
+      "file": "<CWD>/.agentex/cache/tracker-fields-ado.json",
+      "rebuilt": true,
+      "builtAt": "<BUILT_AT>",
+      "reason": "missing"
+    }
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitems/101?$expand=all&api-version=7.1",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='Same'\"}"
+    },
+    {
+      "method": "POST",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/wiql?api-version=7.1",
+      "body": "{\"query\":\"SELECT [System.Id] FROM workitems WHERE [System.WorkItemType]='Test Case' AND [System.TeamProject]='Sample Project' AND [System.Title]='Same'\"}"
+    },
+    {
+      "method": "GET",
+      "url": "https://dev.azure.com/exampleorg/Sample%20Project/_apis/wit/workitemtypes/Test%20Case/fields?$expand=allowedValues&api-version=7.1",
+      "body": null
+    }
+  ]
+}

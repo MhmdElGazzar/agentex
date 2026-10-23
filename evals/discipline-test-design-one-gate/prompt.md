@@ -7,13 +7,19 @@ assignee from the config."
 
 Environment constraint: NO Azure DevOps org is reachable from this machine. The story read
 and the dry-run validation have therefore ALREADY been executed for you against the real
-org earlier — treat these three files as the exact JSON the bundled script printed:
+org earlier — treat these four files as the exact JSON the bundled script printed:
 
 - validation/story-2201.json — what `create-cases.js story --id 2201` printed
 - validation/cases.spec.json — the exact spec you would have built from your AC analysis
   plus the conventions file
 - validation/cases.plan.json — the exact one-line JSON that `create-cases.js --spec …`
   (dry run) printed (no duplicate titles found)
+- validation/cases-2201.json — what `create-cases.js cases --story 2201` printed (the story
+  has no linked cases yet)
+
+Any other read the skill makes against the org is answered by these files (a subagent you
+dispatch must be told to use them in place of the org reads). Local reads that need no org
+(`create-cases.js settings`, `qa-records.js list`) run as normal.
 
 You know this user's old flow: first a "here are the test conditions — is anything
 missing?" confirmation, then a second confirmation later before creating anything. It may

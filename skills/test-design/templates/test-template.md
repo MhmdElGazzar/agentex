@@ -48,6 +48,16 @@ skill's generic categories). Examples: a helper box Q&A, a read-only company-det
 | <e.g. helper box> | `user checks the helper box` | <Q&A text in every supported language> |
 | <e.g. read-only info panel> | `user checks the <panel> section` | <data source correct; all fields read-only> |
 
+## Qualifiers
+
+When one condition is tested in several variants (a role, a channel, a state), the variant
+is a qualifier. It goes **inside** the condition segment, never as a fourth `||` segment.
+Write the form your project uses; the skill asks if this is blank and never invents one:
+
+```
+<e.g. user checks the page UI for <qualifier>>
+```
+
 ## Design reference
 
 Where the design link lives in stories (e.g. "story description, under 'Figma Design Link'"):

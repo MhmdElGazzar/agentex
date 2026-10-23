@@ -167,6 +167,7 @@ flowchart LR
   s_requirement_analysis --> s_tracker_ops
   s_test_execution --> s_browser_driver
   s_test_execution --> s_extent_report
+  s_test_execution --> s_test_design
   s_test_execution --> s_ui_check
 ```
 

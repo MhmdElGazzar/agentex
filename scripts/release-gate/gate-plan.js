@@ -85,6 +85,9 @@ const LANE_MAP = [
   ['scripts/release-gate/verify-wizard.js', ['wizard']],
   // ui — the test-execution orchestration and what a UI run drives
   ['skills/test-execution/**', ['ui', 'reporting']],
+  // the tracker hooks of /execute-test (Gate S / Gate E): live-checked on the tracker lane too
+  ['skills/test-execution/references/procedures/tracker-hooks.md', ['tracker']],
+  ['skills/test-execution/scripts/tracker_proposal.js', ['tracker']],
   ['skills/browser-driver/**', ['ui']],
   ['skills/ui-check/**', ['ui']],
   ['skills/optimize-login/**', ['ui']],
