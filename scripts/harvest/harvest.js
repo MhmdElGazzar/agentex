@@ -3,7 +3,7 @@
 // consumer projects leave behind (field-feedback-loop S-4; spec appendix A5).
 //
 //   node scripts/harvest/harvest.js (--root <dir>)… [--roots-file <file>] [--out <dir>]
-//                                   [--label basename|index]
+//                                   [--label basename|index] [--sessions-dir <dir>]… [--no-sessions]
 //
 // Maintainer tooling: never shipped by any host (build_host COMMON_EXCLUDES), never named
 // by a command, skill or agent. It reads the projects named by the maintainer and writes
@@ -32,6 +32,9 @@
 //   root-probe       probe-*, explore-*, recon-* scripts, *-out.txt and *_dump*.json at the root
 //   adhoc-watchlist  watchlist / pending-questions / open-questions files that are not a
 //                    configured qaRecords path
+//   session-friction the agent's execution friction in the host's session transcripts of the
+//                    root (session_friction.js): categories and counts, never content. Read
+//                    from the host config dirs and every --sessions-dir; --no-sessions skips it
 //
 // Stdout: ONE JSON line {tool, schemaVersion, result: OK|PARTIAL|ERROR, roots, scanned,
 // unreadable, signals:{kind: n}, out}. Exit 0 OK · 1 PARTIAL (a root was unreadable, named
@@ -44,16 +47,17 @@ const path = require('node:path');
 const learnings = require('../lib/learnings.js');
 const inventory = require('../lib/plugin_inventory.js');
 const { STRUCTURED_DEFAULTS } = require('../lib/project_config.js');
+const sessions = require('./session_friction.js');
 
 const TOOL = 'agentex-field-harvest';
 const SCHEMA_VERSION = 1;
-const KINDS = ['learning', 'fork', 'promotion', 'helper-script', 'port-checklist', 'root-probe', 'adhoc-watchlist'];
+const KINDS = ['learning', 'fork', 'promotion', 'helper-script', 'port-checklist', 'root-probe', 'adhoc-watchlist', 'session-friction'];
 const NEVER_DESCEND = new Set(['.git', 'node_modules', 'executions', '.auth', '.playwright-cli']);
 const MAX_READ_BYTES = 2 * 1024 * 1024;          // tunable (Q8): a bigger file is listed, not read
 const MAX_ITEMS = 50;                            // unchecked items kept per checklist
 const MAX_ENTRIES_PER_ROOT = 50_000;
 const REPORT_BANNER = 'Contains consumer specifics. Never commit to the plugin repo or the planning repo; generalize before filing.';
-const USAGE = 'usage: harvest.js (--root <dir>)… [--roots-file <file>] [--out <dir>] [--label basename|index]';
+const USAGE = 'usage: harvest.js (--root <dir>)… [--roots-file <file>] [--out <dir>] [--label basename|index] [--sessions-dir <dir>]… [--no-sessions]';
 
 const SCRIPT_EXT = /\.(?:js|mjs|cjs|ts|py|sh|ps1)$/i;
 const PROMOTE_TAG = /\[agentex:promote\]/i;
@@ -75,7 +79,7 @@ class Refusal extends Error {
 
 // ---- args ------------------------------------------------------------------------------------
 function parseArgs(argv) {
-  const o = { roots: [], rootsFile: null, out: null, label: 'basename' };
+  const o = { roots: [], rootsFile: null, out: null, label: 'basename', sessionsDirs: [], sessions: true };
   for (let i = 0; i < argv.length; i++) {
     let a = argv[i]; let inline = null;
     const eq = a.indexOf('=');
@@ -85,7 +89,9 @@ function parseArgs(argv) {
       if (v === undefined || (inline === null && String(v).startsWith('--'))) throw new Refusal(`${a} needs a value. ${USAGE}`, 'usage');
       return String(v);
     };
+    if (a === '--no-sessions' && inline === null) { o.sessions = false; continue; }
     if (a === '--root') o.roots.push(value());
+    else if (a === '--sessions-dir') o.sessionsDirs.push(value());
     else if (a === '--roots-file') o.rootsFile = value();
     else if (a === '--out') o.out = value();
     else if (a === '--label') {
@@ -254,7 +260,13 @@ function scanRoot(root, inv) {
 }
 
 // ---- the report ----------------------------------------------------------------------------------
-const skillOf = (s) => (s.kind === 'learning' ? s.affected || 'unknown' : s.kind === 'fork' ? s.plugin : null);
+const NOT_A_SKILL = new Set([sessions.PROJECT_SKILL, sessions.UNATTRIBUTED_SKILL]);
+function skillOf(s) {
+  if (s.kind === 'learning') return s.affected || 'unknown';
+  if (s.kind === 'fork') return s.plugin;
+  if (s.kind === 'session-friction') return s.category === 'environment' || NOT_A_SKILL.has(s.skill) ? null : s.skill;
+  return null;
+}
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function describe(s) {
@@ -266,6 +278,7 @@ function describe(s) {
     case 'helper-script': return [`- ${tag} ${s.path} — ${s.size} bytes, ${s.lines === null ? '?' : s.lines} lines`];
     case 'port-checklist': return [`- ${tag} ${s.file} — ${plural(s.unchecked, 'unchecked item')}`, ...s.items.map((t) => `  - ${t}`)];
     case 'root-probe': return [`- ${tag} ${s.name} (${s.pattern})`];
+    case 'session-friction': return [`- ${tag} ${s.category} · ${s.detail}${skillOf(s) ? '' : ` · ${s.skill}`} — ${s.count} in ${plural(s.sessions, 'session')}${s.first ? ` (${s.first}${s.last !== s.first ? ` … ${s.last}` : ''})` : ''}`];
     default: return [`- ${tag} ${s.path} — ${s.lines === null ? '?' : s.lines} lines`];
   }
 }
@@ -282,7 +295,29 @@ function kindSections(signals, level) {
 }
 const projectsOf = (list) => new Set(list.map((s) => s.project)).size;
 
-function buildReport(roots, signals, now) {
+function sessionSection(roots, signals, extra) {
+  const read = roots.filter((r) => r.sessions);
+  if (!read.length) return ['## Session friction', '', 'Not read (--no-sessions).', ''];
+  const sum = (r) => `${r.label}: ${plural(r.sessions.sessions, 'session')}, ${plural(r.sessions.subagents, 'subagent')}, ${r.sessions.toolCalls} tool calls (${r.sessions.browserCalls} browser, ${r.sessions.browserFailed} failed)`;
+  const found = read.filter((r) => r.sessions.sessions > 0);
+  const none = read.filter((r) => r.sessions.sessions === 0);
+  const md = ['## Session friction', '', `Sessions read: ${found.length ? found.map(sum).join(' · ') : 'none'}`];
+  if (none.length) md.push(`No transcripts found: ${none.map((r) => r.label).join(', ')}.`);
+  if (extra.sessionsUnattributed) md.push(`Copied transcripts matched to no root: ${extra.sessionsUnattributed}.`);
+  if (extra.sessionsUnrecognized) md.push(`Copied transcripts not recognised: ${extra.sessionsUnrecognized}.`);
+  const friction = signals.filter((s) => s.kind === 'session-friction');
+  md.push('');
+  if (!friction.length) return [...md, 'No friction found.', ''];
+  md.push('| Category | Events | Projects |', '|---|---|---|');
+  for (const cat of [...new Set(friction.map((s) => s.category))].sort()) {
+    const list = friction.filter((s) => s.category === cat);
+    md.push(`| ${cat} | ${list.reduce((n, s) => n + s.count, 0)} | ${projectsOf(list)} |`);
+  }
+  md.push('', 'Each event is listed under its plugin skill above, or under "Not tied to a plugin skill". `environment` is the target environment (DNS, connection, certificate), not plugin friction.', '');
+  return md;
+}
+
+function buildReport(roots, signals, now, extra = {}) {
   const open = signals.filter((s) => !(s.kind === 'learning' && s.status === 'absorbed'));
   const absorbed = signals.filter((s) => s.kind === 'learning' && s.status === 'absorbed');
   const skills = [...new Set(open.map(skillOf).filter(Boolean))].sort();
@@ -304,6 +339,7 @@ function buildReport(roots, signals, now) {
   md.push('## Not tied to a plugin skill', '');
   if (!rest.length) md.push('None.', '');
   else md.push(...kindSections(rest, 3));
+  md.push(...sessionSection(roots, signals, extra));
   md.push('## Absorbed learnings (already covered by a release)', '');
   if (!absorbed.length) md.push('None.', '');
   for (const sk of [...new Set(absorbed.map(skillOf))].sort()) {
@@ -314,7 +350,8 @@ function buildReport(roots, signals, now) {
   }
   const json = {
     tool: TOOL, schemaVersion: SCHEMA_VERSION, generatedAt: now.toISOString(),
-    roots: roots.map((r) => ({ label: r.label, status: r.status, signals: r.signals })),
+    roots: roots.map((r) => ({ label: r.label, status: r.status, signals: r.signals, ...(r.sessions ? { sessions: r.sessions } : {}) })),
+    ...(extra.sessionsRead ? { sessionsUnattributed: extra.sessionsUnattributed, sessionsUnrecognized: extra.sessionsUnrecognized } : {}),
     summary: Object.fromEntries(KINDS.map((k) => [k, signals.filter((s) => s.kind === k).length])),
     bySkill, signals,
   };
@@ -367,16 +404,27 @@ async function run(argv, opts = {}) {
     if (inside(out, pluginRepo)) throw new Refusal('the destination is inside the plugin repo (or the planning repo nested in it) — the report holds consumer specifics; choose a folder outside.', 'destination-in-plugin-repo');
     if (roots.some((r) => inside(out, r))) throw new Refusal('the destination is inside a root — a harvest never writes into a project it reads.', 'destination-in-root');
 
+    const sessionsDirs = o.sessionsDirs.map((d) => realpathLoose(path.resolve(d)));
+    if (sessionsDirs.some((d) => inside(d, pluginRepo))) throw new Refusal('a --sessions-dir is inside the plugin repo — transcripts hold consumer specifics; keep them outside.', 'sessions-dir-in-plugin-repo');
+
     const inv = inventory.loadInventory(pluginRepo);
     const labels = labelRoots(roots, o.label);
+    const scanned = roots.map((root) => scanRoot(root, inv));
+    const okRoots = roots.filter((_, i) => scanned[i] !== null);
+    const sess = o.sessions
+      ? sessions.collect({ roots: okRoots, configDirs: opts.configDirs || sessions.defaultConfigDirs(env, os.homedir()), sessionsDirs, inv: { names: inv.names, agents: sessions.loadAgents(pluginRepo) } })
+      : null;
     const signals = []; const report = [];
     roots.forEach((root, i) => {
-      const found = scanRoot(root, inv);
+      const found = scanned[i];
       if (found === null) { report.push({ label: labels[i], status: 'unreadable', signals: 0 }); return; }
-      for (const s of found) signals.push({ project: labels[i], ...s });
-      report.push({ label: labels[i], status: 'ok', signals: found.length });
+      const fromSessions = sess ? sess.perRoot.get(root) : null;
+      const all = [...found, ...(fromSessions ? fromSessions.signals : [])];
+      for (const s of all) signals.push({ project: labels[i], ...s });
+      report.push({ label: labels[i], status: 'ok', signals: all.length, ...(fromSessions ? { sessions: fromSessions.summary } : {}) });
     });
-    const { md, json } = buildReport(report, signals, now);
+    const extra = sess ? { sessionsRead: true, sessionsUnattributed: sess.unattributed, sessionsUnrecognized: sess.unrecognized } : {};
+    const { md, json } = buildReport(report, signals, now, extra);
     writeOutputs(out, md, json);
     const unreadable = report.filter((r) => r.status !== 'ok');
     const counts = Object.fromEntries(KINDS.map((k) => [k, signals.filter((s) => s.kind === k).length]));

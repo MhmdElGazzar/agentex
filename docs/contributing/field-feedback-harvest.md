@@ -36,14 +36,14 @@ The user-facing side is [field-feedback.md](../field-feedback.md).
 ## Running the harvest
 
 ```
-node scripts/harvest/harvest.js --root <project> [--root <project>…] [--roots-file <file>] [--out <dir>]
+node scripts/harvest/harvest.js --root <project> [--root <project>…] [--roots-file <file>] [--out <dir>] [--sessions-dir <dir>…] [--no-sessions]
 ```
 
 Roots also come from `AGENTEX_HARVEST_ROOTS`; there is no default. The script lives under
 `scripts/harvest/` and no host ships it. See [its README](../../scripts/harvest/README.md) for the
 signals it reads and the exit codes.
 
-It only reads. It never opens `.env` files or `test/.auth/`, starts no process and touches no
+It also reads the host's session transcripts of each project and reports the agent's execution friction there as categories and counts (`--no-sessions` skips them). It only reads. It never opens `.env` files or `test/.auth/`, starts no process and touches no
 network. It writes two files, `report.md` and `report.json`, and refuses a destination inside
 the plugin repo, the planning repo or any root.
 

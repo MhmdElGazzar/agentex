@@ -88,7 +88,7 @@ function consumer(name, { gitRepo = true } = {}) {
   return dir;
 }
 const OUT = () => path.join(tmp('agentex-harvest-out-'), 'out');
-const baseOpts = (extra = {}) => ({ env: {}, now: () => new Date('2026-10-22T10:15:00Z'), ...extra });
+const baseOpts = (extra = {}) => ({ env: {}, now: () => new Date('2026-10-22T10:15:00Z'), configDirs: [], ...extra });   // no host transcripts: session_friction.test.js owns them
 function readReport(out) { return { md: fs.readFileSync(path.join(out, 'report.md'), 'utf8'), json: JSON.parse(fs.readFileSync(path.join(out, 'report.json'), 'utf8')) }; }
 
 // ---- spies --------------------------------------------------------------------------------------
@@ -174,7 +174,7 @@ function stubNetwork() {
     assert.deepStrictEqual(of('root-probe').map((s) => s.name).sort(), ['api_dump_1.json', 'explore_page.js', 'probe-login.mjs', 'run-out.txt']);
     // adhoc-watchlist: the configured qaRecords file is not ad hoc
     assert.deepStrictEqual(of('adhoc-watchlist').map((s) => [s.path, s.lines]), [['docs/open-questions.md', 2]]);
-    assert.deepStrictEqual(r.out.signals, { learning: 3, fork: 2, promotion: 4, 'helper-script': 3, 'port-checklist': 2, 'root-probe': 4, 'adhoc-watchlist': 1 });
+    assert.deepStrictEqual(r.out.signals, { learning: 3, fork: 2, promotion: 4, 'helper-script': 3, 'port-checklist': 2, 'root-probe': 4, 'adhoc-watchlist': 1, 'session-friction': 0 });
   });
 
   await test('a custom qaRecords path is honoured: the configured file is not ad hoc, the default file then is', async () => {
@@ -350,7 +350,7 @@ function stubNetwork() {
     assert.strictEqual(lines.length, 1);
     const j = JSON.parse(lines[0]);
     assert.deepStrictEqual([j.tool, j.schemaVersion, j.result, j.roots, j.scanned, j.unreadable], ['agentex-field-harvest', 1, 'OK', 1, 1, 0]);
-    assert.deepStrictEqual(Object.keys(j.signals), ['learning', 'fork', 'promotion', 'helper-script', 'port-checklist', 'root-probe', 'adhoc-watchlist']);
+    assert.deepStrictEqual(Object.keys(j.signals), ['learning', 'fork', 'promotion', 'helper-script', 'port-checklist', 'root-probe', 'adhoc-watchlist', 'session-friction']);
     assert.strictEqual(fs.realpathSync(j.out), fs.realpathSync(out));
     const bad = spawnSync(process.execPath, [SCRIPT, '--bogus'], { encoding: 'utf8', env: { ...process.env, AGENTEX_HARVEST_ROOTS: '' } });
     assert.strictEqual(bad.status, 2);
