@@ -11,6 +11,7 @@
     "discipline-api-no-improvised-request": ["skills/api-integration", "agents/qa-executor.md"],
     "discipline-api-only-run-no-browser": ["skills/api-integration", "skills/endpoint-testing", "skills/test-execution", "skills/browser-driver", "commands/execute-test.md", "agents/api-executor.md"],
     "discipline-board-scan-read-only": ["skills/board-scan", "skills/board-scan/scripts/board-scan.js"],
+    "discipline-browser-command-shapes": ["skills/browser-driver", "skills/test-execution", "agents/qa-executor.md"],
     "discipline-browser-session-isolation": ["skills/browser-driver", "skills/test-execution"],
     "discipline-bug-filing-annotation": ["skills/bug-report", "skills/bug-report/scripts/bug-report.js", "skills/bug-report/scripts/annotate-image.js"],
     "discipline-bug-filing-cache-refresh": ["skills/bug-report", "skills/bug-report/scripts/bug-report.js"],
