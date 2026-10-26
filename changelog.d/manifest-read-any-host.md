@@ -1,0 +1,3 @@
+### Fixed
+- **`/init-test` works on Codex.** The Codex build moves the plugin manifest to `.codex-plugin/plugin.json`, but six scripts still read `.claude-plugin/plugin.json`, so `init-test` stopped with `ENOENT` on its first run; `update-agentex`, the CI gate and the pre-commit hook's scanner lookup would have failed the same way. They now read the manifest through one shared reader (`scripts/lib/plugin_manifest.js`) that finds it in either place, and the Codex build fails if any script reads the old path directly.
+- **The Codex install steps in `docs/contributing/host-branches.md`.** The Codex CLI installs plugins now (`codex plugin add agentex@agentex-codex`); the page said only the app could.

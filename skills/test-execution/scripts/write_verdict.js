@@ -46,6 +46,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const pc = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'project_config.js'));
+const { manifestPath } = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'plugin_manifest.js'));
 
 const COUNT_KEYS = ['passed', 'failed', 'blocked', 'warnings', 'viewMismatch', 'flaky', 'naDescoped', 'notRun'];
 const RUN_REASON_CODES = ['needs-user', 'interaction-required', 'captcha-or-otp', 'secret-unavailable', 'timeout', 'session-error'];
@@ -192,7 +193,7 @@ function main() {
     environment: args.env || null,
     pluginVersion: (() => {
       const root = args['plugin-root'] || path.resolve(__dirname, '..', '..', '..');
-      try { return JSON.parse(fs.readFileSync(path.join(root, '.claude-plugin', 'plugin.json'), 'utf8')).version || null; }
+      try { return JSON.parse(fs.readFileSync(manifestPath(root), 'utf8')).version || null; }
       catch { return null; }
     })(),
     startedAt,

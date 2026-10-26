@@ -449,6 +449,7 @@ function runGate(cwd, args, { plan = 'pass', envExtra = {}, noHandshake = false,
       'skills/test-execution/scripts/write_verdict.js',
       'skills/test-execution/templates/ci/ci-settings.json',
       'scripts/lib/project_config.js',
+      'scripts/lib/plugin_manifest.js',
       '.claude-plugin/plugin.json',
     ]) {
       const dst = path.join(installRoot, ...f.split('/'));

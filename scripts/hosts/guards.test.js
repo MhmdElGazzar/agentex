@@ -89,6 +89,19 @@ test('forbiddenPaths, maxFiles and manifest report what is wrong', () => {
   assert.deepStrictEqual(messages(runGuards(new Map(), { manifest: { path: 'p.json' } })), ['manifest:p.json:manifest missing']);
 });
 
+test('codex host: a script that reads the deleted .claude-plugin manifest fails the build', () => {
+  const codex = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'hosts', 'codex', 'host.json'), 'utf8'));
+  const files = tree({
+    'scripts/a.js': "fs.readFileSync(path.join(root, '.claude-plugin', 'plugin.json'))",
+    'scripts/b.js': 'path.join(d,".claude-plugin","plugin.json")',
+    'skills/x/scripts/c.js': "require(root + '.claude-plugin/plugin.json')",
+    'scripts/lib/plugin_manifest.js': "// main keeps it at\n// .claude-plugin/plugin.json\nconst MANIFEST_DIRS = ['.claude-plugin', '.codex-plugin'];",
+    'docs/x.md': "path.join(root, '.claude-plugin', 'plugin.json')",
+  });
+  assert.deepStrictEqual(runGuards(files, { forbiddenText: codex.guards.forbiddenText }).map((f) => f.path).sort(),
+    ['scripts/a.js', 'scripts/b.js', 'skills/x/scripts/c.js']);
+});
+
 test('an unknown guard is a configuration error, not a pass', () => {
   assert.throws(() => runGuards(new Map(), { nope: true }), /unknown guard: nope/);
 });

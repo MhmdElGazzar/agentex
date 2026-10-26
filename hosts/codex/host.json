@@ -88,6 +88,13 @@
         "why": "Claude-only tool name"
       },
       {
+        "pattern": "['\"]\\.claude-plugin(['\"]\\s*,\\s*['\"]|/)plugin\\.json",
+        "why": "this build deletes .claude-plugin/; read the manifest through scripts/lib/plugin_manifest.js",
+        "paths": [
+          "**/*.js"
+        ]
+      },
+      {
         "pattern": "\\$ARGUMENTS",
         "why": "commands became skills",
         "paths": [

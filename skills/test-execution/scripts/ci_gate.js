@@ -71,6 +71,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const pc = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'project_config.js'));
+const { manifestPath } = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'plugin_manifest.js'));
 const { COUNT_KEYS, DEFAULTS } = require(path.join(__dirname, 'write_verdict.js'));
 
 const PLUGIN_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -378,7 +379,7 @@ async function main() {
       blockedReasons: finalAttempt.reasons,
       attempt: 1, maxAttempts: 1, retries: 0, attemptHistory: [],
       scope: { kind: null, value: null }, environment: null,
-      pluginVersion: (readJsonQuietly(path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json')) || {}).version || null,
+      pluginVersion: (readJsonQuietly(manifestPath(PLUGIN_ROOT)) || {}).version || null,
       startedAt: gateStart.toISOString(), finishedAt: finished.toISOString(), policy,
     };
   }

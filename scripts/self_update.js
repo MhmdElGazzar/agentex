@@ -27,6 +27,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { compareVersions } = require('./lib/version.js');
+const { manifestPath } = require('./lib/plugin_manifest.js');
 
 const CHECK_TIMEOUT_MS = 60_000;    // marketplace cache refresh
 const PULL_TIMEOUT_MS = 300_000;    // plugin update
@@ -51,7 +52,7 @@ function parseInstallPath(pluginRoot) {
 }
 
 function readOwnManifest(pluginRoot) {
-  const file = path.join(pluginRoot, '.claude-plugin', 'plugin.json');
+  const file = manifestPath(pluginRoot);
   const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (!manifest.name || !manifest.version) {
     throw new Error(`plugin manifest ${file} lacks name/version`);
@@ -228,8 +229,8 @@ function pull({ pluginRoot, runCli }) {
   }
   // Post-condition, verified deterministically (fail closed): the new versioned
   // dir exists and its plugin.json version equals the marketplace cache's latest.
-  const landedManifest = path.join(identity.pluginsHome, 'cache', identity.marketplace,
-    identity.name, cached.latest, '.claude-plugin', 'plugin.json');
+  const landedManifest = manifestPath(path.join(identity.pluginsHome, 'cache', identity.marketplace,
+    identity.name, cached.latest));
   let landedVersion = null;
   try { landedVersion = String(JSON.parse(fs.readFileSync(landedManifest, 'utf8')).version); }
   catch { landedVersion = null; }

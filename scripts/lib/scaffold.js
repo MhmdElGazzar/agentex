@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { isDeepStrictEqual } = require('util');
 const { ENV_KEY_MAP } = require('./env_key_map.js');
+const { readPluginManifest } = require('./plugin_manifest.js');
 
 // The executions/ guidance appended to the consumer's CLAUDE.md.
 const CLAUDE_MD_BULLET = [
@@ -410,7 +411,7 @@ function writeVersionStamp(projectRoot, version, { dryRun = false } = {}) {
 
 // Installed plugin version from the plugin's own manifest.
 function readPluginVersion(pluginRoot) {
-  return JSON.parse(fs.readFileSync(path.join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8')).version;
+  return readPluginManifest(pluginRoot).version;
 }
 
 module.exports = {

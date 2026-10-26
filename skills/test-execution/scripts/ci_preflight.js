@@ -52,6 +52,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { probe, probePlaywrightCli } = require(path.join(__dirname, 'preflight.js'));
 const pc = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'project_config.js'));
+const { manifestPath } = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'plugin_manifest.js'));
 
 const TARGET_TIMEOUT_MS = 10_000;
 const MOBILE_BLOCK_DETAIL = 'the scope includes mobile specs (Drivers: mobile) — mobile specs run via /execute-mobile-test, never in a browser; narrow the CI scope to browser/api/db specs (e.g. --suite test/suite1/)';
@@ -207,9 +208,10 @@ function checkBrowser() {
 }
 
 function checkPluginVersion(cwd, pluginRoot) {
-  const manifest = readJsonQuietly(path.join(pluginRoot, '.claude-plugin', 'plugin.json'));
+  const manifestFile = manifestPath(pluginRoot);
+  const manifest = readJsonQuietly(manifestFile);
   if (!manifest || !manifest.version) {
-    return { ok: false, plugin: null, project: null, drift: false, error: `plugin manifest unreadable at ${path.join(pluginRoot, '.claude-plugin', 'plugin.json')}` };
+    return { ok: false, plugin: null, project: null, drift: false, error: `plugin manifest unreadable at ${manifestFile}` };
   }
   const stamp = readJsonQuietly(path.join(cwd, '.agentex', 'version.json'));
   const project = (stamp && stamp.version) || null;

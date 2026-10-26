@@ -27,10 +27,10 @@ then `copilot plugin install ./agentex-copilot`. Update with
 **OpenAI Codex**
 ```
 codex plugin marketplace add MhmdElGazzar/agentex --ref codex
+codex plugin add agentex@agentex-codex
 ```
-Then open the ChatGPT desktop app (Codex), go to the Plugins Directory, pick **AgenTeX**
-and install it. The Codex CLI only adds marketplaces; installing happens in the app. Update with
-`codex plugin marketplace upgrade agentex-codex`.
+Or install it from the Plugins Directory in the ChatGPT desktop app (Codex). Update with
+`codex plugin marketplace upgrade agentex-codex`. Check with `codex plugin list`.
 
 **Devin**: add `{"source": "github", "repo": "MhmdElGazzar/agentex", "ref": "devin"}` to
 `requiredPlugins` in `.devin/config.json`.
