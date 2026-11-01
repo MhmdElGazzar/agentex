@@ -962,7 +962,7 @@ test('--install-pre-commit-hook on a stamped project → installed, still "alrea
   assert.strictEqual(r.code, 0, r.out);
   assert.match(r.out, /^\[hook\] installed \(/m);
   assert.match(r.out, /already up to date/i);
-  assert.match(readText(dir, HOOK_FILE), /agentex-pre-commit-hook v1/);
+  assert.match(readText(dir, HOOK_FILE), /agentex-pre-commit-hook v2/);
   const again = run(dir, '--install-pre-commit-hook');
   assert.match(again.out, /^\[hook\] already installed/m);
   assert.match(run(dir).out, /^\[hook\] installed/m, 'no offer once it is in place');
