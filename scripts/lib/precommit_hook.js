@@ -29,7 +29,7 @@ const { spawnSync } = require('child_process');
 const gp = require('./git_plumbing.js');
 const { parseInstallPath } = require('../self_update.js');
 
-const TEMPLATE_VERSION = 1;
+const TEMPLATE_VERSION = 2;
 const MARKER = 'agentex-pre-commit-hook';
 const CHECKSUM_TAG = '# agentex-hook-checksum: ';
 const DOCS_REL = ['docs', 'putting-your-project-in-git.md'];
@@ -76,6 +76,7 @@ function bodyLines({ projectPrefix, cacheParent, installRoot, nodePath }) {
     'mode=--staged; [ "$1" = "--tracked" ] && mode=--tracked #',
     'if [ "$mode" = --tracked ]; then top=$(git rev-parse --show-toplevel 2>/dev/null) && cd "$top"; fi #',
     'loud() { printf \'%s\\n\' "AgenTeX secret scan did NOT run: $1 - this commit proceeds UNSCANNED." >&2; exit 0; } #',
+    'fail() { printf \'%s\\n\' "AgenTeX secret scan FAILED: $1 - commit REFUSED. Fix the cause, or commit anyway on purpose with: git commit --no-verify" >&2; exit 1; } #',
     'node=$(command -v node 2>/dev/null) #',
     '[ -n "$node" ] || { [ -x "$AGENTEX_NODE" ] && node=$AGENTEX_NODE; } #',
     '[ -n "$node" ] || loud "Node.js was not found" #',
@@ -88,7 +89,7 @@ function bodyLines({ projectPrefix, cacheParent, installRoot, nodePath }) {
     'case "$rc:$out" in #',
     '  0:*) exit 0 ;; #',
     '  1:*\'"result":"LEAK"\'*) exit 1 ;; #',
-    '  *) loud "the scan stopped with an error (exit $rc)" ;; #',
+    '  *) fail "the scan stopped with an error (exit $rc)" ;; #',
     'esac #',
   ];
 }
@@ -100,8 +101,9 @@ function renderHook(o) {
     '#!/bin/sh',
     `# ${MARKER} v${version} - installed by AgenTeX. Edits make AgenTeX treat this file as yours.`,
     '# Runs the AgenTeX secret scan on the content staged for this commit. Turn it off: delete this file.',
-    '# A leak refuses the commit; warnings are shown and the commit proceeds; if the scan cannot run,',
-    '# the commit proceeds and this hook says so. Docs: putting-your-project-in-git.md in the AgenTeX docs.',
+    '# A leak refuses the commit; warnings are shown and the commit proceeds; if the scan cannot run',
+    '# (no Node, plugin gone) the commit proceeds and this hook says so; if the scan itself errors, the',
+    '# commit is refused (bypass on purpose: git commit --no-verify). Docs: putting-your-project-in-git.md.',
     ...bodyLines(o),
   ].join('\n') + '\n';
   return body + CHECKSUM_TAG + sha256(body) + '\n';

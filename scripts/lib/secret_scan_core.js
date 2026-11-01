@@ -259,18 +259,30 @@ function formatPath(segs) {
   return out;
 }
 
-function walkValues(node, fn, segs = []) {
-  if (node.type === 'object') for (const e of node.entries) walkValues(e.value, fn, [...segs, e.key]);
-  else if (node.type === 'array') node.items.forEach((it, k) => walkValues(it, fn, [...segs, k]));
-  else fn(node, segs);
+// Both walkers are iterative: a file nested thousands deep used to overflow the call stack and
+// stop the whole scan with a RangeError. They visit in document order; a path is built only for
+// a node that is reported, from parent links, so a deep chain does not copy its path at every level.
+function pathOf(link, base) {
+  const tail = [];
+  for (let l = link; l; l = l.parent) tail.push(l.seg);
+  return base.concat(tail.reverse());
 }
 
-function walkObjects(node, fn, segs = []) {
-  if (node.type === 'object') {
-    fn(node, segs);
-    for (const e of node.entries) walkObjects(e.value, fn, [...segs, e.key]);
-  } else if (node.type === 'array') node.items.forEach((it, k) => walkObjects(it, fn, [...segs, k]));
+function walkTree(root, fn, base, leavesOnly) {
+  const stack = [{ node: root, link: null }];
+  while (stack.length) {
+    const { node, link } = stack.pop();
+    if (node.type === 'object') {
+      if (!leavesOnly) fn(node, pathOf(link, base));
+      for (let k = node.entries.length - 1; k >= 0; k--) stack.push({ node: node.entries[k].value, link: { parent: link, seg: node.entries[k].key } });
+    } else if (node.type === 'array') {
+      for (let k = node.items.length - 1; k >= 0; k--) stack.push({ node: node.items[k], link: { parent: link, seg: k } });
+    } else if (leavesOnly) fn(node, pathOf(link, base));
+  }
 }
+
+const walkValues = (node, fn, segs = []) => walkTree(node, fn, segs, true);
+const walkObjects = (node, fn, segs = []) => walkTree(node, fn, segs, false);
 
 // ── Secret-capable fields (decision #2, RD-4, RD-10, NU-4) ───────────────────
 const envVarSuffix = (name) => String(name || '').toUpperCase().replace(/[^A-Z0-9_]/g, '_');
