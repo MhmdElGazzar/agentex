@@ -106,7 +106,7 @@ function main(argv) {
   const ok = [tests, lint, validate].every((s) => s.status !== 'FAIL') && !gate.error;
   const result = {
     ok, base: a.base, mergeBase, changed: affected.changed.length, buckets, tests, lint, validate, gate,
-    evals: { selected: affected.evals.selected, descriptionChanged: affected.evals.descriptionChanged },
+    evals: { selected: affected.evals.selected.map((e) => (typeof e === 'string' ? e : e.case)), descriptionChanged: affected.evals.descriptionChanged },
     needsModelCheck: buckets.prompt,
   };
   console.log(JSON.stringify(result));

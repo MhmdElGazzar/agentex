@@ -100,6 +100,11 @@ test('lanes the gate plan turns on are listed; docs-only means none', () => {
   assert.strictEqual(r.json.gate.full, false);
 });
 
+test('selected evals come out as case names even though affected.js reports {case, because} objects', () => {
+  const r = run(project({ affected: { evals: { total: 5, selected: [{ case: 'trigger-a', because: ['x'] }, { case: 'negative-b', because: ['y'] }], descriptionChanged: [] } } }));
+  assert.deepStrictEqual(r.json.evals.selected, ['trigger-a', 'negative-b']);
+});
+
 test('description-changed cases and selected evals are passed through for /check to run', () => {
   const r = run(project({ affected: { evals: { total: 5, selected: ['trigger-a', 'negative-b'], descriptionChanged: ['skills/s/SKILL.md'] } } }));
   assert.deepStrictEqual(r.json.evals.selected, ['trigger-a', 'negative-b']);
