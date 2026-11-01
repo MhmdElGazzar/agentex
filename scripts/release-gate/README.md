@@ -4,9 +4,9 @@ The maintainer-run harness behind **Precondition 5** of the release checklist: b
 behavior-changing release, prove the plugin end to end **as a consumer would use it** —
 fresh throwaway consumer project outside the plugin repo, the full setup wizard, four live
 lanes (UI / API / tracker / reporting), and a total, auditable teardown. It is driven by
-the untracked `release-gate-runner` dev persona; these scripts are the deterministic
-mechanics under it (judgment stays with the persona, checks that could produce a confident
-wrong PASS live here, in tested code).
+the untracked `/gate` dev skill; these scripts are the deterministic mechanics under it
+(judgment stays with the skill, checks that could produce a confident wrong PASS live here, in
+tested code).
 
 Nothing in this folder is ever invoked by consumer flows. The private tracker project is
 **never named** in any artifact of this gate — not in scripts, fixtures, ledgers, logs, or
