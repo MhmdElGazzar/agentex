@@ -90,7 +90,8 @@ Do these steps, then report what was created:
      means the scan could not run (say so).
    - **`absent`** or **`stale`** → offer the hook in **one** question: it scans each commit's
      staged content, refuses a commit for a real leak or when the scan itself fails (warnings are
-     shown, the commit proceeds; a deliberate bypass is `git commit --no-verify`), never overwrites an existing hook, and is turned off by deleting the file.
+     shown, the commit proceeds; a deliberate bypass is `git commit --no-verify`), never
+     overwrites an existing hook, and is turned off by deleting the file.
      Only after an explicit yes, run
      `node "${CLAUDE_PLUGIN_ROOT}/scripts/precommit_hook.js" install` and relay its result. A
      no, or no answer, means nothing is written — never install it by hand.
