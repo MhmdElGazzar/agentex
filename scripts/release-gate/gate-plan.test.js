@@ -19,14 +19,26 @@ function test(name, fn) {
 
 const runs = (plan) => Object.keys(plan.lanes).filter((l) => plan.lanes[l].run).sort();
 
-test('the lanes, and setup + wizard are always on', () => {
+test('the lanes; setup is always on, the wizard only when a file it depends on changes', () => {
   assert.deepStrictEqual(gp.LANES, ['setup', 'wizard', 'ui', 'api', 'tracker', 'reporting', 'git']);
   const plan = gp.planLanes(['scripts/secret_scan.js']);
   assert.deepStrictEqual(Object.keys(plan.lanes), gp.LANES, 'every lane is reported, run or not');
-  assert.deepStrictEqual(runs(plan), ['git', 'setup', 'wizard']);
+  assert.deepStrictEqual(gp.ALWAYS_ON, ['setup']);
+  assert.deepStrictEqual(runs(plan), ['git', 'setup']);
   assert.deepStrictEqual([plan.full, plan.docsOnly, plan.unmapped], [false, false, []]);
   assert.deepStrictEqual(plan.lanes.git.because, ['scripts/secret_scan.js']);
   assert.deepStrictEqual(plan.lanes.ui, { run: false, because: [] });
+  assert.deepStrictEqual(plan.lanes.wizard, { run: false, because: [] });
+});
+
+test('the wizard still runs for every file it depends on', () => {
+  for (const f of ['scripts/wizard/server.js', 'scripts/wizard/ui.html', 'templates/config/project.json', '.env.example',
+    'scripts/lib/env_key_map.js', 'scripts/release-gate/verify-wizard.js']) {
+    const plan = gp.planLanes([f]);
+    assert.strictEqual(plan.lanes.wizard.run, true, f);
+    assert.ok(plan.lanes.wizard.because.includes(f), f);
+    assert.strictEqual(plan.full, false, f);
+  }
 });
 
 test('each lane is reachable from a typical file', () => {
@@ -35,12 +47,12 @@ test('each lane is reachable from a typical file', () => {
     'skills/task-estimation/SKILL.md': ['tracker'],
     'skills/browser-driver/SKILL.md': ['ui'],
     'skills/extent-report/SKILL.md': ['reporting', 'ui'],          // reporting reads the UI run
-    'scripts/wizard/ui.html': [],
+    'scripts/wizard/ui.html': ['wizard'],
     'scripts/lib/precommit_hook.js': ['git'],
   };
   for (const [file, extra] of Object.entries(cases)) {
     const plan = gp.planLanes([file]);
-    assert.deepStrictEqual(runs(plan), ['setup', 'wizard', ...extra].sort(), file);
+    assert.deepStrictEqual(runs(plan), ['setup', ...extra].sort(), file);
     assert.strictEqual(plan.full, false, file);
   }
 });
@@ -87,7 +99,7 @@ test('an empty diff is docsOnly too — nothing to gate', () => {
 test('a skill prompt is never a doc: SKILL.md and references map to their lane', () => {
   const plan = gp.planLanes(['skills/test-design/references/test-case-mechanics.md']);
   assert.strictEqual(plan.docsOnly, false);
-  assert.deepStrictEqual(runs(plan), ['setup', 'tracker', 'wizard']);
+  assert.deepStrictEqual(runs(plan), ['setup', 'tracker']);
 });
 
 test('an unmapped non-doc file forces full and is listed (fail safe)', () => {
@@ -159,7 +171,7 @@ test('CLI: default base is the latest "chore: bump to" commit (subject only), he
   assert.strictEqual(r.lines.length, 1, 'exactly one stdout line');
   assert.strictEqual(r.out.base, bump.slice(0, r.out.base.length));
   assert.strictEqual(r.out.head, head.slice(0, r.out.head.length));
-  assert.deepStrictEqual([r.out.full, r.out.docsOnly, runs(r.out)], [false, false, ['git', 'setup', 'wizard']]);
+  assert.deepStrictEqual([r.out.full, r.out.docsOnly, runs(r.out)], [false, false, ['git', 'setup']]);
 });
 
 test('CLI: --base <ref>; a rename names both the old and the new path', () => {
@@ -223,10 +235,10 @@ function sectionRepo(after, extra = {}, before = qaText()) {
 }
 const FULL_RUN = [...gp.LANES].sort();
 
-test('section: a hunk only under BROWSER STEPS → ui (+ setup, wizard), named file#SECTION', () => {
+test('section: a hunk only under BROWSER STEPS → ui (+ setup), named file#SECTION', () => {
   const { r } = sectionRepo((t) => sub(t, 'b2\n', 'b2\nb2 new\n'));
   assert.strictEqual(r.code, 0, r.stderr);
-  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['setup', 'ui', 'wizard']]);
+  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['setup', 'ui']]);
   assert.deepStrictEqual(r.out.lanes.ui.because, [`${QA}#BROWSER STEPS`]);
   assert.deepStrictEqual(r.out.unmapped, []);
   assert.ok(r.stderr.includes(`${QA}#BROWSER STEPS`), r.stderr);
@@ -234,7 +246,7 @@ test('section: a hunk only under BROWSER STEPS → ui (+ setup, wizard), named f
 
 test('section: UI CHECKS + WHEN A SCENARIO FAILS (the 0.28.1 shape) → ui and reporting; api, tracker, git off', () => {
   const { r } = sectionRepo((t) => sub(sub(t, 'u2\n', 'u2 changed\n'), 'f2\n', 'f2\nf3\n'));
-  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['reporting', 'setup', 'ui', 'wizard']]);
+  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['reporting', 'setup', 'ui']]);
   assert.deepStrictEqual(r.out.lanes.ui.because, [`${QA}#UI CHECKS`, `${QA}#WHEN A SCENARIO FAILS`]);
   assert.deepStrictEqual(r.out.lanes.reporting.because, [`${QA}#WHEN A SCENARIO FAILS`]);
   for (const l of ['api', 'tracker', 'git']) assert.strictEqual(r.out.lanes[l].run, false, l);
@@ -242,7 +254,7 @@ test('section: UI CHECKS + WHEN A SCENARIO FAILS (the 0.28.1 shape) → ui and r
 
 test('section: a hunk under INTEGRATION STEPS → api, ui off', () => {
   const { r } = sectionRepo((t) => sub(t, 'i1\n', 'i1 changed\n'));
-  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['api', 'setup', 'wizard']]);
+  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['api', 'setup']]);
   assert.deepStrictEqual(r.out.lanes.api.because, [`${QA}#INTEGRATION STEPS`]);
 });
 
@@ -267,10 +279,10 @@ test('section: a pure deletion is located with the base text; two hunks in two m
   // Delete the INTEGRATION STEPS body (not its header): at HEAD those lines' position sits under the
   // preceding section, so only the base text names the section the deleted lines were in.
   const del = sectionRepo((t) => sub(t, 'i1\ni2\n', ''));
-  assert.deepStrictEqual([del.r.out.full, runs(del.r.out)], [false, ['api', 'setup', 'wizard']]);
+  assert.deepStrictEqual([del.r.out.full, runs(del.r.out)], [false, ['api', 'setup']]);
   assert.deepStrictEqual(del.r.out.lanes.api.because, [`${QA}#INTEGRATION STEPS`]);
   const two = sectionRepo((t) => sub(sub(t, 'b2\n', 'b2 c\n'), 'e1\n', 'e1 c\n'));
-  assert.deepStrictEqual([two.r.out.full, runs(two.r.out)], [false, ['reporting', 'setup', 'ui', 'wizard']]);
+  assert.deepStrictEqual([two.r.out.full, runs(two.r.out)], [false, ['reporting', 'setup', 'ui']]);
   assert.deepStrictEqual(two.r.out.lanes.ui.because, [`${QA}#BROWSER STEPS`, `${QA}#WHERE TO SAVE EVIDENCE`]);
   assert.deepStrictEqual(two.r.out.lanes.reporting.because, [`${QA}#WHERE TO SAVE EVIDENCE`], 'reporting is named only by the sections that map to it');
 });
@@ -280,7 +292,7 @@ test('section: a CRLF file keeps the fail-safe (a bare header like EXECUTION RUL
   const rules = sectionRepo((t) => sub(t, 'r1\r\n', 'r1 changed\r\n'), {}, crlf(qaText()));
   assert.deepStrictEqual([rules.r.out.full, runs(rules.r.out)], [true, FULL_RUN]);
   const ok = sectionRepo((t) => sub(t, 'b2\r\n', 'b2 c\r\n'), {}, crlf(qaText()));
-  assert.deepStrictEqual([ok.r.out.full, runs(ok.r.out)], [false, ['setup', 'ui', 'wizard']]);
+  assert.deepStrictEqual([ok.r.out.full, runs(ok.r.out)], [false, ['setup', 'ui']]);
 });
 
 test('section: a hunk that adds, deletes or edits a header line → whole-file fallback (full, plain path)', () => {
@@ -316,7 +328,7 @@ test('section: an added file, a deleted file, or an unreadable file → whole-fi
 
 test('section: other changed files map as before next to a section-mapped one', () => {
   const { r } = sectionRepo((t) => sub(t, 'b2\n', 'b2 c\n'), { 'skills/browser-driver/SKILL.md': 'x\n', 'scripts/secret_scan.js': 'y\n' });
-  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['git', 'setup', 'ui', 'wizard']]);
+  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['git', 'setup', 'ui']]);
   assert.deepStrictEqual(r.out.lanes.ui.because, [`${QA}#BROWSER STEPS`, 'skills/browser-driver/SKILL.md']);
   assert.deepStrictEqual(r.out.lanes.git.because, ['scripts/secret_scan.js']);
 });
@@ -327,7 +339,7 @@ test('planLanes(changed) with one argument is unchanged: the whole file is FULL'
   assert.deepStrictEqual(plan.lanes.ui.because, [QA]);
   assert.deepStrictEqual(gp.planLanes([QA], {}), plan, 'an empty second argument is the same');
   const scoped = gp.planLanes([QA], { [QA]: { lanes: ['ui'], sections: ['BROWSER STEPS'] } });
-  assert.deepStrictEqual([scoped.full, runs(scoped)], [false, ['setup', 'ui', 'wizard']]);
+  assert.deepStrictEqual([scoped.full, runs(scoped)], [false, ['setup', 'ui']]);
 });
 
 test('section: the real 0.28.1 delivery (3b70362..81fd375) no longer asks for the full gate on qa-executor', () => {
@@ -346,6 +358,98 @@ test('section: the real 0.28.1 delivery (3b70362..81fd375) no longer asks for th
     assert.ok(r.out.lanes.reporting.because.includes(`${QA}#WHEN A SCENARIO FAILS`));
     assert.ok(r.out.lanes.ui.because.some((b) => b.startsWith('skills/browser-driver/')));
     for (const l of ['api', 'tracker', 'git']) assert.strictEqual(r.out.lanes[l].run, false, l);
+  } finally { git(repoRoot, 'worktree', 'remove', '--force', wt); }
+});
+
+
+// ── Step mapping of commands/init-test.md: numbered steps at column 0, a closing paragraph ──
+const INIT = 'commands/init-test.md';
+function initText(over = {}, eol = '\n') {
+  const part = {
+    top: ['---', 'description: Initialize', '---', '', 'Initialize **AgenTeX** in the current project.', 'Do these steps, then report what was created:', ''],
+    s1: ['1. **Run the scaffolding script** from the project root:', '   s1 body', ''],
+    s2: ['2. **Launch the Setup Wizard** to guide the user:', '   s2 body', ''],
+    s3: ['3. **Integration catalog** — tell the user', '   s3 body'],
+    s4: ['4. **Permissions reminder** — remind', '   s4 body'],
+    s5: ['5. **Playwright preflight** — mention', '   s5 body'],
+    s6: ['6. **Git readiness (optional)** — on first runs:', '', '   ```', '   status', '   ```', '   - **`absent`** → offer', ''],
+    end: ['Finish by telling the user to edit the sample specs,', 'then run `/execute-test`.'],
+    ...over,
+  };
+  return Object.values(part).flat().join(eol) + eol;
+}
+function initRepo(after, before = initText()) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-gate-plan-init-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  commit(dir, { 'README.md': 'x\n', [INIT]: before }, 'chore: bump to 1.0.0');
+  const base = git(dir, 'rev-parse', 'HEAD');
+  commit(dir, { [INIT]: typeof after === 'function' ? after(before) : after }, 'feat: change');
+  return cli(dir, ['--base', base]);
+}
+
+test('init-test steps: a hunk in step 6 (git readiness) → git + setup only, named file#step; the wizard stays off', () => {
+  const r = initRepo((t) => sub(t, '   - **`absent`** → offer\n', '   - **`absent`** → offer\n   - **`new`** → refuse\n'));
+  assert.strictEqual(r.code, 0, r.stderr);
+  assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['git', 'setup']]);
+  assert.deepStrictEqual(r.out.lanes.git.because, [`${INIT}#6. **Git readiness`]);
+  assert.deepStrictEqual(r.out.unmapped, []);
+});
+
+test('init-test steps: step 2 (the wizard launch) → setup + wizard; step 1 → setup alone', () => {
+  const two = initRepo((t) => sub(t, '   s2 body\n', '   s2 changed\n'));
+  assert.deepStrictEqual(runs(two.out), ['setup', 'wizard']);
+  assert.deepStrictEqual(two.out.lanes.wizard.because, [`${INIT}#2. **Launch the Setup Wizard** to guide the user`]);
+  const one = initRepo((t) => sub(t, '   s1 body\n', '   s1 changed\n'));
+  assert.deepStrictEqual(runs(one.out), ['setup']);
+  const three = initRepo((t) => sub(t, '   s3 body\n', '   s3 changed\n'));
+  assert.deepStrictEqual(runs(three.out), ['setup']);
+});
+
+test('init-test steps: the closing paragraph, the intro and the frontmatter are not any step → the whole-file mapping (setup + git)', () => {
+  const cases = {
+    closing: (t) => sub(t, 'then run `/execute-test`.', 'then run `/execute-test <url>`.'),
+    closing_first_line: (t) => sub(t, 'Finish by telling', 'Conclude by telling'),
+    intro: (t) => sub(t, 'in the current project.', 'in this project.'),
+    frontmatter: (t) => sub(t, 'description: Initialize', 'description: Initialise'),
+  };
+  for (const [name, edit] of Object.entries(cases)) {
+    const r = initRepo(edit);
+    assert.deepStrictEqual([name, runs(r.out)], [name, ['git', 'setup']]);
+    assert.deepStrictEqual([name, r.out.lanes.git.because], [name, [INIT]]);
+  }
+});
+
+test('init-test steps: a step title edited, or a hunk spanning step 6 into the closing paragraph → the whole-file mapping', () => {
+  const title = initRepo((t) => sub(t, '6. **Git readiness (optional)**', '6. **Git readiness (required)**'));
+  assert.deepStrictEqual([runs(title.out), title.out.lanes.git.because], [['git', 'setup'], [INIT]]);
+  const span = initRepo((t) => sub(t, '   - **`absent`** → offer\n\nFinish by telling the user to edit the sample specs,', '   - changed\nX\nFinish by telling the user to edit the sample specs,'));
+  assert.deepStrictEqual([runs(span.out), span.out.lanes.git.because], [['git', 'setup'], [INIT]]);
+});
+
+test('init-test steps: a CRLF file still maps a step-6 hunk to git', () => {
+  const crlf = initText({}, '\r\n');
+  const r = initRepo((t) => sub(t, '   - **`absent`** → offer\r\n', '   - **`absent`** → offer\r\n   - **`new`** → refuse\r\n'), crlf);
+  assert.deepStrictEqual(runs(r.out), ['git', 'setup']);
+  assert.deepStrictEqual(r.out.lanes.git.because, [`${INIT}#6. **Git readiness`]);
+});
+
+test('init-test steps: a hunk in step 6 next to a script of the git lane → still git + setup, nothing else', () => {
+  const r = initRepo((t) => sub(t, '   status\n', '   status --json\n'));
+  assert.deepStrictEqual(runs(r.out), ['git', 'setup']);
+});
+
+test('real repo: the precommit-hook-fails-closed change (f1f9adb..bba723b) plans git + setup, not the wizard', () => {
+  const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: __dirname, encoding: 'utf8' }).trim();
+  const have = (rev) => spawnSync('git', ['cat-file', '-e', `${rev}^{commit}`], { cwd: repoRoot }).status === 0;
+  if (!have('f1f9adb') || !have('bba723b')) { console.log('    (skipped: the local merge is absent in this clone)'); return; }
+  const wt = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-gate-plan-wt-'));
+  fs.rmSync(wt, { recursive: true });
+  git(repoRoot, 'worktree', 'add', '--detach', wt, 'bba723b');
+  try {
+    const r = cli(wt, ['--base', 'f1f9adb']);
+    assert.strictEqual(r.code, 0, r.stderr);
+    assert.deepStrictEqual([r.out.full, runs(r.out)], [false, ['git', 'setup']], JSON.stringify(r.out.lanes.git));
+    assert.ok(r.out.lanes.git.because.includes(`${INIT}#6. **Git readiness`));
   } finally { git(repoRoot, 'worktree', 'remove', '--force', wt); }
 });
 
