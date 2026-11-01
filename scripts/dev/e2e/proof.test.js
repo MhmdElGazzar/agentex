@@ -59,8 +59,16 @@ test('a covered whole-file change whose e2e file passes (skipping forbidden) pro
   assert.deepStrictEqual(json.lanes.ui.by, [LOGIN_E2E]);
   assert.match(json.lanes.ui.why, /passed at .* skipping forbidden/);
   assert.strictEqual(json.lanes.setup.proven, false, 'setup always runs live');
-  assert.match(json.lanes.setup.why, /always run live/);
+  assert.match(json.lanes.setup.why, /always runs live/);
+  assert.strictEqual(json.lanes.wizard, undefined, 'the wizard is not planned when no file it depends on changed');
+});
+
+test('a changed wizard file plans the wizard lane, and e2e never proves it: it runs live whenever it is planned', () => {
+  const WIZ = 'scripts/wizard/server.js';
+  const r = repo({ base: { [WIZ]: 'a\n' }, head: { [WIZ]: 'b\n' }, covers: { [LOGIN_E2E]: [WIZ] } });
+  const { json } = proof(r);
   assert.strictEqual(json.lanes.wizard.proven, false);
+  assert.match(json.lanes.wizard.why, /wizard runs live whenever it is planned/);
 });
 
 test('a dirty tree exits 2, proves nothing and says so', () => {

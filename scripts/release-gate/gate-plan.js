@@ -19,7 +19,8 @@
 // a mapped section, only the union of those sections' lanes runs (named file#SECTION);
 // a hunk in an unmapped section, before the first header, or one that cannot be placed
 // falls back to the whole-file mapping above.
-// setup and wizard always run (every consumer starts there); a lane that reads another
+// setup always runs (every consumer starts there); the wizard runs only when a file it depends
+// on changes (policy Q16, amended 2026-11-01); a lane that reads another
 // lane's output (REQUIRES) runs with it. A diff of INERT files only (or none) is
 // docsOnly — the gate is skipped per the release checklist, so every lane is off.
 //
@@ -31,7 +32,7 @@ const { execFileSync } = require('node:child_process');
 
 // ── The mapping table (data) ────────────────────────────────────────────────
 const LANES = ['setup', 'wizard', 'ui', 'api', 'tracker', 'reporting', 'git'];
-const ALWAYS_ON = ['setup', 'wizard'];
+const ALWAYS_ON = ['setup'];
 // The reporting lane verifies the UI lane's report.md / extent-report.html.
 const REQUIRES = { reporting: ['ui'] };
 
@@ -60,7 +61,21 @@ const FULL = [
 // [section-name prefix, lanes] (the name is the header up to its first " (" or ":"). A
 // section not listed — the parameter block, TEST SPECIFICATION, EXECUTION RULES, OUTPUT, any
 // line before the first header — governs every lane, so it is unmapped → the whole-file mapping.
+// `terminator` (optional) is a line that ends the section above it without starting another (a
+// closing paragraph): a hunk on it, or after it before the next header, is unplaceable.
 const SECTIONS = {
+  'commands/init-test.md': {
+    header: /^\d+\. \*\*/,
+    terminator: /^[A-Za-z]/,
+    map: [
+      ['1. **', ['setup']],
+      ['2. **', ['setup', 'wizard']],
+      ['3. **', ['setup']],
+      ['4. **', ['setup']],
+      ['5. **', ['setup']],
+      ['6. **', ['git']],
+    ],
+  },
   'agents/qa-executor.md': {
     header: /^[A-Z][A-Z0-9/&-]+(?: [A-Z0-9/&-]+)*(?: \(|:|$)/,
     map: [
@@ -171,9 +186,12 @@ const lanesOfSection = (file, name) => (SECTIONS[file].map.find(([p]) => name.st
 
 // The section a 1-based line of `lines` sits in (its own name when it is a header), or null
 // before the first header or past the end of the text.
-function sectionAt(lines, n, header) {
+function sectionAt(lines, n, header, terminator = null) {
   if (!(n >= 1 && n <= lines.length)) return null;
-  for (let i = n - 1; i >= 0; i--) if (header.test(lines[i])) return sectionName(lines[i]);
+  for (let i = n - 1; i >= 0; i--) {
+    if (header.test(lines[i])) return sectionName(lines[i]);
+    if (terminator && terminator.test(lines[i])) return null;
+  }
   return null;
 }
 
@@ -190,8 +208,10 @@ function sectionImpact(file, baseText, headText, diff) {
     if (count === 0) return true;
     // A header line added, deleted or edited moves the section boundaries: the body's
     // owner changes, so the hunk cannot be placed → whole-file mapping.
-    for (let n = start; n < start + count; n++) if (n >= 1 && n <= lines.length && cfg.header.test(lines[n - 1])) return false;
-    const sec = sectionAt(lines, start, cfg.header);
+    for (let n = start; n < start + count; n++) {
+      if (n >= 1 && n <= lines.length && (cfg.header.test(lines[n - 1]) || (cfg.terminator && cfg.terminator.test(lines[n - 1])))) return false;
+    }
+    const sec = sectionAt(lines, start, cfg.header, cfg.terminator);
     if (sec === null) return false;
     names.add(sec);
     return true;

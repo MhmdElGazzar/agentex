@@ -4,8 +4,8 @@
 // server cannot print a URL for --port=0). A secret user field that holds a plain string on disk
 // is kept byte-identical by a Save with no edit, and removed when the tester clears it on screen.
 // Skips (exit 77) when Playwright, the CLI or Chromium is not found; AGENTEX_E2E_REQUIRE=1 makes
-// that a failure. Only the users-step round trip is covered: setup and the wizard also run live at
-// every release. Run: node scripts/wizard/ui.e2e.test.js   Time: about 6 s.
+// that a failure. Only the users-step round trip is covered: setup also runs live at every release,
+// and the wizard whenever a file it depends on changes. Run: node scripts/wizard/ui.e2e.test.js   Time: about 6 s.
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
