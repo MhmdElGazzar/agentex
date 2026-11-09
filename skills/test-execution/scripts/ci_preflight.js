@@ -66,12 +66,17 @@ function parseArgs(argv) {
   return out;
 }
 
-// Deep-walk any JSON value collecting { envSecret: "NAME" } references.
+// Deep-walk any JSON value collecting { envSecret: "NAME" } references, in document order.
+// Iterative (an explicit stack, children pushed in reverse) so a deeply nested file cannot
+// overflow the call stack: the secret scan runs this on every config-folder JSON file.
 function collectEnvSecretNames(value, names = new Set()) {
-  if (Array.isArray(value)) { for (const v of value) collectEnvSecretNames(v, names); return names; }
-  if (value && typeof value === 'object') {
-    if (typeof value.envSecret === 'string' && value.envSecret.trim()) names.add(value.envSecret.trim());
-    for (const v of Object.values(value)) collectEnvSecretNames(v, names);
+  const stack = [value];
+  while (stack.length) {
+    const node = stack.pop();
+    if (!node || typeof node !== 'object') continue;
+    const children = Array.isArray(node) ? node : Object.values(node);
+    if (!Array.isArray(node) && typeof node.envSecret === 'string' && node.envSecret.trim()) names.add(node.envSecret.trim());
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
   }
   return names;
 }
