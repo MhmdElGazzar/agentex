@@ -17,7 +17,7 @@
 //      (`file#fn1,fn2`) every changed hunk lies inside the named functions, at base and at HEAD;
 //   5. every covering e2e file ran at HEAD with AGENTEX_E2E_REQUIRE=1 and passed (a skip or a failure
 //      is never proof).
-// setup and wizard always run live (Q16): never proven here.
+// setup always runs live and the wizard runs live whenever the gate plans it (Q16): neither is proven here.
 //
 // covers.json: { "schemaVersion": 1, "<e2e file>": ["<file>", "<file>#fn1,fn2"] }. A scope is a
 // top-level `function name(`, `async function name(` or `const name =` at column 0 (inside the one
@@ -175,7 +175,10 @@ async function proof(root, baseRef, coversFile) {
   for (const lane of gate.LANES) {
     const l = plan.lanes[lane];
     if (!l.run) continue;
-    if (gate.ALWAYS_ON.includes(lane)) { lanes[lane] = { proven: false, by: [], why: 'setup and the wizard always run live (Q16)' }; continue; }
+    if (gate.ALWAYS_ON.includes(lane) || lane === 'wizard') {
+      lanes[lane] = { proven: false, by: [], why: 'setup always runs live; the wizard runs live whenever it is planned (Q16)' };
+      continue;
+    }
     if (!l.because.length) { lanes[lane] = { proven: false, by: [], why: 'selected without a changed file of its own' }; continue; }
     const j = judge(root, base, head, lane, l.because, covers);
     if (j.why) { lanes[lane] = { proven: false, by: [], why: j.why }; continue; }

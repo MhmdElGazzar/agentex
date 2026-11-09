@@ -137,8 +137,9 @@ is documented. Warnings and a skipped value check are shown, and the commit goes
 one exception: when a warning is a `credential-shape` and you commit from a terminal, the hook
 asks `Continue the commit anyway? [y/N]` first (see `credential-shape` below); if no answer can
 be read at all, the commit goes ahead with the warning. If the
-scan cannot run (Node.js missing, the plugin uninstalled, a scan error), the commit goes ahead
-and the hook says loudly that the secret scan did **not** run.
+scan cannot run (Node.js missing, the plugin uninstalled), the commit goes ahead and the hook says
+loudly that the secret scan did **not** run. If the scan runs and stops with an error, the commit
+is **refused**, the hook names the cause, and `git commit --no-verify` commits anyway on purpose.
 
 **Opting in.** `/init-test` offers it, and so does `/update-agentex`. Nothing is installed
 without your explicit yes. A plugin update never disables it: the hook finds the newest
@@ -170,8 +171,12 @@ AgenTeX does not install there — add the scan to your own hook instead.
 `git config core.hooksPath` (if set) or `git rev-parse --git-path hooks`.
 
 **"AgenTeX secret scan did NOT run".** The commit went through unscanned: Node.js was not found,
-the AgenTeX plugin was not found (uninstalled or moved), or the scan stopped with an error.
-Install Node.js or the plugin again, then scan what you committed (`--tracked`).
+or the AgenTeX plugin was not found (uninstalled or moved). Install Node.js or the plugin again,
+then scan what you committed (`--tracked`).
+
+**"AgenTeX secret scan FAILED ... commit REFUSED".** The scan started and stopped with an error, so
+nothing was committed. Run `git commit` again; if it keeps failing, report the exit code it shows,
+and use `git commit --no-verify` only when you accept committing without the scan.
 
 ## Fixing findings
 

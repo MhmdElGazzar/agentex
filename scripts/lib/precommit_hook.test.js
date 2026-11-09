@@ -107,7 +107,7 @@ test('template: ASCII, LF-only, sh -n clean (dash and bash --posix too, where pr
 
 test('template pins the stable contract: scripts/secret_scan.js, --staged, --project, --hook, the LEAK marker', () => {
   const body = hook.renderHook({ projectPrefix: '', cacheParent: '', installRoot: '/x', nodePath: '/n' });
-  for (const s of ['"scripts","secret_scan.js"', '--staged', '--project', '--hook', '"result":"LEAK"', '# agentex-pre-commit-hook v1']) {
+  for (const s of ['"scripts","secret_scan.js"', '--staged', '--project', '--hook', '"result":"LEAK"', '# agentex-pre-commit-hook v2']) {
     assert.ok(body.includes(s), s);
   }
   const m = body.match(/# agentex-hook-checksum: ([0-9a-f]{64})\n$/);
@@ -181,6 +181,15 @@ test('a stale own hook (older template version) → status stale, install refres
   const r = hook.install(dir, { pluginRoot: REAL_ROOT });
   assert.deepStrictEqual([r.status, r.exit], ['refreshed', 0]);
   assert.strictEqual(hook.status(dir).status, 'installed');
+});
+
+test('the template is version 2 and a pristine version-1 hook (the fail-open one) counts as stale', () => {
+  assert.strictEqual(hook.TEMPLATE_VERSION, 2);
+  const dir = repo();
+  const p = path.join(dir, '.git', 'hooks', 'pre-commit');
+  fs.writeFileSync(p, hook.renderHook({ projectPrefix: '', cacheParent: '', installRoot: REAL_ROOT, nodePath: process.execPath, version: 1 }));
+  assert.strictEqual(hook.status(dir).status, 'stale');
+  assert.strictEqual(hook.install(dir, { pluginRoot: REAL_ROOT }).status, 'refreshed');
 });
 
 test('an own hook whose baked locations no longer resolve → stale', () => {
@@ -314,15 +323,18 @@ test('real commit: Node unresolvable (PATH without node, bad baked path) → suc
   assert.match(r.stderr, /did NOT run: Node\.js was not found/);
 });
 
-test('real commit: a scan error → succeeds with "did NOT run" (fail open, Q5)', () => {
+test('real commit: a scan error → the commit is refused, the cause is named and the bypass is shown (fail closed, K11)', () => {
   resetCache();
   const root = fakeVersion('0.24.0', { brokenScanner: true });
   const dir = repo();
   hook.install(dir, { pluginRoot: root });
   write(dir, 'a.md', 'x\n'); git(dir, 'add', 'a.md');
   const r = commit(dir);
-  assert.strictEqual(r.status, 0);
-  assert.match(r.stderr, /did NOT run: the scan stopped with an error \(exit 3\)/);
+  assert.notStrictEqual(r.status, 0, 'a scan that errored must not let the commit through');
+  assert.match(r.stderr, /the scan stopped with an error \(exit 3\)/);
+  assert.match(r.stderr, /commit REFUSED/);
+  assert.match(r.stderr, /git commit --no-verify/);
+  assert.ok(!/UNSCANNED/.test(r.stderr), 'the refused commit is not an unscanned one');
 });
 
 test('real commit: after a simulated update (new version + .orphaned_at in the old) the hook keeps scanning on the new one', () => {

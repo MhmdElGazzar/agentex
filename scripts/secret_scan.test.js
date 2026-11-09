@@ -478,6 +478,16 @@ test('read-only: working tree, .git/index and .git/config byte-identical after b
   assert.deepStrictEqual(treeSnapshot(dir), before);
 });
 
+test('a JSON file nested 3000 or 20000 deep, with a short .env value present, is scanned: no scan-failed error', () => {
+  const dir = repo({ env: 'API_TOKEN=ab12\n', files: { 'deep.json': '['.repeat(3000) + ']'.repeat(3000), 'deeper.json': '['.repeat(20000) + ']'.repeat(20000) } });
+  for (const mode of ['tracked', 'staged']) {
+    if (mode === 'staged') git(dir, 'add', '-A');
+    const r = scan(dir, mode, { args: ['--hook', '--project', ''] });
+    assert.notStrictEqual(r.json.result, 'ERROR', r.stdout + r.stderr);
+    assert.ok(r.status === 0 || r.status === 1, `exit ${r.status}: ${r.stderr}`);
+  }
+});
+
 test('--hook wording: "commit REFUSED" and the docs path inside the running plugin', () => {
   const dir = repo({ env: `API_TOKEN=${S.token}\n` });
   write(dir, 'a.md', S.token); git(dir, 'add', 'a.md');
@@ -647,9 +657,9 @@ test('no question outside --hook, for a leak (refused anyway), or for non-shape 
   assert.ok(!warn.stderr.includes(QUESTION));
 });
 
-test('real commit through the installed hook template (unchanged, v1): n refuses, y and no terminal commit', () => {
+test('real commit through the installed hook template (v2, the fail-closed template from main): n refuses, y and no terminal commit', () => {
   const hookLib = require('./lib/precommit_hook.js');
-  assert.strictEqual(hookLib.TEMPLATE_VERSION, 1, 'no hook version bump, no re-install');
+  assert.strictEqual(hookLib.TEMPLATE_VERSION, 2, 'the credential-shape question needs no bump of its own; v2 is the fail-closed template');
   const home = tmp();
   const env = baseEnv({ HOME: home, USERPROFILE: home });
   for (const k of Object.keys(env)) if (k.startsWith('CLAUDE_')) delete env[k];

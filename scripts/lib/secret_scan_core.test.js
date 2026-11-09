@@ -200,6 +200,31 @@ test('JSON walker: invalid JSON throws a fixed error that never quotes the input
   catch (e) { assert.strictEqual(e.code, 'invalid-json'); assert.ok(!e.message.includes(S)); }
 });
 
+test('JSON walkers: a 5000-deep array is walked without a stack overflow, in document order, with exact paths', () => {
+  const depth = 5000;
+  // Built by hand: the recursive-descent parser has its own (higher) limit, and a parse failure is caught by the scan.
+  let deep = { type: 'string', line: 1, value: 'leaf', raw: '"leaf"' };
+  for (let k = 0; k < depth; k++) deep = { type: 'array', line: 1, items: [deep] };
+  const values = [];
+  core.walkValues(deep, (node, segs) => values.push([segs.length, node.value]));
+  assert.deepStrictEqual(values, [[depth, 'leaf']]);
+  let tree = { type: 'object', line: 1, entries: [] };
+  for (let k = 0; k < depth; k++) tree = { type: 'object', line: 1, entries: [{ key: 'k', keyLine: 1, value: tree }] };
+  let objects = 0;
+  core.walkObjects(tree, () => { objects++; });
+  assert.strictEqual(objects, depth + 1);
+});
+
+test('JSON walkers: sibling order and paths are unchanged for ordinary documents', () => {
+  const root = core.parseJson('{"x":[{"y":"1"},"2"],"z":{"w":"3"}}');
+  const seen = [];
+  core.walkValues(root, (node, segs) => seen.push(`${core.formatPath(segs)}=${node.value}`));
+  assert.deepStrictEqual(seen, ['x[0].y=1', 'x[1]=2', 'z.w=3']);
+  const objs = [];
+  core.walkObjects(root, (o, segs) => objs.push(core.formatPath(segs) || '<root>'));
+  assert.deepStrictEqual(objs, ['<root>', 'x[0]', 'z']);
+});
+
 // ── Field table ──────────────────────────────────────────────────────────────
 test('field table: db.password, api.token, defaults.password always (A-2), secret descriptors', () => {
   const t = core.secretFieldTable([{

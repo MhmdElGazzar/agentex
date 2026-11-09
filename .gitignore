@@ -20,9 +20,9 @@ test/.auth/
 # can never be committed to this generic repo, so the file stays local.
 .agentex-lint-denylist
 
-# Claude Code local dev config — machine settings, per-branch worktrees, and the pipeline
-# agents / /pm / project-manager skill. Untracked on purpose: everything committed here ships
-# to every consumer through the marketplace. Snapshotted each release into .planning/dev-agents/.
+# Claude Code local dev config — machine settings, per-branch worktrees, and the delivery
+# skills (/brief, /build, /check, /release, /gate). Untracked on purpose: everything committed here
+# ships to every consumer through the marketplace. Snapshotted each release into .planning/dev-agents/.
 .claude/
 
 # OS / editor
