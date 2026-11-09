@@ -127,6 +127,14 @@ test('NON_SECRET_ENV_KEYS drift pin: ENV_KEY_MAP keys + every AZURE_* fallback a
   for (const k of ['AZURE_PAT', 'API_TOKEN', 'JIRA_API_TOKEN']) assert.ok(!core.NON_SECRET_ENV_KEYS.includes(k), k);
 });
 
+test('collectEnvSecretNames: a 20000-deep value is walked without a stack overflow; names keep document order', () => {
+  let deep = { envSecret: 'DEEP' };
+  for (let k = 0; k < 20000; k++) deep = [deep];
+  assert.deepStrictEqual([...core.collectEnvSecretNames(deep)], ['DEEP']);
+  const doc = { a: { envSecret: ' A ' }, b: [{ envSecret: 'B1', c: { envSecret: 'C' } }, { envSecret: 'B2' }], d: { envSecret: '' }, e: { envSecret: 'A' } };
+  assert.deepStrictEqual([...core.collectEnvSecretNames(doc)], ['A', 'B1', 'C', 'B2']);
+});
+
 test('collectEnvSecretNames import resolves (from ci_preflight.js, no side effects)', () => {
   const names = core.collectEnvSecretNames({ a: { envSecret: 'X1' }, b: [{ c: { envSecret: 'X2' } }] });
   assert.deepStrictEqual([...names].sort(), ['X1', 'X2']);

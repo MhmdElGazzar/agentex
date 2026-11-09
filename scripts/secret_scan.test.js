@@ -488,6 +488,18 @@ test('a JSON file nested 3000 or 20000 deep, with a short .env value present, is
   }
 });
 
+test('a JSON file nested 20000 deep inside the config folders (integration/, environments/, config/) is scanned: no scan-failed error', () => {
+  const deep = '['.repeat(20000) + ']'.repeat(20000);
+  const dir = repo({ env: 'API_TOKEN=ab12\n', files: {
+    'integration/deep_api.json': deep, 'environments/deep.json': deep, 'config/deep.json': deep } });
+  for (const mode of ['tracked', 'staged']) {
+    if (mode === 'staged') git(dir, 'add', '-A');
+    const r = scan(dir, mode, { args: ['--hook', '--project', ''] });
+    assert.notStrictEqual(r.json.result, 'ERROR', r.stdout + r.stderr);
+    assert.ok(r.status === 0 || r.status === 1, `exit ${r.status}: ${r.stderr}`);
+  }
+});
+
 test('--hook wording: "commit REFUSED" and the docs path inside the running plugin', () => {
   const dir = repo({ env: `API_TOKEN=${S.token}\n` });
   write(dir, 'a.md', S.token); git(dir, 'add', 'a.md');
