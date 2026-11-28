@@ -1,6 +1,6 @@
 {
   "label": "GitHub Copilot",
-  "description": "Branch `copilot`, for Copilot CLI and VS Code agent plugins. Copilot reads the Claude layout (.claude-plugin/plugin.json, skills/, agents/, commands/), so the conversion is small: the plugin root becomes a placeholder the preamble explains (Copilot documents ${CLAUDE_PLUGIN_ROOT} for hooks and MCP config only), the ask tool is renamed, and the manifest names its agents/commands folders explicitly. awesome-copilot pins a tag + sha, hence `tag`.",
+  "description": "Branch `copilot`, for Copilot CLI and VS Code agent plugins. The build emits a Copilot plugin.json at the package root, converts Claude commands into Copilot skills, publishes bundled agents and skills through the Copilot extension manifest, and applies host-specific tool and path transformations. awesome-copilot pins a tag + sha, hence `tag`.",
   "target": {
     "branch": "copilot"
   },
@@ -23,6 +23,9 @@
       }
     ],
     [
+      "commandsToSkills"
+    ],
+    [
       "preamble",
       {
         "targets": [
@@ -36,10 +39,48 @@
     [
       "manifest",
       {
-        "target": ".claude-plugin/plugin.json",
+        "target": "plugin.json",
+        "removeSource": true,
         "fields": {
-          "agents": "./agents",
-          "commands": "./commands"
+          "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+          "extensions": {
+            "com.github.awesome-copilot": {
+              "agents": [
+                "./agents/api-executor.md",
+                "./agents/mobile-qa-executor.md",
+                "./agents/qa-executor.md"
+              ],
+              "skills": [
+                "./skills/api-integration/",
+                "./skills/ask-kb/",
+                "./skills/ask-kb-command/",
+                "./skills/azure-integration/",
+                "./skills/browser-driver/",
+                "./skills/bug-report-azure/",
+                "./skills/db-integration/",
+                "./skills/define-flow/",
+                "./skills/define-flow-command/",
+                "./skills/design-test/",
+                "./skills/endpoint-testing/",
+                "./skills/estimate-sprint/",
+                "./skills/estimate-story/",
+                "./skills/execute-mobile-test/",
+                "./skills/execute-test/",
+                "./skills/extent-report/",
+                "./skills/import-swagger/",
+                "./skills/init-test/",
+                "./skills/mobile-testing/",
+                "./skills/optimize-login/",
+                "./skills/task-estimation/",
+                "./skills/test-design/",
+                "./skills/test-execution/",
+                "./skills/test-endpoints/",
+                "./skills/tracker-ops/",
+                "./skills/ui-check/",
+                "./skills/update-agentex/"
+              ]
+            }
+          }
         }
       }
     ]
@@ -65,7 +106,7 @@
       "**/.DS_Store"
     ],
     "manifest": {
-      "path": ".claude-plugin/plugin.json",
+      "path": "plugin.json",
       "required": [
         "name",
         "version",
