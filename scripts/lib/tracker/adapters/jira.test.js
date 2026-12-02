@@ -470,6 +470,20 @@ const SUBTASK_FIELDS = {
     assert.ok(!headerNames.includes('content-type'), 'fetch composes the multipart boundary itself');
   });
 
+  await test('uploadAttachment: a 2xx with no attachment record is a FAILURE, never a done with no id', async () => {
+    const dir = proj();
+    const png = path.join(dir, 'shot.png');
+    fs.writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]));
+    for (const json of [[], {}, [{ filename: 'shot.png' }]]) {
+      const f = fakeFetch([{ method: 'POST', match: '/rest/api/3/issue/PROJ-44/attachments', json }]);
+      await assert.rejects(
+        createAdapter({ cwd: dir, fetch: f }).uploadAttachment(png, { issueId: 'PROJ-44', execute: true }),
+        (e) => e instanceof TrackerError && /without an attachment record/.test(e.serverMessage),
+        JSON.stringify(json),
+      );
+    }
+  });
+
   await test('uploadAttachment with opts.bytes sends that buffer verbatim — not a re-read of the file', async () => {
     const dir = proj();
     const png = path.join(dir, 'shot.png');

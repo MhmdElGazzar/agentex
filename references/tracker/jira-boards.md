@@ -52,6 +52,22 @@ and structured bodies (bug repro, test-artifact step lists) are built from spec 
 `expand=renderedFields`: interpret `renderedFields.<field>` (server-rendered HTML — the
 same shape ADO reads have) instead of parsing raw ADF.
 
+### How text looks on the board
+
+| What you write | What Jira shows | Why |
+|---|---|---|
+| `# Steps` or `1. Open` in a plain string (comment, spec text) | Exactly `# Steps` / `1. Open`, as plain text | Plain strings are literal: no markdown or wiki markup is parsed. Never write markdown expecting formatting; structure comes from the script's builders. |
+| The bug repro's section titles (Summary, Steps, Expected Result, Actual Result, Test Configuration) | Level-3 headings, larger than body text | Built that way on purpose, so the sections stand out. |
+| Text pasted into Jira's own editor with a leading `#` | A heading in large font | That is the web editor's markdown shortcut. It does not apply to the scripts' writes. |
+
+### Attachments are confirmed by the server
+
+Jira attaches a file to an existing issue and answers with the attachment record. The
+adapter treats an answer with no record (no attachment `id`) as a **failed** upload, so the
+ledger never shows an attachment as done when the board has none. A file over the site's
+attachment size limit fails the same way, with the server's message in the ledger. For very
+large full-page captures, a JPEG copy keeps the evidence and stays far below any limit.
+
 ## JQL and the current sprint
 
 JQL search runs through `POST /rest/api/3/search/jql` (the legacy `/search` endpoint is

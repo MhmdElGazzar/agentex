@@ -713,7 +713,15 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
         body: fd, extraHeaders: { 'X-Atlassian-Token': 'no-check' },
       });
       const att = Array.isArray(res) ? res[0] : res;
-      return { name, id: att && att.id, url: att && (att.content || att.self) };
+      // A 2xx with no attachment record means Jira did not keep the file: a
+      // failure, never a "done" with no id (the ledger must match the board).
+      if (!att || !att.id) {
+        throw new TrackerError({
+          op: 'uploadAttachment', url: u,
+          serverMessage: `Jira answered the upload of "${name}" without an attachment record — the file was not attached`,
+        });
+      }
+      return { name, id: att.id, url: att.content || att.self };
     },
 
     // NEW op, flag `transitions`: resolve by id or case-insensitive name from

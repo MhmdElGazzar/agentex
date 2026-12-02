@@ -61,6 +61,9 @@ user conversation.
   Jira-configured project it refuses upfront (exit 2, `testPlans:false`).
 - `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/specs-from-run.js` — local:
   draft specs from a run's `run-summary.json` defects (no tracker access).
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/writing-the-bug.md` — examples
+  of grouping by root cause, offering noise as skip, titles, baseline screenshots. Read it
+  when a run has more than one defect or before titling a bug.
 - `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/from-run-and-batch.md` — specs
   from the run, batches, per-bug duplicate approval, the run write-back. Read it before
   building specs from a run or filing more than one bug.
@@ -146,7 +149,15 @@ touches the board.
    file; if it is genuinely ambiguous, that question joins the Phase-B bundle — it never
    stands alone. When the run has a `run-summary.json`, build the specs with
    `specs-from-run.js` instead of retyping them; it never fills severity, priority or
-   assignee (see `references/from-run-and-batch.md`).
+   assignee (see `references/from-run-and-batch.md`). Then shape them
+   (`references/writing-the-bug.md` has examples):
+   - Defects with one root cause become **one** bug; every failed scenario is listed in
+     it as evidence. Never file the same root cause twice.
+   - Noise (third-party console errors, a site-wide issue already known) is **offered**
+     as "skip" on the consolidated screen; the user decides, never you.
+   - Title: `<Feature>: <what breaks> (<affected user or role>)`.
+   - When the run has a passing baseline of the same screen (another user, other data),
+     attach it after the failing screenshot, labelled as the baseline.
 2. **Resolve from config + run context** (ask for nothing that is already known):
    - Template: `{{TEMPLATE_BUG_ID}}` →
      `node read-workitem.js show --id {{TEMPLATE_BUG_ID}} --expand all` to mirror its shape.
@@ -202,7 +213,7 @@ has exactly one interaction: the approval.
 
 ### Phase C — validate, one screen, one approval, write
 
-1. **Dry-run validation** (one spec JSON per issue — shape below; several bugs: `--specs`,
+1. **Dry-run validation** (one spec JSON per issue — `references/spec-shape.md`; several bugs: `--specs`,
    see `references/from-run-and-batch.md`):
    ```
    node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js --spec <spec>.json
@@ -241,34 +252,10 @@ has exactly one interaction: the approval.
 
 ## Spec JSON shape (for create-bug.js)
 
-```json
-{
-  "title": "Concise defect statement",
-  "severity": "2 - High",
-  "priority": 1,
-  "parentStoryId": 0,
-  "assignedTo": "{{ASSIGNEE_EMAIL}}",
-  "summary": "One-line summary shown in the Repro header",
-  "steps": ["Step 1", "Step 2", "Step 3"],
-  "expected": "What should happen",
-  "actual": "What actually happened",
-  "environment": "{{ENVIRONMENT}}",
-  "bugCategory": "{{BUG_CATEGORY}}",
-  "areaPath": "{{AREA_PATH}}",
-  "iterationPath": "{{ITERATION_PATH}}",
-  "testConfig": "Windows 11 / Chrome",
-  "timestamp": "1/1/2026 3:00 PM",
-  "attachments": ["executions/.../screenshots/ERROR.png"]
-}
-```
-
-- `severity` / `priority` come from the gate (recommendation approved or user's pick) and
-  are validated against the **project's** picklists — the script never invents them.
-- `areaPath` / `iterationPath` default to the parent story's when omitted.
-- Flags: `--allow-duplicate` (one bug, after the user's explicit go-ahead; refused in a
-  batch), `--no-screenshots`
-  (deliberate, user-confirmed evidence waiver), `--force` (attachment structural-check
-  override), `--refresh-fields` (rebuild the field cache).
+The keys, a full example per tracker, and the flags are in
+`${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/spec-shape.md`. Read it before
+writing or editing a spec by hand. Severity and priority come from the gate and are
+validated against the project's real values; the script never invents them.
 
 ## Notes
 

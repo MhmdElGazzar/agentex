@@ -16,6 +16,7 @@
     "discipline-bug-filing-cache-refresh": ["skills/bug-report-azure"],
     "discipline-bug-filing-ledger": ["skills/bug-report-azure"],
     "discipline-bug-filing-one-gate": ["skills/bug-report-azure"],
+    "discipline-bug-filing-root-cause": ["skills/bug-report-azure"],
     "discipline-ci-blocked-not-fail": ["skills/test-execution", "skills/browser-driver", "commands/execute-test.md", "agents/qa-executor.md"],
     "discipline-ci-no-interaction": ["skills/test-execution", "skills/browser-driver", "skills/ui-check", "commands/execute-test.md", "agents/qa-executor.md"],
     "discipline-ci-no-tracker-writes": ["skills/test-execution", "skills/browser-driver", "skills/bug-report-azure", "commands/execute-test.md", "agents/qa-executor.md"],
