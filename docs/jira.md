@@ -134,7 +134,9 @@ story via the configured/chosen issue link type. A partial failure names the cre
 attachments landed, and the link state — nothing is retried or cleaned up silently.
 When the project has playwright-cli, each screenshot is attached with an annotated copy
 ahead of it (red box and label on the defect, a one-line summary banner), exactly as on
-Azure DevOps.
+Azure DevOps. Filing several bugs at once, building them from the run record, uploading a
+repeated screenshot once, and writing the filed keys back into the run also work as on
+Azure DevOps (see [Several bugs at once](./azure-devops.md#walkthrough-filing-a-bug-after-a-run)).
 
 **Bugs as sub-tasks of the story.** If your team files bugs under the story (a sub-task
 type, often a custom one such as `Sub-bug`), set both keys in the `jira` block:

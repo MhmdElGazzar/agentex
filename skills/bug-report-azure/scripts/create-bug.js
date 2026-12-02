@@ -34,9 +34,18 @@
 //   --execute 0 = every intended write done | 1 = partial/failed (see ledger)
 //             | 2 = refused before any write
 //
-// Flags: --spec <file.json> (required), --execute, --allow-duplicate,
+// Flags: --spec <file.json> (one bug) OR --specs <a.json,b.json> (a batch: one
+//        combined JSON line; --execute stops at the first bug that does not
+//        finish cleanly), --execute, --allow-duplicate (one bug only; refused in
+//        a batch, where each approved duplicate is "allowDuplicate": true in
+//        that bug's spec),
 //        --no-screenshots (deliberate evidence waiver), --force (attachment
 //        structural-check override), --refresh-fields (rebuild the field cache).
+//
+// Attachments with identical bytes are attached once; the dropped copies are
+// listed as validation.droppedDuplicateAttachments. A spec built by
+// specs-from-run.js carries `source`; after a successful create the filed key
+// is recorded in that run (run-summary.json defects[].filed + bugs/bug-list.md).
 //
 // Spec JSON shape — see SKILL.md. Required: title, severity, priority,
 // parentStoryId, assignedTo, summary, steps, expected, actual. Severity and
@@ -46,6 +55,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const LIB = path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'tracker');
 const { resolveTracker, TrackerError } = require(path.join(LIB, 'index.js'));
 const fieldCache = require(path.join(LIB, 'cache.js'));
@@ -656,9 +666,107 @@ async function validate(adapter, spec, args, cwd) {
   return { blocked, validation, fields, atts, checkedBytes, cacheInfo, cacheStale };
 }
 
+// ---- identical screenshots ----------------------------------------------------
+// The same bytes attached twice add nothing and cost an upload: keep the first,
+// list each dropped copy (with the file it duplicates) for the consolidated
+// screen. A file that cannot be read stays in, for the structural check to judge.
+function dedupeAttachments(files) {
+  const seen = new Map(); const kept = []; const dropped = [];
+  for (const f of files || []) {
+    let hash = null;
+    try { hash = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); } catch { /* unreadable */ }
+    if (hash && seen.has(hash)) { dropped.push({ file: f, sameAs: seen.get(hash) }); continue; }
+    if (hash) seen.set(hash, f);
+    kept.push(f);
+  }
+  return { kept, dropped };
+}
+
+// ---- record the filed key back into the run ------------------------------------
+// Only for specs built by specs-from-run.js (spec.source). Local files only:
+// run-summary.json gets defects[i].filed, and bugs/bug-list.md gets a regenerated
+// "Filed in tracker" section. A recording failure never changes the filing result.
+const FILED_START = '<!-- agentex:filed:start -->';
+const FILED_END = '<!-- agentex:filed:end -->';
+function recordFiled(source, created, trackerName) {
+  const runDir = source.runDir;
+  const summaryFile = path.join(runDir, 'run-summary.json');
+  const summary = JSON.parse(fs.readFileSync(summaryFile, 'utf8'));
+  const d = (summary.defects || []).find((x) => String(x.id) === String(source.defectId));
+  if (!d) throw new Error(`defect ${source.defectId} is not in ${summaryFile}`);
+  d.filed = { tracker: trackerName, id: created.bugId, url: created.url || null, filedAt: new Date().toISOString() };
+  fs.writeFileSync(summaryFile, `${JSON.stringify(summary, null, 2)}\n`);
+
+  const listFile = path.join(runDir, 'bugs', 'bug-list.md');
+  const rows = (summary.defects || []).filter((x) => x.filed)
+    .map((x) => `| ${x.id} | ${String(x.title).replace(/\|/g, '\\|')} | [${x.filed.id}](${x.filed.url || ''}) |`);
+  const section = [FILED_START, '## Filed in tracker', '', '| Defect | Title | Tracker item |', '|---|---|---|', ...rows, FILED_END].join('\n');
+  let text = fs.existsSync(listFile) ? fs.readFileSync(listFile, 'utf8') : '';
+  const a = text.indexOf(FILED_START); const b = text.indexOf(FILED_END);
+  text = a !== -1 && b > a ? `${text.slice(0, a)}${section}${text.slice(b + FILED_END.length)}` : `${text.replace(/\s*$/, '')}\n\n${section}\n`;
+  fs.mkdirSync(path.dirname(listFile), { recursive: true });
+  fs.writeFileSync(listFile, text);
+  return { runSummary: summaryFile, bugList: listFile, defectId: source.defectId, id: created.bugId };
+}
+
 // ---- main ---------------------------------------------------------------------
 // Returns { code, out }; prints nothing. opts.fetch is the offline-test seam.
-async function run(argv, { cwd = process.cwd(), fetch } = {}) {
+// --specs a.json,b.json files several bugs in one call (runBatch); --spec files one.
+async function run(argv, opts = {}) {
+  const args = parseArgs(argv);
+  if (args.specs && args.specs !== true) return runBatch(argv, args, opts);
+  const ctx = {};
+  const res = await runOne(argv, opts, ctx);
+  if (ctx.dropped && ctx.dropped.length) {
+    if (res.out.validation) res.out.validation.droppedDuplicateAttachments = ctx.dropped;
+    else res.out.droppedDuplicateAttachments = ctx.dropped;
+  }
+  const created = res.out.created;
+  if (args.execute && ctx.spec && ctx.spec.source && created && created.bugId) {
+    try { res.out.recorded = recordFiled(ctx.spec.source, created, ctx.trackerName); }
+    catch (e) { res.out.recordError = `the bug was filed, but recording it in the run failed: ${e.message}`; }
+  }
+  return res;
+}
+
+// One call, several specs, one combined JSON line. Dry run: every spec is
+// validated (nothing is written), so the screen can show the whole batch.
+// --execute: specs run in order and the batch STOPS at the first spec that does
+// not finish cleanly; the rest are reported not-run. No retry, no cleanup.
+async function runBatch(argv, args, opts) {
+  const mode = args.execute ? 'executed' : 'plan';
+  const files = String(args.specs).split(',').map((s) => s.trim()).filter(Boolean);
+  if (args.spec) return { code: 2, out: { ok: false, mode, error: { message: 'pass --spec or --specs, not both' } } };
+  // One flag must never approve the duplicates of every bug in a batch: the
+  // approval names each duplicate, so it is carried per spec.
+  if (args['allow-duplicate']) {
+    return {
+      code: 2,
+      out: { ok: false, mode, error: { message: '--allow-duplicate is refused in a batch — set "allowDuplicate": true in the spec of each bug whose duplicate the user approved' } },
+    };
+  }
+  const base = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--specs') { i++; continue; }
+    if (argv[i].startsWith('--specs=')) continue;
+    base.push(argv[i]);
+  }
+  const results = []; let stopped = false; let code = 0;
+  for (const file of files) {
+    if (stopped) { results.push({ spec: file, status: 'not-run', reason: 'an earlier bug in this batch did not finish cleanly — the batch stopped there' }); continue; }
+    const r = await run([...base, '--spec', file], opts);
+    results.push({ spec: file, code: r.code, ...r.out });
+    code = Math.max(code, r.code);
+    if (args.execute && r.code !== 0) stopped = true;
+  }
+  const ok = results.every((r) => r.code === 0);
+  return {
+    code: ok ? 0 : code || 1,
+    out: { ok, mode, batch: true, total: files.length, ...(stopped ? { stoppedAfter: results.find((r) => r.code && r.code !== 0).spec } : {}), results },
+  };
+}
+
+async function runOne(argv, { cwd = process.cwd(), fetch } = {}, ctx = {}) {
   const args = parseArgs(argv);
   const mode = args.execute ? 'executed' : 'plan';
   try {
@@ -675,11 +783,20 @@ async function run(argv, { cwd = process.cwd(), fetch } = {}) {
     let spec;
     try { spec = JSON.parse(fs.readFileSync(args.spec, 'utf8')); }
     catch (e) { return { code: 2, out: { ok: false, mode, error: { message: `could not read spec: ${e.message}` } } }; }
+    ctx.spec = spec;
+    // A per-bug duplicate approval (the only form a batch accepts).
+    if (spec.allowDuplicate === true) args['allow-duplicate'] = true;
+    if (Array.isArray(spec.attachments)) {
+      const { kept, dropped } = dedupeAttachments(spec.attachments);
+      spec.attachments = kept;
+      ctx.dropped = dropped;
+    }
 
     // Resolving the tracker reads config only (no network), so the required-field
     // check below still runs before any read.
     const adapter = resolveTracker(cwd, { fetch });
     const isJira = adapter.name === 'jira';
+    ctx.trackerName = adapter.name;
 
     // Required fields are never inferred — missing means BLOCKED, before any read.
     // On Jira, severity is required later only when the create screen has a

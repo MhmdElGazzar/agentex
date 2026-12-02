@@ -787,6 +787,115 @@ const isWrite = (c) =>
     assert.strictEqual(f.calls.length, 0);
   });
 
+  // ── identical screenshots are attached once ─────────────────────────────────
+  await test('identical attachment bytes are attached ONCE; the dropped copy is listed with the file it duplicates', async () => {
+    const dir = jproj();
+    const a = path.join(dir, 'evidence.png');
+    const copy = path.join(dir, 'evidence-copy.png');
+    const other = path.join(dir, 'other.png');
+    fs.copyFileSync(a, copy);
+    fs.writeFileSync(other, Buffer.concat([fakePng(), Buffer.from('different')]));
+    const f = fakeFetch(jRoutes());
+    const { code, out } = await run(['--spec', jSpecFile(dir, { attachments: [a, copy, other] })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.plan.filter((p) => p.step === 'upload-attachment').length, 2);
+    assert.deepStrictEqual(out.validation.droppedDuplicateAttachments, [{ file: copy, sameAs: a }]);
+  });
+
+  // ── batch: several specs, one combined line ─────────────────────────────────
+  await test('batch dry run: every spec validated, one combined JSON, zero writes', async () => {
+    const dir = jproj();
+    const f = fakeFetch(jRoutes());
+    const s1 = jSpecFile(dir); const s2 = jSpecFile(dir);
+    const { code, out } = await run(['--specs', `${s1},${s2}`], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.batch, true);
+    assert.strictEqual(out.total, 2);
+    assert.deepStrictEqual(out.results.map((r) => r.mode), ['plan', 'plan']);
+    assert.strictEqual(f.calls.filter(isJiraWrite).length, 0);
+  });
+
+  await test('batch --execute STOPS at the first bug that does not finish; the rest are not-run, created keys still surfaced', async () => {
+    const dir = jproj();
+    const f = fakeFetch(jRoutes([{ method: 'POST', match: '/rest/api/3/issueLink', status: 400, text: JSON.stringify({ errorMessages: ['no such link type'] }) }]));
+    const s1 = jSpecFile(dir); const s2 = jSpecFile(dir);
+    const { code, out } = await run(['--specs', `${s1},${s2}`, '--execute'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 1);
+    assert.strictEqual(out.ok, false);
+    assert.strictEqual(out.stoppedAfter, s1);
+    assert.strictEqual(out.results[0].created.bugId, 'PROJ-88');
+    assert.strictEqual(out.results[1].status, 'not-run');
+    assert.strictEqual(f.calls.filter((c) => c.method === 'POST' && /\/rest\/api\/3\/issue(\?|$)/.test(c.url)).length, 1, 'the second bug was never created');
+  });
+
+  await test('batch: --allow-duplicate is refused; a duplicate is approved only per bug ("allowDuplicate": true in that spec)', async () => {
+    const dir = jproj();
+    const s1 = jSpecFile(dir); const s2 = jSpecFile(dir);
+    const r0 = await run(['--specs', `${s1},${s2}`, '--allow-duplicate'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(r0.code, 2);
+    assert.match(r0.out.error.message, /allowDuplicate/);
+    // Every title "exists" on the board: only the bug whose spec approves it passes.
+    const dupAll = { method: 'POST', match: '/search/jql', json: { issues: [
+      { key: 'PROJ-70', fields: { summary: JSON.parse(fs.readFileSync(s1, 'utf8')).title } },
+      { key: 'PROJ-71', fields: { summary: JSON.parse(fs.readFileSync(s2, 'utf8')).title } },
+    ] } };
+    const approved = jSpecFile(dir, { title: JSON.parse(fs.readFileSync(s1, 'utf8')).title, allowDuplicate: true });
+    const r1 = await run(['--specs', `${approved},${s2}`], { cwd: dir, fetch: fakeFetch(jRoutes([dupAll])) });
+    const [first, second] = r1.out.results;
+    assert.strictEqual(first.code, 0, JSON.stringify(first));
+    assert.strictEqual(second.code, 2);
+    assert.match(JSON.stringify(second.blocked), /duplicate-title/, 'the other bug\'s duplicate is NOT approved by the first');
+  });
+
+  await test('--spec and --specs together are refused', async () => {
+    const dir = jproj();
+    const s1 = jSpecFile(dir);
+    const { code } = await run(['--specs', s1, '--spec', s1], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 2);
+  });
+
+  // ── the filed key is recorded back into the run ─────────────────────────────
+  function runFolder() {
+    const rd = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-run-'));
+    fs.mkdirSync(path.join(rd, 'bugs'), { recursive: true });
+    fs.writeFileSync(path.join(rd, 'run-summary.json'), JSON.stringify({
+      schemaVersion: 2, title: 't', date: '2026-01-01', run: {}, summary: {}, testCases: [],
+      defects: [{ id: 2, title: 'Images | wrong', severity: 'Medium' }, { id: 3, title: 'Sort broken', severity: 'Medium' }],
+    }));
+    fs.writeFileSync(path.join(rd, 'bugs', 'bug-list.md'), '# Bug list\n\n### Defect 2\n');
+    return rd;
+  }
+
+  await test('--execute with spec.source: run-summary defects[].filed + a "Filed in tracker" section; idempotent on re-record', async () => {
+    const dir = jproj(); const rd = runFolder();
+    const spec = jSpecFile(dir, { source: { runDir: rd, defectId: 2 } });
+    const { code, out } = await run(['--spec', spec, '--execute'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.recorded.id, 'PROJ-88');
+    const sum = JSON.parse(fs.readFileSync(path.join(rd, 'run-summary.json'), 'utf8'));
+    assert.strictEqual(sum.defects[0].filed.id, 'PROJ-88');
+    assert.strictEqual(sum.defects[0].filed.tracker, 'jira');
+    assert.ok(!sum.defects[1].filed, 'only the filed defect is marked');
+    const spec3 = jSpecFile(dir, { source: { runDir: rd, defectId: 3 } });
+    await run(['--spec', spec3, '--execute'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    const list = fs.readFileSync(path.join(rd, 'bugs', 'bug-list.md'), 'utf8');
+    assert.strictEqual(list.split('## Filed in tracker').length, 2, 'one section, regenerated in place');
+    assert.match(list, /\| 2 \| Images \\\| wrong \| \[PROJ-88\]/);
+    assert.match(list, /\| 3 \| Sort broken \|/);
+    assert.match(list, /^# Bug list/, 'the original content is kept');
+  });
+
+  await test('a dry run never records; a recording failure never changes a successful filing', async () => {
+    const dir = jproj(); const rd = runFolder();
+    const before = fs.readFileSync(path.join(rd, 'run-summary.json'), 'utf8');
+    await run(['--spec', jSpecFile(dir, { source: { runDir: rd, defectId: 2 } })], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(fs.readFileSync(path.join(rd, 'run-summary.json'), 'utf8'), before);
+    const { code, out } = await run(['--spec', jSpecFile(dir, { source: { runDir: path.join(rd, 'missing'), defectId: 2 } }), '--execute'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.ok, true);
+    assert.match(out.recordError, /recording it in the run failed/);
+  });
+
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
   process.exitCode = failures.length ? 1 : 0;
 })();

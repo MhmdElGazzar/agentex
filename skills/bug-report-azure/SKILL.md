@@ -59,6 +59,11 @@ user conversation.
   (cross-skill, owned by test-design): `list-suites` / `list-cases` / `find-case` /
   `create-case` / `fail`. Same dry-run default and ledger discipline. **ADO only** — on a
   Jira-configured project it refuses upfront (exit 2, `testPlans:false`).
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/specs-from-run.js` — local:
+  draft specs from a run's `run-summary.json` defects (no tracker access).
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/from-run-and-batch.md` — specs
+  from the run, batches, per-bug duplicate approval, the run write-back. Read it before
+  building specs from a run or filing more than one bug.
 - `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/check-image.js` — structural
   screenshot validation (Pass 1 of the evidence gate; local, no tracker access).
 - `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/annotate-image.js` — draws the
@@ -116,7 +121,8 @@ story), severity, assignee keywords, and spec keys. The judgment lines stay here
    actions: record a *Failed outcome* on an existing case, or create a new case.
 5. **The duplicate check fails CLOSED.** If it cannot complete, the filing blocks — it
    never proceeds on a dup-check failure. A found duplicate is surfaced and needs the
-   user's explicit go-ahead (`--allow-duplicate`).
+   user's explicit go-ahead (`--allow-duplicate`; in a batch, `"allowDuplicate": true` in
+   that one bug's spec — never for the whole batch).
 6. **Never infer or auto-fill required fields** (severity, priority, parent story,
    assignee). Recommend with reasoning where the skill says so; the user's choice wins.
 7. **Every partial failure is reported as a FAILURE with the exact ledger** — every
@@ -138,7 +144,9 @@ touches the board.
 
 1. **Defects:** take them from the run's report. The user's ask usually names which to
    file; if it is genuinely ambiguous, that question joins the Phase-B bundle — it never
-   stands alone.
+   stands alone. When the run has a `run-summary.json`, build the specs with
+   `specs-from-run.js` instead of retyping them; it never fills severity, priority or
+   assignee (see `references/from-run-and-batch.md`).
 2. **Resolve from config + run context** (ask for nothing that is already known):
    - Template: `{{TEMPLATE_BUG_ID}}` →
      `node read-workitem.js show --id {{TEMPLATE_BUG_ID}} --expand all` to mirror its shape.
@@ -194,7 +202,8 @@ has exactly one interaction: the approval.
 
 ### Phase C — validate, one screen, one approval, write
 
-1. **Dry-run validation** (build one spec JSON per issue — shape below):
+1. **Dry-run validation** (one spec JSON per issue — shape below; several bugs: `--specs`,
+   see `references/from-run-and-batch.md`):
    ```
    node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js --spec <spec>.json
    ```
@@ -208,8 +217,9 @@ has exactly one interaction: the approval.
    template choice · parent story (id, title, state — validated) · severity + priority
    with the one-line reasoning · assignee · test-case decision · the ATTACH/REJECT list
    with reasons (per annotated copy: the banner + labels it burns in, or the one-line
-   reason it is raw-only) · **the exact write plan** (every intended write, in order, with its
-   target route) · the explicit note that **nothing has been written yet**.
+   reason it is raw-only, and any `droppedDuplicateAttachments`) · **the exact write plan**
+   (every intended write, in order, with its target route) · the explicit note that
+   **nothing has been written yet**. A batch is one screen and one approval.
 3. **One approval.** On the user's "yes":
    ```
    node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js --spec <spec>.json --execute
@@ -219,9 +229,11 @@ has exactly one interaction: the approval.
    On anything else: stop — zero writes. The write order inside `--execute` is fixed and
    fail-closed — on ADO: re-validate → upload attachments → create Bug → link parent →
    one json-patch setting ReproSteps + evidence relations; on Jira: re-validate → create
-   Bug → attach ×N → link story (the On Jira section). First failure stops the sequence.
+   Bug → attach ×N → link story (the On Jira section). First failure stops the sequence;
+   a batch also stops at its first unfinished bug.
 4. **Render the ledger.** Report every intended write as done (ID + URL) or not-done
-   (reason), straight from the ledger JSON. A partial failure is reported as a **failure**
+   (reason), straight from the ledger JSON — per bug in a batch, naming every `not-run`
+   bug, plus `recorded` / `recordError`. A partial failure is reported as a **failure**
    with the exact board state — e.g. *"Bug #4711 was created (…/edit/4711) but the parent
    link was not added: <server message>. Nothing was retried; remediation is your call on
    the board."* Never soften a partial write into a success. If the failure JSON carries
@@ -253,7 +265,8 @@ has exactly one interaction: the approval.
 - `severity` / `priority` come from the gate (recommendation approved or user's pick) and
   are validated against the **project's** picklists — the script never invents them.
 - `areaPath` / `iterationPath` default to the parent story's when omitted.
-- Flags: `--allow-duplicate` (after the user's explicit go-ahead), `--no-screenshots`
+- Flags: `--allow-duplicate` (one bug, after the user's explicit go-ahead; refused in a
+  batch), `--no-screenshots`
   (deliberate, user-confirmed evidence waiver), `--force` (attachment structural-check
   override), `--refresh-fields` (rebuild the field cache).
 

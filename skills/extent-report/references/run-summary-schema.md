@@ -120,6 +120,7 @@ authoritative verdict.
 | `steps` | array | optional | Steps to reproduce. |
 | `expected`, `actual` | string | optional | Expected vs actual. |
 | `evidence` | array | optional | Screenshot paths, relative to the run root (e.g. `bugs/screenshots/…`). |
+| `filed` | object | optional | Written by bug filing after the defect is filed: `{tracker, id, url, filedAt}` (e.g. `{"tracker":"jira","id":"PROJ-88",…}`). Absent until then. |
 
 ## Secrets rule (strictest reading — instruction-level, capture side)
 
