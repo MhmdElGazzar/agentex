@@ -124,6 +124,8 @@ function resolveConfig(cwd) {
     storyType: val('storyType') || 'Story',
     subtaskType: val('subtaskType'),
     bugLinkType: val('bugLinkType'),
+    bugIssueType: val('bugIssueType'),
+    bugLinkMode: val('bugLinkMode'),
     storyPointsField: val('storyPointsField'),
     acceptanceCriteriaField: val('acceptanceCriteriaField'),
     apiVersion: '3',
@@ -423,6 +425,17 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
       return Array.isArray(res) ? res : [];
     },
 
+    // The account the API token belongs to — the assignee keyword "me".
+    async currentUser() {
+      return request('currentUser', 'GET', api('myself'));
+    },
+
+    // One user by accountId — confirms a raw accountId exists before a write
+    // carries it.
+    async getUser(accountId) {
+      return request('getUser', 'GET', api(`user?accountId=${encodeURIComponent(accountId)}`));
+    },
+
     async listLinkTypes() {
       const res = await request('listLinkTypes', 'GET', api('issueLinkType'));
       return (res && res.issueLinkTypes) || [];
@@ -700,7 +713,15 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
         body: fd, extraHeaders: { 'X-Atlassian-Token': 'no-check' },
       });
       const att = Array.isArray(res) ? res[0] : res;
-      return { name, id: att && att.id, url: att && (att.content || att.self) };
+      // A 2xx with no attachment record means Jira did not keep the file: a
+      // failure, never a "done" with no id (the ledger must match the board).
+      if (!att || !att.id) {
+        throw new TrackerError({
+          op: 'uploadAttachment', url: u,
+          serverMessage: `Jira answered the upload of "${name}" without an attachment record — the file was not attached`,
+        });
+      }
+      return { name, id: att.id, url: att.content || att.self };
     },
 
     // NEW op, flag `transitions`: resolve by id or case-insensitive name from

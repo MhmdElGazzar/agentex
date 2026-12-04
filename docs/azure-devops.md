@@ -128,6 +128,15 @@ write shown as done (ID + URL) or not done (reason), with any created IDs always
 and nothing is retried or cleaned up without you. Optionally the related test case is
 marked **Failed** (or a new one created) under the same single approval.
 
+**Several bugs at once.** Ask to file several defects ("file defects 2 to 5") and they go
+through one screen and one approval. Their steps, expected and actual results and
+screenshots are taken from the run record (`run-summary.json`), so nothing is retyped.
+Filing runs bug by bug and stops at the first bug that does not finish cleanly; the others
+are reported as not run. The same screenshot attached twice is uploaded once, and the screen
+says so. After each bug is filed, its ID is written back into the run: the defect in
+`run-summary.json` and a **Filed in tracker** table at the end of `bugs/bug-list.md`.
+This works the same on Jira.
+
 Valid picklist values are cached per project in `.agentex/cache/tracker-fields-ado.json`
 (gitignored; commit it by appending `!.agentex/cache/` to `.gitignore`). All three
 validating flows — bug filing, estimation, and test design — check their field values

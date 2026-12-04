@@ -29,11 +29,12 @@ hardcoded in the skill:
 | `{{AREA_PATH}}` | Area Path | `azure.areaPath` → `AZURE_AREA_PATH` or inherited from the parent story |
 | `{{ITERATION_PATH}}` | Iteration Path | `azure.iterationPath` → `AZURE_ITERATION_PATH` or inherited from the parent story |
 | `{{TEMPLATE_BUG_ID}}` | Reference bug the template mirrors | `azure.bugTemplateId` → `AZURE_BUG_TEMPLATE_ID` (optional) |
-| `{{ASSIGNEE_EMAIL}}` | Bug assignee options | `azure.assignee` → `AZURE_ASSIGNEE` · `jira.assignee` (comma-separated) |
+| `{{ASSIGNEE_EMAIL}}` | Bug assignee options. Jira also takes `me`, `story-assignee`, `unassigned` or an accountId | `azure.assignee` → `AZURE_ASSIGNEE` · `jira.assignee` (comma-separated) |
 | `{{TEST_PLAN_ID}}` / `{{TEST_SUITE_ID}}` | Related test plan / suite (ADO only) | `azure.testPlanId` → `AZURE_TEST_PLAN_ID` |
 | `{{ENVIRONMENT}}` / `{{BUG_CATEGORY}}` | Custom picklist fields | `azure.environment` / `azure.bugCategory` or the run's environment |
 | `{{JIRA_SITE}}` / `{{JIRA_PROJECT}}` | Jira site (URL or bare name) / project KEY | `jira.site` / `jira.project` (`config/project.json`) |
-| `{{LINK_TYPE}}` | Bug→story issue link type (Jira) | `jira.bugLinkType` → the Phase-B bundle (live options, `Relates` recommended) |
+| `{{LINK_TYPE}}` | Bug→story issue link type (Jira, link mode `issueLink`) | `jira.bugLinkType` → the Phase-B bundle (live options, `Relates` recommended) |
+| `{{BUG_ISSUE_TYPE}}` / `{{LINK_MODE}}` | Jira issue type to create, and how it joins the story: `issueLink` or `parent` (a sub-task type under the story) | `jira.bugIssueType` (default `Bug`) / `jira.bugLinkMode` (default `issueLink`) |
 
 Credentials are read from `.env` by the bundled scripts themselves — ADO: the **PAT**
 (`AZURE_PAT`, legacy `AZURE_DEVOPS_EXT_PAT` / `AZURE_DEVOPS_PAT`); Jira: `JIRA_EMAIL` +
@@ -58,11 +59,21 @@ user conversation.
   (cross-skill, owned by test-design): `list-suites` / `list-cases` / `find-case` /
   `create-case` / `fail`. Same dry-run default and ledger discipline. **ADO only** — on a
   Jira-configured project it refuses upfront (exit 2, `testPlans:false`).
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/specs-from-run.js` — local:
+  draft specs from a run's `run-summary.json` defects (no tracker access).
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/writing-the-bug.md` — examples
+  of grouping by root cause, offering noise as skip, titles, baseline screenshots. Read it
+  when a run has more than one defect or before titling a bug.
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/from-run-and-batch.md` — specs
+  from the run, batches, per-bug duplicate approval, the run write-back. Read it before
+  building specs from a run or filing more than one bug.
 - `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/check-image.js` — structural
   screenshot validation (Pass 1 of the evidence gate; local, no tracker access).
 - `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/annotate-image.js` — draws the
   defect box, label and summary banner onto a copy of a screenshot (local, no tracker
   access; renders through the project's playwright-cli).
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/jira.md` — the bug-filing
+  deltas on Jira. Read it before the first Jira filing.
 - `${CLAUDE_PLUGIN_ROOT}/references/tracker/jira-boards.md` — the shared Jira knowledge
   (field ids, ADF, link semantics, known limitations); `ado-boards.md` is the ADO twin.
 
@@ -82,37 +93,20 @@ accepted), re-run the validating script with `--refresh-fields`; a stale-cache r
 comes back with the real current options and `cacheStale: true` — surface those options,
 never substitute a value silently.
 
-## On Jira (design §5.7 — same gate, inverted write order)
+## On Jira (same gate, inverted write order)
 
-The workflow, gate, ledger, and evidence discipline are identical; these are the Jira
-deltas, all owned by `create-bug.js`:
+Read `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/jira.md` before the first
+Jira filing: write order, issue type and link mode (`issueLink` or a sub-task under the
+story), severity, assignee keywords, and spec keys. The judgment lines stay here:
 
-- **The write order inverts around the attachment step**: Jira attaches to an *existing*
-  issue, so `--execute` runs **create Bug → attach ×N → link story** (ADO uploads first,
-  then relates). The inversion is visible in the plan the user approves, and a partial
-  failure still names the created key and exactly which attachments landed.
-- **Severity (explicit ask-don't-substitute line)**: Severity is not a standard Jira field.
-  A severity-like **custom** field is used only when the project's Bug screen has one
-  (cache discovery by name). When it is **absent**, severity is **omitted** from the Jira
-  spec and the consolidated screen says so — priority (a NAME, e.g. `High`, validated
-  against the project's real names) still carries the impact recommendation. Never invent
-  a severity field.
-- **Bug→story link**: Jira has no parent link for a Bug under a story, so the link is an
-  **issue link**. `jira.bugLinkType` pins the type; when unset, the choice joins the ONE
-  Phase-B bundle with the site's real options read live (`Relates` recommended). The chosen
-  link always appears on the consolidated screen — never invented, never silent.
-- **Test-case actions (explicit inform-first lines)**: Jira has no test-plan/run APIs and
-  no Tested-By link (`testPlans`/`testRuns: false`). Inform the user of that gap **upfront**
-  and offer only what exists: **skip (default)**, or — if the project created test
-  artifacts via `/design-test` — **link the bug to that artifact** with the same
-  issue-link mechanism, explicitly chosen on the screen; never a silent substitute. Do not
-  invoke `testplan.js` against a Jira config (it refuses with exit 2).
-- No server-side `validateOnly` exists on Jira — the createmeta cache + required-field
-  checks carry pre-gate validation; the dry-run JSON says
-  `validateOnly: 'unsupported-on-jira'` so the screen is honest about what was proven.
-- Spec keys on Jira: `parentStoryId` takes the issue KEY (e.g. `PROJ-9`), and an optional
-  `linkType` carries the bundle's choice when `jira.bugLinkType` is unset. Area/iteration
-  and test-plan keys have no Jira meaning and are ignored.
+- Show the issue type, the link mode, the link type and the resolved assignee on the
+  consolidated screen. Never invent any of them; offer the options a block carries.
+- Never invent a severity field. When the create screen has none, say on the screen that
+  severity is omitted.
+- Never guess an assignee. When an email matches nobody, offer `me`, `story-assignee`,
+  `unassigned` or an accountId in the Phase-B bundle.
+- Tell the user upfront that Jira has no test plans. Offer only skip (the default) or a
+  link to a `/design-test` artifact; never run `testplan.js` against Jira.
 
 ## Hard constraints (never violate — these are the point of the skill)
 
@@ -123,13 +117,15 @@ deltas, all owned by `create-bug.js`:
    approval interaction sits between the user's filing request and the board writes.
 3. **One link type only:** on ADO, User Story → (parent) → Bug
    (`System.LinkTypes.Hierarchy-Reverse`); on Jira, exactly the ONE configured/chosen issue
-   link type to the story. No related / duplicate / any other extra link. Never edit the
+   link type to the story, or in link mode `parent` the story as the sub-task's parent
+   and no link. No related / duplicate / any other extra link. Never edit the
    User Story itself.
 4. **Never edit a Test Plan / Suite / Test Case** except the two explicit, user-chosen
    actions: record a *Failed outcome* on an existing case, or create a new case.
 5. **The duplicate check fails CLOSED.** If it cannot complete, the filing blocks — it
    never proceeds on a dup-check failure. A found duplicate is surfaced and needs the
-   user's explicit go-ahead (`--allow-duplicate`).
+   user's explicit go-ahead (`--allow-duplicate`; in a batch, `"allowDuplicate": true` in
+   that one bug's spec — never for the whole batch).
 6. **Never infer or auto-fill required fields** (severity, priority, parent story,
    assignee). Recommend with reasoning where the skill says so; the user's choice wins.
 7. **Every partial failure is reported as a FAILURE with the exact ledger** — every
@@ -151,7 +147,17 @@ touches the board.
 
 1. **Defects:** take them from the run's report. The user's ask usually names which to
    file; if it is genuinely ambiguous, that question joins the Phase-B bundle — it never
-   stands alone.
+   stands alone. When the run has a `run-summary.json`, build the specs with
+   `specs-from-run.js` instead of retyping them; it never fills severity, priority or
+   assignee (see `references/from-run-and-batch.md`). Then shape them
+   (`references/writing-the-bug.md` has examples):
+   - Defects with one root cause become **one** bug; every failed scenario is listed in
+     it as evidence. Never file the same root cause twice.
+   - Noise (third-party console errors, a site-wide issue already known) is **offered**
+     as "skip" on the consolidated screen; the user decides, never you.
+   - Title: `<Feature>: <what breaks> (<affected user or role>)`.
+   - When the run has a passing baseline of the same screen (another user, other data),
+     attach it after the failing screenshot, labelled as the baseline.
 2. **Resolve from config + run context** (ask for nothing that is already known):
    - Template: `{{TEMPLATE_BUG_ID}}` →
      `node read-workitem.js show --id {{TEMPLATE_BUG_ID}} --expand all` to mirror its shape.
@@ -196,8 +202,8 @@ all open questions at once — never a series of separate questions:
 
 - severity + priority, only when the impact is too ambiguous for a confident
   recommendation (recommended option first, alternatives listed);
-- assignee (configured options + "other"), only when config gives none or several with no
-  steer;
+- assignee (configured options + "other"; on Jira also `me` and `unassigned`), only when
+  config gives none or several with no steer — never guess an email for the user;
 - parent story ID, only when unresolvable from the ask/run;
 - test-case decision: link-existing / create-new / skip, only when unresolvable;
 - evidence exceptions (a screenshot flagged irrelevant in Pass 2).
@@ -207,7 +213,8 @@ has exactly one interaction: the approval.
 
 ### Phase C — validate, one screen, one approval, write
 
-1. **Dry-run validation** (build one spec JSON per issue — shape below):
+1. **Dry-run validation** (one spec JSON per issue — `references/spec-shape.md`; several bugs: `--specs`,
+   see `references/from-run-and-batch.md`):
    ```
    node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js --spec <spec>.json
    ```
@@ -221,8 +228,9 @@ has exactly one interaction: the approval.
    template choice · parent story (id, title, state — validated) · severity + priority
    with the one-line reasoning · assignee · test-case decision · the ATTACH/REJECT list
    with reasons (per annotated copy: the banner + labels it burns in, or the one-line
-   reason it is raw-only) · **the exact write plan** (every intended write, in order, with its
-   target route) · the explicit note that **nothing has been written yet**.
+   reason it is raw-only, and any `droppedDuplicateAttachments`) · **the exact write plan**
+   (every intended write, in order, with its target route) · the explicit note that
+   **nothing has been written yet**. A batch is one screen and one approval.
 3. **One approval.** On the user's "yes":
    ```
    node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js --spec <spec>.json --execute
@@ -232,9 +240,11 @@ has exactly one interaction: the approval.
    On anything else: stop — zero writes. The write order inside `--execute` is fixed and
    fail-closed — on ADO: re-validate → upload attachments → create Bug → link parent →
    one json-patch setting ReproSteps + evidence relations; on Jira: re-validate → create
-   Bug → attach ×N → link story (the On Jira section). First failure stops the sequence.
+   Bug → attach ×N → link story (the On Jira section). First failure stops the sequence;
+   a batch also stops at its first unfinished bug.
 4. **Render the ledger.** Report every intended write as done (ID + URL) or not-done
-   (reason), straight from the ledger JSON. A partial failure is reported as a **failure**
+   (reason), straight from the ledger JSON — per bug in a batch, naming every `not-run`
+   bug, plus `recorded` / `recordError`. A partial failure is reported as a **failure**
    with the exact board state — e.g. *"Bug #4711 was created (…/edit/4711) but the parent
    link was not added: <server message>. Nothing was retried; remediation is your call on
    the board."* Never soften a partial write into a success. If the failure JSON carries
@@ -242,33 +252,10 @@ has exactly one interaction: the approval.
 
 ## Spec JSON shape (for create-bug.js)
 
-```json
-{
-  "title": "Concise defect statement",
-  "severity": "2 - High",
-  "priority": 1,
-  "parentStoryId": 0,
-  "assignedTo": "{{ASSIGNEE_EMAIL}}",
-  "summary": "One-line summary shown in the Repro header",
-  "steps": ["Step 1", "Step 2", "Step 3"],
-  "expected": "What should happen",
-  "actual": "What actually happened",
-  "environment": "{{ENVIRONMENT}}",
-  "bugCategory": "{{BUG_CATEGORY}}",
-  "areaPath": "{{AREA_PATH}}",
-  "iterationPath": "{{ITERATION_PATH}}",
-  "testConfig": "Windows 11 / Chrome",
-  "timestamp": "1/1/2026 3:00 PM",
-  "attachments": ["executions/.../screenshots/ERROR.png"]
-}
-```
-
-- `severity` / `priority` come from the gate (recommendation approved or user's pick) and
-  are validated against the **project's** picklists — the script never invents them.
-- `areaPath` / `iterationPath` default to the parent story's when omitted.
-- Flags: `--allow-duplicate` (after the user's explicit go-ahead), `--no-screenshots`
-  (deliberate, user-confirmed evidence waiver), `--force` (attachment structural-check
-  override), `--refresh-fields` (rebuild the field cache).
+The keys, a full example per tracker, and the flags are in
+`${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/spec-shape.md`. Read it before
+writing or editing a spec by hand. Severity and priority come from the gate and are
+validated against the project's real values; the script never invents them.
 
 ## Notes
 

@@ -29,9 +29,9 @@ the same shape is:
    - `site` — your Jira Cloud site: a bare name becomes `https://<name>.atlassian.net`, a
      full URL is used as-is. `project` — the project **key** (e.g. `PROJ`).
    - Optional: `board` (steers sprint discovery when more than one sprint is open),
-     `assignee` (default assignee email(s), comma-separated), and the documented overrides
-     `storyType` (default `Story`), `subtaskType`, `bugLinkType`, `storyPointsField`,
-     `acceptanceCriteriaField`.
+     `assignee` (default assignee email(s), comma-separated, or `me`), and the documented
+     overrides `storyType` (default `Story`), `subtaskType`, `bugLinkType`, `bugIssueType`,
+     `bugLinkMode`, `storyPointsField`, `acceptanceCriteriaField`.
    - There is **no `.env` fallback for these non-secrets** — they live in the config block
      only.
 
@@ -129,12 +129,41 @@ attaches files to an existing issue: **create Bug → attach screenshots → lin
 shown in the plan you approve. The bug's repro (summary, steps, expected/actual,
 environment) is composed as rich ADF; `priority` is validated against your project's real
 priority **names**; a severity-like **custom** field is used only when your Bug screen has
-one — otherwise severity is omitted and the plan says so. The bug links to its story via
-the configured/chosen issue link type. A partial failure names the created key, which
+one — otherwise severity is optional, omitted, and the plan says so. The bug links to its
+story via the configured/chosen issue link type. A partial failure names the created key, which
 attachments landed, and the link state — nothing is retried or cleaned up silently.
 When the project has playwright-cli, each screenshot is attached with an annotated copy
 ahead of it (red box and label on the defect, a one-line summary banner), exactly as on
-Azure DevOps.
+Azure DevOps. Filing several bugs at once, building them from the run record, uploading a
+repeated screenshot once, and writing the filed keys back into the run also work as on
+Azure DevOps (see [Several bugs at once](./azure-devops.md#walkthrough-filing-a-bug-after-a-run)).
+
+**Bugs as sub-tasks of the story.** If your team files bugs under the story (a sub-task
+type, often a custom one such as `Sub-bug`), set both keys in the `jira` block:
+
+```json
+"bugIssueType": "Sub-bug",
+"bugLinkMode": "parent"
+```
+
+The plan becomes **create the sub-task with the story as parent → attach screenshots**, with
+no issue link. The type must be a sub-task type in your project; otherwise the dry run stops
+and lists the sub-task types you have. The default (`bugLinkMode: "issueLink"`) keeps the
+behaviour above.
+
+**Assignee.** Jira assigns by account, not by email, and some users hide their email in
+their Atlassian profile, so an email search can find nobody. Instead of an email you can
+give:
+
+| Value | Who gets the bug |
+|---|---|
+| `me` | The owner of the API token in `.env` |
+| `story-assignee` | Whoever the parent story is assigned to (blocks if nobody is) |
+| `unassigned` | Nobody |
+| an accountId (or `accountId:<id>` for any id format) | That account, checked to exist first |
+
+Every value is resolved before the approval screen, and the screen shows the person's
+name. An email or name that matches nobody, or several people, stops the dry run.
 
 ### Field validation & the cache
 

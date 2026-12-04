@@ -12,6 +12,7 @@ Non-secret settings live in the `jira` block of the consumer's `config/project.j
 `site` (bare name → `https://<name>.atlassian.net`, or a full URL used as-is), `project`
 (the KEY, e.g. `PROJ`), optional `board`, `assignee` (comma-separated emails), and the
 documented overrides `storyType` (default `Story`), `subtaskType`, `bugLinkType`,
+`bugIssueType` (default `Bug`), `bugLinkMode` (`issueLink` default | `parent`),
 `storyPointsField`, `acceptanceCriteriaField`. Credentials are `JIRA_EMAIL` +
 `JIRA_API_TOKEN` in `.env` (an API token from id.atlassian.com) — the scripts read them
 themselves and send `Basic base64(email:token)` in the Authorization header only. Never
@@ -28,7 +29,7 @@ Jira fields are flat ids, not ADO reference names. The scripts send and read:
 | Type | `issuetype` |
 | Description | `description` (ADF on write; read `renderedFields.description` — HTML) |
 | Environment (Bug) | `environment` (ADF; only when the Bug screen has it) |
-| Assignee | `assignee: { accountId }` — **emails do not work**; the scripts resolve email → accountId via user search once per run and show the result on the consolidated screen |
+| Assignee | `assignee: { accountId }` — **emails do not work**; the scripts resolve email → accountId via user search once per run and show the result on the consolidated screen. A user's profile can hide the email, so the search finds nobody: bug filing also accepts `me` (`GET /myself`), `story-assignee`, `unassigned` and a raw accountId (checked with `GET /user?accountId=`) |
 | Priority | `priority: { name }` — a NAME (`High`), not an ADO-style number; validated against the project's real names |
 | Estimates | `timetracking: { originalEstimate: "2h", remainingEstimate: "2h" }` — Jira duration format; the REST API writes it only when the field is on the screen (see "Project prerequisites" for the three hours modes) |
 | Labels | `labels: ["testing"]` (the estimation flow's Activity=Testing analog) |
@@ -50,6 +51,22 @@ and structured bodies (bug repro, test-artifact step lists) are built from spec 
 **Never hand-compose ADF JSON.** On reads, every `getWorkItem` requests
 `expand=renderedFields`: interpret `renderedFields.<field>` (server-rendered HTML — the
 same shape ADO reads have) instead of parsing raw ADF.
+
+### How text looks on the board
+
+| What you write | What Jira shows | Why |
+|---|---|---|
+| `# Steps` or `1. Open` in a plain string (comment, spec text) | Exactly `# Steps` / `1. Open`, as plain text | Plain strings are literal: no markdown or wiki markup is parsed. Never write markdown expecting formatting; structure comes from the script's builders. |
+| The bug repro's section titles (Summary, Steps, Expected Result, Actual Result, Test Configuration) | Level-3 headings, larger than body text | Built that way on purpose, so the sections stand out. |
+| Text pasted into Jira's own editor with a leading `#` | A heading in large font | That is the web editor's markdown shortcut. It does not apply to the scripts' writes. |
+
+### Attachments are confirmed by the server
+
+Jira attaches a file to an existing issue and answers with the attachment record. The
+adapter treats an answer with no record (no attachment `id`) as a **failed** upload, so the
+ledger never shows an attachment as done when the board has none. A file over the site's
+attachment size limit fails the same way, with the server's message in the ledger. For very
+large full-page captures, a JPEG copy keeps the evidence and stays far below any limit.
 
 ## JQL and the current sprint
 
