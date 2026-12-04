@@ -29,11 +29,12 @@ hardcoded in the skill:
 | `{{AREA_PATH}}` | Area Path | `azure.areaPath` → `AZURE_AREA_PATH` or inherited from the parent story |
 | `{{ITERATION_PATH}}` | Iteration Path | `azure.iterationPath` → `AZURE_ITERATION_PATH` or inherited from the parent story |
 | `{{TEMPLATE_BUG_ID}}` | Reference bug the template mirrors | `azure.bugTemplateId` → `AZURE_BUG_TEMPLATE_ID` (optional) |
-| `{{ASSIGNEE_EMAIL}}` | Bug assignee options | `azure.assignee` → `AZURE_ASSIGNEE` · `jira.assignee` (comma-separated) |
+| `{{ASSIGNEE_EMAIL}}` | Bug assignee options. Jira also takes `me`, `story-assignee`, `unassigned` or an accountId | `azure.assignee` → `AZURE_ASSIGNEE` · `jira.assignee` (comma-separated) |
 | `{{TEST_PLAN_ID}}` / `{{TEST_SUITE_ID}}` | Related test plan / suite (ADO only) | `azure.testPlanId` → `AZURE_TEST_PLAN_ID` |
 | `{{ENVIRONMENT}}` / `{{BUG_CATEGORY}}` | Custom picklist fields | `azure.environment` / `azure.bugCategory` or the run's environment |
 | `{{JIRA_SITE}}` / `{{JIRA_PROJECT}}` | Jira site (URL or bare name) / project KEY | `jira.site` / `jira.project` (`config/project.json`) |
-| `{{LINK_TYPE}}` | Bug→story issue link type (Jira) | `jira.bugLinkType` → the Phase-B bundle (live options, `Relates` recommended) |
+| `{{LINK_TYPE}}` | Bug→story issue link type (Jira, link mode `issueLink`) | `jira.bugLinkType` → the Phase-B bundle (live options, `Relates` recommended) |
+| `{{BUG_ISSUE_TYPE}}` / `{{LINK_MODE}}` | Jira issue type to create, and how it joins the story: `issueLink` or `parent` (a sub-task type under the story) | `jira.bugIssueType` (default `Bug`) / `jira.bugLinkMode` (default `issueLink`) |
 
 Credentials are read from `.env` by the bundled scripts themselves — ADO: the **PAT**
 (`AZURE_PAT`, legacy `AZURE_DEVOPS_EXT_PAT` / `AZURE_DEVOPS_PAT`); Jira: `JIRA_EMAIL` +
@@ -63,6 +64,8 @@ user conversation.
 - `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/annotate-image.js` — draws the
   defect box, label and summary banner onto a copy of a screenshot (local, no tracker
   access; renders through the project's playwright-cli).
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/jira.md` — the bug-filing
+  deltas on Jira. Read it before the first Jira filing.
 - `${CLAUDE_PLUGIN_ROOT}/references/tracker/jira-boards.md` — the shared Jira knowledge
   (field ids, ADF, link semantics, known limitations); `ado-boards.md` is the ADO twin.
 
@@ -82,37 +85,20 @@ accepted), re-run the validating script with `--refresh-fields`; a stale-cache r
 comes back with the real current options and `cacheStale: true` — surface those options,
 never substitute a value silently.
 
-## On Jira (design §5.7 — same gate, inverted write order)
+## On Jira (same gate, inverted write order)
 
-The workflow, gate, ledger, and evidence discipline are identical; these are the Jira
-deltas, all owned by `create-bug.js`:
+Read `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/jira.md` before the first
+Jira filing: write order, issue type and link mode (`issueLink` or a sub-task under the
+story), severity, assignee keywords, and spec keys. The judgment lines stay here:
 
-- **The write order inverts around the attachment step**: Jira attaches to an *existing*
-  issue, so `--execute` runs **create Bug → attach ×N → link story** (ADO uploads first,
-  then relates). The inversion is visible in the plan the user approves, and a partial
-  failure still names the created key and exactly which attachments landed.
-- **Severity (explicit ask-don't-substitute line)**: Severity is not a standard Jira field.
-  A severity-like **custom** field is used only when the project's Bug screen has one
-  (cache discovery by name). When it is **absent**, severity is **omitted** from the Jira
-  spec and the consolidated screen says so — priority (a NAME, e.g. `High`, validated
-  against the project's real names) still carries the impact recommendation. Never invent
-  a severity field.
-- **Bug→story link**: Jira has no parent link for a Bug under a story, so the link is an
-  **issue link**. `jira.bugLinkType` pins the type; when unset, the choice joins the ONE
-  Phase-B bundle with the site's real options read live (`Relates` recommended). The chosen
-  link always appears on the consolidated screen — never invented, never silent.
-- **Test-case actions (explicit inform-first lines)**: Jira has no test-plan/run APIs and
-  no Tested-By link (`testPlans`/`testRuns: false`). Inform the user of that gap **upfront**
-  and offer only what exists: **skip (default)**, or — if the project created test
-  artifacts via `/design-test` — **link the bug to that artifact** with the same
-  issue-link mechanism, explicitly chosen on the screen; never a silent substitute. Do not
-  invoke `testplan.js` against a Jira config (it refuses with exit 2).
-- No server-side `validateOnly` exists on Jira — the createmeta cache + required-field
-  checks carry pre-gate validation; the dry-run JSON says
-  `validateOnly: 'unsupported-on-jira'` so the screen is honest about what was proven.
-- Spec keys on Jira: `parentStoryId` takes the issue KEY (e.g. `PROJ-9`), and an optional
-  `linkType` carries the bundle's choice when `jira.bugLinkType` is unset. Area/iteration
-  and test-plan keys have no Jira meaning and are ignored.
+- Show the issue type, the link mode, the link type and the resolved assignee on the
+  consolidated screen. Never invent any of them; offer the options a block carries.
+- Never invent a severity field. When the create screen has none, say on the screen that
+  severity is omitted.
+- Never guess an assignee. When an email matches nobody, offer `me`, `story-assignee`,
+  `unassigned` or an accountId in the Phase-B bundle.
+- Tell the user upfront that Jira has no test plans. Offer only skip (the default) or a
+  link to a `/design-test` artifact; never run `testplan.js` against Jira.
 
 ## Hard constraints (never violate — these are the point of the skill)
 
@@ -123,7 +109,8 @@ deltas, all owned by `create-bug.js`:
    approval interaction sits between the user's filing request and the board writes.
 3. **One link type only:** on ADO, User Story → (parent) → Bug
    (`System.LinkTypes.Hierarchy-Reverse`); on Jira, exactly the ONE configured/chosen issue
-   link type to the story. No related / duplicate / any other extra link. Never edit the
+   link type to the story, or in link mode `parent` the story as the sub-task's parent
+   and no link. No related / duplicate / any other extra link. Never edit the
    User Story itself.
 4. **Never edit a Test Plan / Suite / Test Case** except the two explicit, user-chosen
    actions: record a *Failed outcome* on an existing case, or create a new case.
@@ -196,8 +183,8 @@ all open questions at once — never a series of separate questions:
 
 - severity + priority, only when the impact is too ambiguous for a confident
   recommendation (recommended option first, alternatives listed);
-- assignee (configured options + "other"), only when config gives none or several with no
-  steer;
+- assignee (configured options + "other"; on Jira also `me` and `unassigned`), only when
+  config gives none or several with no steer — never guess an email for the user;
 - parent story ID, only when unresolvable from the ask/run;
 - test-case decision: link-existing / create-new / skip, only when unresolvable;
 - evidence exceptions (a screenshot flagged irrelevant in Pass 2).

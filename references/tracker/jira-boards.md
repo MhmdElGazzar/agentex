@@ -12,6 +12,7 @@ Non-secret settings live in the `jira` block of the consumer's `config/project.j
 `site` (bare name → `https://<name>.atlassian.net`, or a full URL used as-is), `project`
 (the KEY, e.g. `PROJ`), optional `board`, `assignee` (comma-separated emails), and the
 documented overrides `storyType` (default `Story`), `subtaskType`, `bugLinkType`,
+`bugIssueType` (default `Bug`), `bugLinkMode` (`issueLink` default | `parent`),
 `storyPointsField`, `acceptanceCriteriaField`. Credentials are `JIRA_EMAIL` +
 `JIRA_API_TOKEN` in `.env` (an API token from id.atlassian.com) — the scripts read them
 themselves and send `Basic base64(email:token)` in the Authorization header only. Never
@@ -28,7 +29,7 @@ Jira fields are flat ids, not ADO reference names. The scripts send and read:
 | Type | `issuetype` |
 | Description | `description` (ADF on write; read `renderedFields.description` — HTML) |
 | Environment (Bug) | `environment` (ADF; only when the Bug screen has it) |
-| Assignee | `assignee: { accountId }` — **emails do not work**; the scripts resolve email → accountId via user search once per run and show the result on the consolidated screen |
+| Assignee | `assignee: { accountId }` — **emails do not work**; the scripts resolve email → accountId via user search once per run and show the result on the consolidated screen. A user's profile can hide the email, so the search finds nobody: bug filing also accepts `me` (`GET /myself`), `story-assignee`, `unassigned` and a raw accountId (checked with `GET /user?accountId=`) |
 | Priority | `priority: { name }` — a NAME (`High`), not an ADO-style number; validated against the project's real names |
 | Estimates | `timetracking: { originalEstimate: "2h", remainingEstimate: "2h" }` — Jira duration format; the REST API writes it only when the field is on the screen (see "Project prerequisites" for the three hours modes) |
 | Labels | `labels: ["testing"]` (the estimation flow's Activity=Testing analog) |
