@@ -124,6 +124,8 @@ function resolveConfig(cwd) {
     storyType: val('storyType') || 'Story',
     subtaskType: val('subtaskType'),
     bugLinkType: val('bugLinkType'),
+    bugIssueType: val('bugIssueType'),
+    bugLinkMode: val('bugLinkMode'),
     storyPointsField: val('storyPointsField'),
     acceptanceCriteriaField: val('acceptanceCriteriaField'),
     apiVersion: '3',
@@ -421,6 +423,17 @@ function createAdapter({ cwd = process.cwd(), fetch: fetchImpl, timeoutMs = DEFA
     async findUser(query) {
       const res = await request('findUser', 'GET', api(`user/search?query=${encodeURIComponent(query)}`));
       return Array.isArray(res) ? res : [];
+    },
+
+    // The account the API token belongs to — the assignee keyword "me".
+    async currentUser() {
+      return request('currentUser', 'GET', api('myself'));
+    },
+
+    // One user by accountId — confirms a raw accountId exists before a write
+    // carries it.
+    async getUser(accountId) {
+      return request('getUser', 'GET', api(`user?accountId=${encodeURIComponent(accountId)}`));
     },
 
     async listLinkTypes() {

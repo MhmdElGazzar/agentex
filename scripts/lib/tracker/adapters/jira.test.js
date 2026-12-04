@@ -333,6 +333,20 @@ const SUBTASK_FIELDS = {
     assert.ok(f.calls.some((c) => c.url.includes('query=qa%40example.com')));
   });
 
+  await test('currentUser / getUser hit /myself and /user?accountId= (reads only); bug-filing config keys resolve', async () => {
+    const f = fakeFetch([
+      { match: '/rest/api/3/myself', json: { accountId: 'acc-me', displayName: 'Token Owner' } },
+      { match: '/rest/api/3/user?accountId=', json: { accountId: 'acc-2', displayName: 'Teammate' } },
+    ]);
+    const a = createAdapter({ cwd: proj({ jiraExtra: { bugIssueType: 'Sub-bug', bugLinkMode: 'parent' } }), fetch: f });
+    assert.strictEqual((await a.currentUser()).accountId, 'acc-me');
+    assert.strictEqual((await a.getUser('acc-2')).displayName, 'Teammate');
+    assert.ok(f.calls.some((c) => c.url === `${BASE}/rest/api/3/user?accountId=acc-2`));
+    assert.ok(f.calls.every((c) => c.method === 'GET'));
+    assert.strictEqual(a.config.bugIssueType, 'Sub-bug');
+    assert.strictEqual(a.config.bugLinkMode, 'parent');
+  });
+
   await test('listEditFields normalizes editmeta (per-issue update validation route; never cached)', async () => {
     const f = fakeFetch([{
       match: '/rest/api/3/issue/PROJ-4/editmeta',

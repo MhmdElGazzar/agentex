@@ -34,9 +34,18 @@
 //   --execute 0 = every intended write done | 1 = partial/failed (see ledger)
 //             | 2 = refused before any write
 //
-// Flags: --spec <file.json> (required), --execute, --allow-duplicate,
+// Flags: --spec <file.json> (one bug) OR --specs <a.json,b.json> (a batch: one
+//        combined JSON line; --execute stops at the first bug that does not
+//        finish cleanly), --execute, --allow-duplicate (one bug only; refused in
+//        a batch, where each approved duplicate is "allowDuplicate": true in
+//        that bug's spec),
 //        --no-screenshots (deliberate evidence waiver), --force (attachment
 //        structural-check override), --refresh-fields (rebuild the field cache).
+//
+// Attachments with identical bytes are attached once; the dropped copies are
+// listed as validation.droppedDuplicateAttachments. A spec built by
+// specs-from-run.js carries `source`; after a successful create the filed key
+// is recorded in that run (run-summary.json defects[].filed + bugs/bug-list.md).
 //
 // Spec JSON shape — see SKILL.md. Required: title, severity, priority,
 // parentStoryId, assignedTo, summary, steps, expected, actual. Severity and
@@ -46,6 +55,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const LIB = path.join(__dirname, '..', '..', '..', 'scripts', 'lib', 'tracker');
 const { resolveTracker, TrackerError } = require(path.join(LIB, 'index.js'));
 const fieldCache = require(path.join(LIB, 'cache.js'));
@@ -155,17 +165,95 @@ function buildReproAdf(spec) {
   );
 }
 
+// Assignee keywords (Jira only). Anything else is an email, a name, or a raw
+// accountId — always resolved against the site, never sent unverified.
+const ASSIGNEE_KEYWORDS = ['me', 'unassigned', 'story-assignee'];
+const LINK_MODES = ['issueLink', 'parent'];
+const ACCOUNT_ID = /^(\d+:[0-9a-f-]{36}|[0-9a-f]{24})$/i;
+
+// Resolve spec.assignedTo to { accountId, displayName, resolvedFrom } or a
+// block. Fails closed on every read error: nothing is ever assigned blind.
+async function resolveJiraAssignee(adapter, raw, parentFields) {
+  const value = String(raw || '').trim();
+  const key = value.toLowerCase();
+  if (key === 'unassigned') return { assignee: { accountId: null, resolvedFrom: 'unassigned' } };
+  if (key === 'story-assignee') {
+    const a = parentFields && parentFields.assignee;
+    if (!a || !a.accountId) {
+      return { block: { reason: 'story-has-no-assignee', message: 'assignee "story-assignee" was chosen, but the parent story has no assignee — ask the user for another assignee' } };
+    }
+    return { assignee: { accountId: a.accountId, displayName: a.displayName || null, resolvedFrom: 'story-assignee' } };
+  }
+  try {
+    if (key === 'me') {
+      const me = await adapter.currentUser();
+      if (!me || !me.accountId) throw new Error('GET /myself returned no accountId');
+      return { assignee: { accountId: me.accountId, displayName: me.displayName || null, resolvedFrom: 'me' } };
+    }
+    // An accountId: either an explicit "accountId:<id>" (any format), or a bare
+    // value in one of the two shapes Jira Cloud issues.
+    const prefixed = /^accountid:/i.test(value);
+    const id = prefixed ? value.slice('accountId:'.length).trim() : value;
+    if (prefixed && !id) {
+      return { block: { reason: 'assignee-not-found', message: 'assignee "accountId:" carries no accountId' } };
+    }
+    if (prefixed || ACCOUNT_ID.test(value)) {
+      let u = null;
+      try { u = await adapter.getUser(id); }
+      catch (e) { if (e.status !== 404) throw e; }
+      if (!u || !u.accountId) {
+        return { block: { reason: 'assignee-not-found', message: `no Jira user has accountId "${id}"` } };
+      }
+      return { assignee: { accountId: u.accountId, displayName: u.displayName || null, resolvedFrom: 'accountId' } };
+    }
+    const users = await adapter.findUser(value);
+    const exact = users.filter((u) => String(u.emailAddress || '').toLowerCase() === key);
+    const pool = exact.length ? exact : users;
+    if (pool.length === 1) {
+      return { assignee: { accountId: pool[0].accountId, displayName: pool[0].displayName || null, resolvedFrom: 'search' } };
+    }
+    return {
+      block: {
+        reason: pool.length === 0 ? 'assignee-not-found' : 'assignee-ambiguous',
+        ...(pool.length ? { options: pool.map((u) => ({ accountId: u.accountId, displayName: u.displayName })) } : {}),
+        message: pool.length === 0
+          ? `no Jira user matches "${value}" — Jira assigns by accountId, so an unresolvable email blocks (fails closed). ` +
+            'The email may be hidden by the user\'s profile visibility: use "me", "story-assignee", "unassigned" or an accountId'
+          : `${pool.length} Jira users match "${value}" — ask the user which accountId, never pick silently`,
+      },
+    };
+  } catch (e) {
+    return { block: { reason: 'assignee-resolution-failed', message: `the assignee read failed — refusing to assign blind (fails closed): ${e.message}` } };
+  }
+}
+
 async function runJiraBug(adapter, spec, args, cwd) {
   const mode = args.execute ? 'executed' : 'plan';
   const cfg = adapter.config;
   const blocked = [];
   const validation = {};
 
+  // 0) what to create and how it hangs off the story: spec overrides config;
+  //    the defaults keep the historic shape (a Bug + one issue link).
+  const issueType = (spec.issueType && String(spec.issueType).trim()) || cfg.bugIssueType || 'Bug';
+  const linkMode = (spec.linkMode && String(spec.linkMode).trim()) || cfg.bugLinkMode || 'issueLink';
+  validation.issueType = issueType;
+  validation.linkMode = linkMode;
+  if (!LINK_MODES.includes(linkMode)) {
+    blocked.push({
+      reason: 'invalid-link-mode', value: linkMode, options: LINK_MODES,
+      message: `link mode "${linkMode}" is not one of ${LINK_MODES.join(' | ')} (jira.bugLinkMode / spec.linkMode)`,
+    });
+  }
+  const parentMode = linkMode === 'parent';
+
   // 1) parent story: exists and IS the configured story type.
   let storyKey = spec.parentStoryId;
+  let parentFields = {};
   try {
     const wi = await adapter.getWorkItem(spec.parentStoryId);
     const f = (wi && wi.fields) || {};
+    parentFields = f;
     storyKey = wi.key || spec.parentStoryId;
     validation.parent = {
       id: storyKey, type: (f.issuetype || {}).name || null,
@@ -183,71 +271,71 @@ async function runJiraBug(adapter, spec, args, cwd) {
 
   // 2) duplicate check — FAILS CLOSED (exact-title semantics via the adapter).
   try {
-    const dupes = await adapter.findByTitle('Bug', spec.title);
+    const dupes = await adapter.findByTitle(issueType, spec.title);
     validation.duplicates = dupes;
     if (dupes.length && !args['allow-duplicate']) {
       blocked.push({
         reason: 'duplicate-title', ids: dupes,
-        message: `${dupes.length} existing Bug(s) share this exact title (${dupes.join(', ')}) — confirm with the user, then pass --allow-duplicate`,
+        message: `${dupes.length} existing ${issueType}(s) share this exact title (${dupes.join(', ')}) — confirm with the user, then pass --allow-duplicate`,
       });
     }
   } catch (e) {
     blocked.push({ reason: 'dup-check-failed', message: `duplicate check failed — refusing to file blind (fails closed): ${e.message}` });
   }
 
-  // 3) the Bug type must exist here (validated against the real types).
+  // 3) the issue type must exist here, and fit the link mode: Jira accepts a
+  //    story as parent only for a sub-task type (validated against the real types).
   let issueTypes = [];
   try { issueTypes = await adapter.listIssueTypes(); }
   catch (e) { blocked.push({ reason: 'issue-types-unavailable', message: `the project's issue types could not be read: ${e.message}` }); }
-  if (issueTypes.length && !issueTypes.some((t) => t.name === 'Bug')) {
+  const typeMeta = issueTypes.find((t) => t.name === issueType);
+  if (issueTypes.length && !typeMeta) {
     blocked.push({
-      reason: 'no-bug-type', options: issueTypes.map((t) => t.name),
-      message: `this project has no "Bug" issue type — real types: ${issueTypes.map((t) => t.name).join(', ')}. Fix on Jira: add the Bug type to the project (see references/tracker/jira-boards.md, "Project prerequisites")`,
+      reason: issueType === 'Bug' ? 'no-bug-type' : 'issue-type-not-found', options: issueTypes.map((t) => t.name),
+      message: `this project has no "${issueType}" issue type — real types: ${issueTypes.map((t) => t.name).join(', ')}. ` +
+        'Fix jira.bugIssueType, or add the type on Jira (see references/tracker/jira-boards.md, "Project prerequisites")',
+    });
+  } else if (typeMeta && parentMode && !typeMeta.subtask) {
+    blocked.push({
+      reason: 'type-not-subtask', options: issueTypes.filter((t) => t.subtask).map((t) => t.name),
+      message: `link mode "parent" needs a sub-task issue type, and "${issueType}" is not one — Jira only accepts a story as the parent of a sub-task. ` +
+        'Choose a sub-task type, or use link mode "issueLink"',
+    });
+  } else if (typeMeta && !parentMode && typeMeta.subtask) {
+    blocked.push({
+      reason: 'subtask-needs-parent',
+      message: `"${issueType}" is a sub-task type, so Jira requires a parent — set jira.bugLinkMode to "parent"`,
     });
   }
 
-  // 4) assignee email -> accountId (O5) — carried into the plan, never invented.
-  const assignee = String(spec.assignedTo || '').trim();
+  // 4) assignee -> accountId (O5) — carried into the plan, never invented.
   let accountId = null;
-  if (assignee) {
-    try {
-      const users = await adapter.findUser(assignee);
-      const exact = users.filter((u) => String(u.emailAddress || '').toLowerCase() === assignee.toLowerCase());
-      const pool = exact.length ? exact : users;
-      if (pool.length === 1) accountId = pool[0].accountId;
-      else {
-        blocked.push({
-          reason: pool.length === 0 ? 'assignee-not-found' : 'assignee-ambiguous',
-          ...(pool.length ? { options: pool.map((u) => ({ accountId: u.accountId, displayName: u.displayName })) } : {}),
-          message: pool.length === 0
-            ? `no Jira user matches "${assignee}" — Jira assigns by accountId, so an unresolvable email blocks (fails closed)`
-            : `${pool.length} Jira users match "${assignee}" — ask the user which accountId, never pick silently`,
-        });
-      }
-    } catch (e) {
-      blocked.push({ reason: 'assignee-resolution-failed', message: `the email→accountId read failed — refusing to assign blind (fails closed): ${e.message}` });
-    }
+  const resolved = await resolveJiraAssignee(adapter, spec.assignedTo, parentFields);
+  if (resolved.block) blocked.push(resolved.block);
+  else {
+    accountId = resolved.assignee.accountId;
+    validation.assignee = resolved.assignee;
   }
   validation.assigneeAccountId = accountId;
 
-  // 5) createmeta cache (Bug screen): priority against the REAL names; the
-  //    severity-like custom field discovered by display name — used only when
-  //    the screen has one (absent → omitted, said on the screen).
+  // 5) createmeta cache (the chosen type's create screen): priority against the
+  //    REAL names; the severity-like custom field discovered by display name —
+  //    used only when the screen has one (absent → omitted, said on the screen).
   let cacheInfo = null; let fieldMap = {};
   try {
-    cacheInfo = await fieldCache.ensure(cwd, adapter, { types: ['Bug'], refresh: Boolean(args['refresh-fields']) });
-    fieldMap = (cacheInfo.cache.types.Bug && cacheInfo.cache.types.Bug.fields) || {};
+    cacheInfo = await fieldCache.ensure(cwd, adapter, { types: [issueType], refresh: Boolean(args['refresh-fields']) });
+    fieldMap = (cacheInfo.cache.types[issueType] && cacheInfo.cache.types[issueType].fields) || {};
   } catch (e) {
     blocked.push({ reason: 'field-cache-failed', message: `field metadata could not be read: ${e.message}` });
   }
   if (cacheInfo) {
-    for (const r of fieldCache.validateValues(cacheInfo.cache, 'Bug', [{ field: 'priority', value: spec.priority }])) {
+    for (const r of fieldCache.validateValues(cacheInfo.cache, issueType, [{ field: 'priority', value: spec.priority }])) {
       if (r.ok) continue;
       blocked.push({
         reason: r.reason, field: r.field, value: r.value,
         ...(r.allowedValues ? { allowedValues: r.allowedValues } : {}),
         message: r.reason === 'field-not-on-type'
-          ? `field ${r.field} does not exist on this project's Bug create screen`
+          ? `field ${r.field} does not exist on this project's ${issueType} create screen`
           : `"${r.value}" is not a valid value for ${r.field} — valid: ${r.allowedValues.join(' | ')} (Jira priorities are names, not numbers)`,
       });
     }
@@ -258,7 +346,16 @@ async function runJiraBug(adapter, spec, args, cwd) {
     const candidates = all.filter((f) => /severity/i.test(String(f.name || '')));
     severityFieldId = (candidates.find((f) => fieldMap[f.id]) || {}).id || null;
   } catch { /* discovery unavailable — treated as absent, said below */ }
-  if (severityFieldId) {
+  const hasSeverity = !(spec.severity === undefined || spec.severity === null || spec.severity === '');
+  if (severityFieldId && !hasSeverity) {
+    // The screen HAS a severity field, so the value is required — never inferred.
+    const meta = fieldMap[severityFieldId] || {};
+    blocked.push({
+      reason: 'missing-required-field', field: 'severity', ...(meta.allowedValues ? { allowedValues: meta.allowedValues } : {}),
+      message: `this project's ${issueType} screen has a severity field (${severityFieldId}), so spec.severity is required — ask the user, never infer it`,
+    });
+    validation.severity = { field: severityFieldId, value: null };
+  } else if (severityFieldId) {
     const meta = fieldMap[severityFieldId] || {};
     if (meta.allowedValues && !meta.allowedValues.some((v) => String(v).trim() === String(spec.severity).trim())) {
       blocked.push({
@@ -270,30 +367,35 @@ async function runJiraBug(adapter, spec, args, cwd) {
   } else {
     validation.severity = {
       omitted: true,
-      note: 'no severity-like field on this project\'s Bug screen — severity is omitted from the Jira create ' +
+      note: `no severity-like field on this project's ${issueType} screen — severity is omitted from the Jira create ` +
         '(say so on the consolidated screen); priority still carries the recommendation',
     };
   }
   if (spec.environment && !fieldMap.environment) {
-    validation.environmentNote = 'the environment field is not on this project\'s Bug screen — omitted from the create';
+    validation.environmentNote = `the environment field is not on this project's ${issueType} screen — omitted from the create`;
   }
 
-  // 6) bug→story link type: spec/config, LIVE options, Relates recommended (A-3).
-  let linkType = (spec.linkType && String(spec.linkType).trim()) || cfg.bugLinkType || null;
-  let liveTypes = null;
-  try { liveTypes = (await adapter.listLinkTypes()).map((l) => l.name); } catch { /* options unavailable */ }
-  if (!linkType) {
-    blocked.push({
-      reason: 'missing-link-type',
-      ...(liveTypes ? { options: liveTypes } : {}),
-      message: 'no bug→story link type chosen — Jira has no parent link for a Bug under a story, so the link is an issue link; ' +
-        'ask the user in the ONE bundle round ("Relates" is the recommended default) or set jira.bugLinkType in config/project.json',
-    });
-  } else if (liveTypes && !liveTypes.includes(linkType)) {
-    blocked.push({
-      reason: 'link-type-not-found', options: liveTypes,
-      message: `link type "${linkType}" is not one of this site's issue link types (${liveTypes.join(', ')}) — never invented`,
-    });
+  // 6) bug→story link. Parent mode: the story rides fields.parent on the create,
+  //    so no link type is involved. Issue-link mode: spec/config type, checked
+  //    against the LIVE options, Relates recommended (A-3).
+  let linkType = null;
+  if (!parentMode) {
+    linkType = (spec.linkType && String(spec.linkType).trim()) || cfg.bugLinkType || null;
+    let liveTypes = null;
+    try { liveTypes = (await adapter.listLinkTypes()).map((l) => l.name); } catch { /* options unavailable */ }
+    if (!linkType) {
+      blocked.push({
+        reason: 'missing-link-type',
+        ...(liveTypes ? { options: liveTypes } : {}),
+        message: 'no bug→story link type chosen — in link mode "issueLink" the bug is joined to the story by an issue link; ' +
+          'ask the user in the ONE bundle round ("Relates" is the recommended default) or set jira.bugLinkType in config/project.json',
+      });
+    } else if (liveTypes && !liveTypes.includes(linkType)) {
+      blocked.push({
+        reason: 'link-type-not-found', options: liveTypes,
+        message: `link type "${linkType}" is not one of this site's issue link types (${liveTypes.join(', ')}) — never invented`,
+      });
+    }
   }
   validation.linkType = linkType;
 
@@ -328,11 +430,13 @@ async function runJiraBug(adapter, spec, args, cwd) {
     description: buildReproAdf(spec),
     ...(spec.environment && fieldMap.environment ? { environment: spec.environment } : {}),
     priority: { name: String(spec.priority) },
-    ...(severityFieldId
+    ...(severityFieldId && hasSeverity
       ? { [severityFieldId]: (fieldMap[severityFieldId] && fieldMap[severityFieldId].allowedValues) ? { value: spec.severity } : spec.severity }
       : {}),
     ...(accountId ? { assignee: { accountId } } : {}),
   };
+  // Parent mode: the story is the sub-task's parent, set inside the create body.
+  const relations = parentMode ? [{ rel: 'parent', targetId: storyKey }] : [];
 
   const cacheOut = cacheInfo
     ? { file: cacheInfo.file, rebuilt: cacheInfo.rebuilt, builtAt: cacheInfo.cache.builtAt, ...(cacheInfo.reason ? { reason: cacheInfo.reason } : {}) }
@@ -343,26 +447,33 @@ async function runJiraBug(adapter, spec, args, cwd) {
 
   if (!args.execute) {
     const plan = [];
-    const dCreate = await adapter.createWorkItem('Bug', { fields }, { execute: false });
-    plan.push({ step: 'create-bug', describe: `${dCreate.method} ${dCreate.url}`, request: dCreate });
+    const dCreate = await adapter.createWorkItem(issueType, { fields, relations }, { execute: false });
+    plan.push({
+      step: 'create-bug',
+      describe: `${dCreate.method} ${dCreate.url}${parentMode ? ` (a ${issueType} with parent ${storyKey} — the only link)` : ''}`,
+      request: dCreate,
+    });
     for (const a of atts) {
       const d = await adapter.uploadAttachment(a, { issueId: '{new-bug-key}', execute: false });
       plan.push({ step: 'upload-attachment', describe: `${d.method} ${d.url} (after the create — Jira attaches to an existing issue)`, file: a, request: d });
     }
-    const dLink = await adapter.addRelation('{new-bug-key}', linkType, storyKey, { execute: false });
-    plan.push({ step: 'link-story', describe: `${dLink.method} ${dLink.url} (${linkType} -> ${storyKey}, the only link)`, request: dLink });
+    if (!parentMode) {
+      const dLink = await adapter.addRelation('{new-bug-key}', linkType, storyKey, { execute: false });
+      plan.push({ step: 'link-story', describe: `${dLink.method} ${dLink.url} (${linkType} -> ${storyKey}, the only link)`, request: dLink });
+    }
     return { code: 0, out: { ok: true, mode: 'plan', validation, plan, cache: cacheOut } };
   }
 
-  // ---- WRITE PHASE: create → attach ×N → link (§5.7) ------------------------
+  // ---- WRITE PHASE: create → attach ×N → link (§5.7); parent mode has no
+  //      link step because the create already set the parent ----------------
   const uploaded = [];
   let bugKey = null; let bugUrl = null;
   const intents = [
     {
       step: 'create-bug',
-      describe: 'create the Bug (POST /rest/api/3/issue)',
+      describe: `create the ${issueType}${parentMode ? ` under ${storyKey}` : ''} (POST /rest/api/3/issue)`,
       run: async () => {
-        const r = await adapter.createWorkItem('Bug', { fields }, { execute: true });
+        const r = await adapter.createWorkItem(issueType, { fields, relations }, { execute: true });
         bugKey = r.id; bugUrl = r.url;
         return { id: r.id, url: r.url };
       },
@@ -376,14 +487,14 @@ async function runJiraBug(adapter, spec, args, cwd) {
         return { id: u.id, url: u.url };
       },
     })),
-    {
+    ...(parentMode ? [] : [{
       step: 'link-story',
-      describe: `link the Bug -> story ${storyKey} (${linkType}, POST /rest/api/3/issueLink — the only link)`,
+      describe: `link the ${issueType} -> story ${storyKey} (${linkType}, POST /rest/api/3/issueLink — the only link)`,
       run: async () => {
         await adapter.addRelation(bugKey, linkType, storyKey, { execute: true });
         return { id: bugKey, url: bugUrl };
       },
-    },
+    }]),
   ];
   const ledger = await new WritePlan(intents).execute();
   const allDone = ledger.every((l) => l.status === 'done');
@@ -555,9 +666,107 @@ async function validate(adapter, spec, args, cwd) {
   return { blocked, validation, fields, atts, checkedBytes, cacheInfo, cacheStale };
 }
 
+// ---- identical screenshots ----------------------------------------------------
+// The same bytes attached twice add nothing and cost an upload: keep the first,
+// list each dropped copy (with the file it duplicates) for the consolidated
+// screen. A file that cannot be read stays in, for the structural check to judge.
+function dedupeAttachments(files) {
+  const seen = new Map(); const kept = []; const dropped = [];
+  for (const f of files || []) {
+    let hash = null;
+    try { hash = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); } catch { /* unreadable */ }
+    if (hash && seen.has(hash)) { dropped.push({ file: f, sameAs: seen.get(hash) }); continue; }
+    if (hash) seen.set(hash, f);
+    kept.push(f);
+  }
+  return { kept, dropped };
+}
+
+// ---- record the filed key back into the run ------------------------------------
+// Only for specs built by specs-from-run.js (spec.source). Local files only:
+// run-summary.json gets defects[i].filed, and bugs/bug-list.md gets a regenerated
+// "Filed in tracker" section. A recording failure never changes the filing result.
+const FILED_START = '<!-- agentex:filed:start -->';
+const FILED_END = '<!-- agentex:filed:end -->';
+function recordFiled(source, created, trackerName) {
+  const runDir = source.runDir;
+  const summaryFile = path.join(runDir, 'run-summary.json');
+  const summary = JSON.parse(fs.readFileSync(summaryFile, 'utf8'));
+  const d = (summary.defects || []).find((x) => String(x.id) === String(source.defectId));
+  if (!d) throw new Error(`defect ${source.defectId} is not in ${summaryFile}`);
+  d.filed = { tracker: trackerName, id: created.bugId, url: created.url || null, filedAt: new Date().toISOString() };
+  fs.writeFileSync(summaryFile, `${JSON.stringify(summary, null, 2)}\n`);
+
+  const listFile = path.join(runDir, 'bugs', 'bug-list.md');
+  const rows = (summary.defects || []).filter((x) => x.filed)
+    .map((x) => `| ${x.id} | ${String(x.title).replace(/\|/g, '\\|')} | [${x.filed.id}](${x.filed.url || ''}) |`);
+  const section = [FILED_START, '## Filed in tracker', '', '| Defect | Title | Tracker item |', '|---|---|---|', ...rows, FILED_END].join('\n');
+  let text = fs.existsSync(listFile) ? fs.readFileSync(listFile, 'utf8') : '';
+  const a = text.indexOf(FILED_START); const b = text.indexOf(FILED_END);
+  text = a !== -1 && b > a ? `${text.slice(0, a)}${section}${text.slice(b + FILED_END.length)}` : `${text.replace(/\s*$/, '')}\n\n${section}\n`;
+  fs.mkdirSync(path.dirname(listFile), { recursive: true });
+  fs.writeFileSync(listFile, text);
+  return { runSummary: summaryFile, bugList: listFile, defectId: source.defectId, id: created.bugId };
+}
+
 // ---- main ---------------------------------------------------------------------
 // Returns { code, out }; prints nothing. opts.fetch is the offline-test seam.
-async function run(argv, { cwd = process.cwd(), fetch } = {}) {
+// --specs a.json,b.json files several bugs in one call (runBatch); --spec files one.
+async function run(argv, opts = {}) {
+  const args = parseArgs(argv);
+  if (args.specs && args.specs !== true) return runBatch(argv, args, opts);
+  const ctx = {};
+  const res = await runOne(argv, opts, ctx);
+  if (ctx.dropped && ctx.dropped.length) {
+    if (res.out.validation) res.out.validation.droppedDuplicateAttachments = ctx.dropped;
+    else res.out.droppedDuplicateAttachments = ctx.dropped;
+  }
+  const created = res.out.created;
+  if (args.execute && ctx.spec && ctx.spec.source && created && created.bugId) {
+    try { res.out.recorded = recordFiled(ctx.spec.source, created, ctx.trackerName); }
+    catch (e) { res.out.recordError = `the bug was filed, but recording it in the run failed: ${e.message}`; }
+  }
+  return res;
+}
+
+// One call, several specs, one combined JSON line. Dry run: every spec is
+// validated (nothing is written), so the screen can show the whole batch.
+// --execute: specs run in order and the batch STOPS at the first spec that does
+// not finish cleanly; the rest are reported not-run. No retry, no cleanup.
+async function runBatch(argv, args, opts) {
+  const mode = args.execute ? 'executed' : 'plan';
+  const files = String(args.specs).split(',').map((s) => s.trim()).filter(Boolean);
+  if (args.spec) return { code: 2, out: { ok: false, mode, error: { message: 'pass --spec or --specs, not both' } } };
+  // One flag must never approve the duplicates of every bug in a batch: the
+  // approval names each duplicate, so it is carried per spec.
+  if (args['allow-duplicate']) {
+    return {
+      code: 2,
+      out: { ok: false, mode, error: { message: '--allow-duplicate is refused in a batch — set "allowDuplicate": true in the spec of each bug whose duplicate the user approved' } },
+    };
+  }
+  const base = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--specs') { i++; continue; }
+    if (argv[i].startsWith('--specs=')) continue;
+    base.push(argv[i]);
+  }
+  const results = []; let stopped = false; let code = 0;
+  for (const file of files) {
+    if (stopped) { results.push({ spec: file, status: 'not-run', reason: 'an earlier bug in this batch did not finish cleanly — the batch stopped there' }); continue; }
+    const r = await run([...base, '--spec', file], opts);
+    results.push({ spec: file, code: r.code, ...r.out });
+    code = Math.max(code, r.code);
+    if (args.execute && r.code !== 0) stopped = true;
+  }
+  const ok = results.every((r) => r.code === 0);
+  return {
+    code: ok ? 0 : code || 1,
+    out: { ok, mode, batch: true, total: files.length, ...(stopped ? { stoppedAfter: results.find((r) => r.code && r.code !== 0).spec } : {}), results },
+  };
+}
+
+async function runOne(argv, { cwd = process.cwd(), fetch } = {}, ctx = {}) {
   const args = parseArgs(argv);
   const mode = args.execute ? 'executed' : 'plan';
   try {
@@ -574,9 +783,26 @@ async function run(argv, { cwd = process.cwd(), fetch } = {}) {
     let spec;
     try { spec = JSON.parse(fs.readFileSync(args.spec, 'utf8')); }
     catch (e) { return { code: 2, out: { ok: false, mode, error: { message: `could not read spec: ${e.message}` } } }; }
+    ctx.spec = spec;
+    // A per-bug duplicate approval (the only form a batch accepts).
+    if (spec.allowDuplicate === true) args['allow-duplicate'] = true;
+    if (Array.isArray(spec.attachments)) {
+      const { kept, dropped } = dedupeAttachments(spec.attachments);
+      spec.attachments = kept;
+      ctx.dropped = dropped;
+    }
+
+    // Resolving the tracker reads config only (no network), so the required-field
+    // check below still runs before any read.
+    const adapter = resolveTracker(cwd, { fetch });
+    const isJira = adapter.name === 'jira';
+    ctx.trackerName = adapter.name;
 
     // Required fields are never inferred — missing means BLOCKED, before any read.
-    const missing = REQUIRED.filter((k) => spec[k] === undefined || spec[k] === null || spec[k] === '');
+    // On Jira, severity is required later only when the create screen has a
+    // severity field (runJiraBug checks that against the real screen).
+    const required = isJira ? REQUIRED.filter((k) => k !== 'severity') : REQUIRED;
+    const missing = required.filter((k) => spec[k] === undefined || spec[k] === null || spec[k] === '');
     if (!missing.includes('steps') && (!Array.isArray(spec.steps) || spec.steps.length === 0)) missing.push('steps');
     if (missing.length) {
       return {
@@ -585,8 +811,13 @@ async function run(argv, { cwd = process.cwd(), fetch } = {}) {
       };
     }
 
-    const adapter = resolveTracker(cwd, { fetch });
-    if (adapter.name === 'jira') return await runJiraBug(adapter, spec, args, cwd);
+    if (isJira) return await runJiraBug(adapter, spec, args, cwd);
+    if (ASSIGNEE_KEYWORDS.includes(String(spec.assignedTo).trim().toLowerCase())) {
+      return {
+        code: 2,
+        out: { ok: false, mode, blocked: [{ reason: 'assignee-keyword-unsupported', field: 'assignedTo', message: `assignee "${spec.assignedTo}" is a Jira-only keyword — on Azure DevOps give the assignee's email` }] },
+      };
+    }
     const { blocked, validation, fields, atts, checkedBytes, cacheInfo, cacheStale } = await validate(adapter, spec, args, cwd);
     const cacheOut = cacheInfo
       ? { file: cacheInfo.file, rebuilt: cacheInfo.rebuilt, builtAt: cacheInfo.cache.builtAt, ...(cacheInfo.reason ? { reason: cacheInfo.reason } : {}) }

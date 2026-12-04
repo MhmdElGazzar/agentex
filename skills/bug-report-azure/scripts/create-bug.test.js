@@ -611,6 +611,291 @@ const isWrite = (c) =>
     assert.ok(!all.includes(Buffer.from(`qa.engineer@example.com:${SENTINEL_JT}`).toString('base64')));
   });
 
+  // ── Jira: link mode "parent" (a sub-task type under the story) ─────────────
+  const J_TYPES_SUB = { issueTypes: [...J_TYPES.issueTypes, { id: '10010', name: 'Sub-bug', subtask: true }] };
+  const J_SUB_META = { total: 3, fields: J_BUG_META.fields.filter((x) => ['summary', 'description', 'priority'].includes(x.fieldId)) };
+  const subRoutes = (extra = []) => jRoutes([
+    ...extra,
+    { match: '/issue/createmeta/PROJ/issuetypes/10010', json: J_SUB_META },
+    { match: '/issue/createmeta/PROJ/issuetypes', json: J_TYPES_SUB },
+  ]);
+  const subProj = (jira = {}) => jproj({ jira: { bugIssueType: 'Sub-bug', bugLinkMode: 'parent', bugLinkType: undefined, ...jira } });
+
+  await test('jira parent mode dry run: a sub-task type with fields.parent = the story, NO link step, no link type needed', async () => {
+    const dir = subProj();
+    const f = fakeFetch(subRoutes());
+    const { code, out } = await run(['--spec', jSpecFile(dir)], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.deepStrictEqual(out.plan.map((p) => p.step), ['create-bug', 'upload-attachment']);
+    const create = out.plan[0].request.body.fields;
+    assert.strictEqual(create.issuetype.name, 'Sub-bug');
+    assert.deepStrictEqual(create.parent, { key: 'PROJ-9' }, 'the story rides the create body');
+    assert.match(out.plan[0].describe, /parent PROJ-9/);
+    assert.strictEqual(out.validation.linkMode, 'parent');
+    assert.strictEqual(out.validation.linkType, null);
+    assert.ok(!f.calls.some((c) => c.url.includes('/issueLinkType')), 'link types are not even read in parent mode');
+    assert.ok(f.calls.some((c) => c.method === 'POST' && c.url.includes('/search/jql') && String(c.body).includes('Sub-bug')), 'the dup check searches the chosen type');
+    assert.strictEqual(f.calls.filter(isJiraWrite).length, 0, 'dry run writes nothing');
+  });
+
+  await test('jira parent mode --execute: create (with parent) → attach on the wire, no issueLink write', async () => {
+    const dir = subProj();
+    const f = fakeFetch(subRoutes());
+    const { code, out } = await run(['--spec', jSpecFile(dir), '--execute'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    const writes = f.calls.filter(isJiraWrite);
+    assert.strictEqual(writes.length, 2, writes.map((w) => w.url).join(' | '));
+    assert.deepStrictEqual(JSON.parse(writes[0].body).fields.parent, { key: 'PROJ-9' });
+    assert.ok(writes[1].url.includes('/issue/PROJ-88/attachments'));
+    assert.deepStrictEqual(out.ledger.map((l) => l.step), ['create-bug', 'upload-attachment']);
+    assert.strictEqual(out.created.bugId, 'PROJ-88');
+  });
+
+  await test('jira: parent mode with a NON-sub-task type blocks with the sub-task options; a sub-task type in issueLink mode blocks too', async () => {
+    const d1 = subProj({ bugIssueType: 'Bug' });
+    const r1 = await run(['--spec', jSpecFile(d1)], { cwd: d1, fetch: fakeFetch(subRoutes()) });
+    assert.strictEqual(r1.code, 2);
+    const b1 = r1.out.blocked.find((x) => x.reason === 'type-not-subtask');
+    assert.ok(b1, JSON.stringify(r1.out.blocked));
+    assert.deepStrictEqual(b1.options, ['Sub-bug']);
+    const d2 = jproj({ jira: { bugIssueType: 'Sub-bug' } });
+    const r2 = await run(['--spec', jSpecFile(d2)], { cwd: d2, fetch: fakeFetch(subRoutes()) });
+    assert.strictEqual(r2.code, 2);
+    assert.match(JSON.stringify(r2.out.blocked), /subtask-needs-parent/);
+  });
+
+  await test('jira: an unknown issue type or link mode blocks with the real options — never invented', async () => {
+    const d1 = jproj({ jira: { bugIssueType: 'Defect' } });
+    const r1 = await run(['--spec', jSpecFile(d1)], { cwd: d1, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(r1.code, 2);
+    const b1 = r1.out.blocked.find((x) => x.reason === 'issue-type-not-found');
+    assert.deepStrictEqual(b1.options, ['Story', 'Bug']);
+    const d2 = jproj({ jira: { bugLinkMode: 'child' } });
+    const r2 = await run(['--spec', jSpecFile(d2)], { cwd: d2, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(r2.code, 2);
+    const b2 = r2.out.blocked.find((x) => x.reason === 'invalid-link-mode');
+    assert.deepStrictEqual(b2.options, ['issueLink', 'parent']);
+  });
+
+  // ── Jira: assignee keywords and raw accountIds ──────────────────────────────
+  const ACC = '712020:5e8d1235-453e-4bde-9929-b1d95a10fac7';
+  await test('jira assignee "me": resolved from GET /myself (the token\'s own account), shown on the screen', async () => {
+    const dir = jproj();
+    const f = fakeFetch(jRoutes([{ match: '/rest/api/3/myself', json: { accountId: 'acc-me', displayName: 'Token Owner' } }]));
+    const { code, out } = await run(['--spec', jSpecFile(dir, { assignedTo: 'me' })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.deepStrictEqual(out.plan[0].request.body.fields.assignee, { accountId: 'acc-me' });
+    assert.deepStrictEqual(out.validation.assignee, { accountId: 'acc-me', displayName: 'Token Owner', resolvedFrom: 'me' });
+    assert.ok(!f.calls.some((c) => c.url.includes('/user/search')), 'no email search for "me"');
+  });
+
+  await test('jira assignee "me" fails CLOSED when /myself cannot be read', async () => {
+    const dir = jproj();
+    const f = fakeFetch(jRoutes([{ match: '/rest/api/3/myself', status: 500, text: 'down' }]));
+    const { code, out } = await run(['--spec', jSpecFile(dir, { assignedTo: 'me' })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 2);
+    assert.match(JSON.stringify(out.blocked), /assignee-resolution-failed/);
+  });
+
+  await test('jira assignee "unassigned": no assignee field is sent, and the screen says so', async () => {
+    const dir = jproj();
+    const { code, out } = await run(['--spec', jSpecFile(dir, { assignedTo: 'unassigned' })], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.ok(!('assignee' in out.plan[0].request.body.fields));
+    assert.strictEqual(out.validation.assignee.resolvedFrom, 'unassigned');
+  });
+
+  await test('jira assignee "story-assignee": taken from the parent story; a story with no assignee blocks', async () => {
+    const dir = jproj();
+    const withA = { key: 'PROJ-9', fields: { ...J_STORY9.fields, assignee: { accountId: 'acc-dev', displayName: 'Dev' } } };
+    const r1 = await run(['--spec', jSpecFile(dir, { assignedTo: 'story-assignee' })], {
+      cwd: dir, fetch: fakeFetch(jRoutes([{ match: '/rest/api/3/issue/PROJ-9?', json: withA }])),
+    });
+    assert.strictEqual(r1.code, 0, JSON.stringify(r1.out));
+    assert.deepStrictEqual(r1.out.plan[0].request.body.fields.assignee, { accountId: 'acc-dev' });
+    const r2 = await run(['--spec', jSpecFile(dir, { assignedTo: 'story-assignee' })], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(r2.code, 2);
+    assert.match(JSON.stringify(r2.out.blocked), /story-has-no-assignee/);
+  });
+
+  await test('jira raw accountId: verified with GET /user before use; an unknown accountId blocks as not-found', async () => {
+    const dir = jproj();
+    const r1 = await run(['--spec', jSpecFile(dir, { assignedTo: ACC })], {
+      cwd: dir, fetch: fakeFetch(jRoutes([{ match: '/rest/api/3/user?accountId=', json: { accountId: ACC, displayName: 'Teammate' } }])),
+    });
+    assert.strictEqual(r1.code, 0, JSON.stringify(r1.out));
+    assert.deepStrictEqual(r1.out.plan[0].request.body.fields.assignee, { accountId: ACC });
+    assert.strictEqual(r1.out.validation.assignee.resolvedFrom, 'accountId');
+    const r2 = await run(['--spec', jSpecFile(dir, { assignedTo: ACC })], {
+      cwd: dir, fetch: fakeFetch(jRoutes([
+        { match: '/rest/api/3/user?accountId=', status: 404, text: JSON.stringify({ errorMessages: ['no user'] }) },
+        { match: '/rest/api/3/myself', json: { accountId: 'acc-me' } },
+      ])),
+    });
+    assert.strictEqual(r2.code, 2);
+    assert.match(JSON.stringify(r2.out.blocked), /assignee-not-found/);
+  });
+
+  await test('jira "accountId:<id>" prefix: any id format is verified with GET /user, never searched as a name', async () => {
+    const dir = jproj();
+    const f = fakeFetch(jRoutes([{ match: '/rest/api/3/user?accountId=qm%3Aodd-format-7', json: { accountId: 'qm:odd-format-7', displayName: 'Contractor' } }]));
+    const { code, out } = await run(['--spec', jSpecFile(dir, { assignedTo: 'accountId:qm:odd-format-7' })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.deepStrictEqual(out.plan[0].request.body.fields.assignee, { accountId: 'qm:odd-format-7' });
+    assert.ok(!f.calls.some((c) => c.url.includes('/user/search')), 'never searched as a name');
+    const r2 = await run(['--spec', jSpecFile(dir, { assignedTo: 'accountId:' })], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(r2.code, 2);
+    assert.match(JSON.stringify(r2.out.blocked), /assignee-not-found/);
+  });
+
+  await test('jira: an email that matches nobody blocks and names the keywords that avoid email lookup', async () => {
+    const dir = jproj();
+    const { code, out } = await run(['--spec', jSpecFile(dir, { assignedTo: 'other@example.com' })], {
+      cwd: dir, fetch: fakeFetch(jRoutes([{ match: '/rest/api/3/user/search', json: [] }])),
+    });
+    assert.strictEqual(code, 2);
+    const b = out.blocked.find((x) => x.reason === 'assignee-not-found');
+    assert.match(b.message, /"me"/);
+  });
+
+  // ── Jira: severity is optional unless the create screen has a severity field
+  await test('jira: no severity in the spec and NO severity field on the screen → plan valid, severity omitted and said so', async () => {
+    const noSev = { total: 4, fields: J_BUG_META.fields.filter((x) => x.fieldId !== 'customfield_10050') };
+    const dir = jproj();
+    const { code, out } = await run(['--spec', jSpecFile(dir, { severity: undefined })], {
+      cwd: dir, fetch: fakeFetch(jRoutes([{ match: '/issue/createmeta/PROJ/issuetypes/10003', json: noSev }])),
+    });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.validation.severity.omitted, true);
+  });
+
+  await test('jira: no severity in the spec but the screen HAS a severity field → blocked with its allowedValues, never inferred', async () => {
+    const dir = jproj();
+    const { code, out } = await run(['--spec', jSpecFile(dir, { severity: undefined })], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 2);
+    const b = out.blocked.find((x) => x.field === 'severity');
+    assert.ok(b, JSON.stringify(out.blocked));
+    assert.deepStrictEqual(b.allowedValues, ['Critical', 'Major', 'Minor']);
+  });
+
+  await test('ado: a Jira-only assignee keyword is refused before any read', async () => {
+    const dir = proj();
+    const f = fakeFetch(happyRoutes());
+    const { code, out } = await run(['--spec', writeSpec(dir, { assignedTo: 'me' })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 2);
+    assert.match(JSON.stringify(out.blocked), /assignee-keyword-unsupported/);
+    assert.strictEqual(f.calls.length, 0);
+  });
+
+  // ── identical screenshots are attached once ─────────────────────────────────
+  await test('identical attachment bytes are attached ONCE; the dropped copy is listed with the file it duplicates', async () => {
+    const dir = jproj();
+    const a = path.join(dir, 'evidence.png');
+    const copy = path.join(dir, 'evidence-copy.png');
+    const other = path.join(dir, 'other.png');
+    fs.copyFileSync(a, copy);
+    fs.writeFileSync(other, Buffer.concat([fakePng(), Buffer.from('different')]));
+    const f = fakeFetch(jRoutes());
+    const { code, out } = await run(['--spec', jSpecFile(dir, { attachments: [a, copy, other] })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.plan.filter((p) => p.step === 'upload-attachment').length, 2);
+    assert.deepStrictEqual(out.validation.droppedDuplicateAttachments, [{ file: copy, sameAs: a }]);
+  });
+
+  // ── batch: several specs, one combined line ─────────────────────────────────
+  await test('batch dry run: every spec validated, one combined JSON, zero writes', async () => {
+    const dir = jproj();
+    const f = fakeFetch(jRoutes());
+    const s1 = jSpecFile(dir); const s2 = jSpecFile(dir);
+    const { code, out } = await run(['--specs', `${s1},${s2}`], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.batch, true);
+    assert.strictEqual(out.total, 2);
+    assert.deepStrictEqual(out.results.map((r) => r.mode), ['plan', 'plan']);
+    assert.strictEqual(f.calls.filter(isJiraWrite).length, 0);
+  });
+
+  await test('batch --execute STOPS at the first bug that does not finish; the rest are not-run, created keys still surfaced', async () => {
+    const dir = jproj();
+    const f = fakeFetch(jRoutes([{ method: 'POST', match: '/rest/api/3/issueLink', status: 400, text: JSON.stringify({ errorMessages: ['no such link type'] }) }]));
+    const s1 = jSpecFile(dir); const s2 = jSpecFile(dir);
+    const { code, out } = await run(['--specs', `${s1},${s2}`, '--execute'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 1);
+    assert.strictEqual(out.ok, false);
+    assert.strictEqual(out.stoppedAfter, s1);
+    assert.strictEqual(out.results[0].created.bugId, 'PROJ-88');
+    assert.strictEqual(out.results[1].status, 'not-run');
+    assert.strictEqual(f.calls.filter((c) => c.method === 'POST' && /\/rest\/api\/3\/issue(\?|$)/.test(c.url)).length, 1, 'the second bug was never created');
+  });
+
+  await test('batch: --allow-duplicate is refused; a duplicate is approved only per bug ("allowDuplicate": true in that spec)', async () => {
+    const dir = jproj();
+    const s1 = jSpecFile(dir); const s2 = jSpecFile(dir);
+    const r0 = await run(['--specs', `${s1},${s2}`, '--allow-duplicate'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(r0.code, 2);
+    assert.match(r0.out.error.message, /allowDuplicate/);
+    // Every title "exists" on the board: only the bug whose spec approves it passes.
+    const dupAll = { method: 'POST', match: '/search/jql', json: { issues: [
+      { key: 'PROJ-70', fields: { summary: JSON.parse(fs.readFileSync(s1, 'utf8')).title } },
+      { key: 'PROJ-71', fields: { summary: JSON.parse(fs.readFileSync(s2, 'utf8')).title } },
+    ] } };
+    const approved = jSpecFile(dir, { title: JSON.parse(fs.readFileSync(s1, 'utf8')).title, allowDuplicate: true });
+    const r1 = await run(['--specs', `${approved},${s2}`], { cwd: dir, fetch: fakeFetch(jRoutes([dupAll])) });
+    const [first, second] = r1.out.results;
+    assert.strictEqual(first.code, 0, JSON.stringify(first));
+    assert.strictEqual(second.code, 2);
+    assert.match(JSON.stringify(second.blocked), /duplicate-title/, 'the other bug\'s duplicate is NOT approved by the first');
+  });
+
+  await test('--spec and --specs together are refused', async () => {
+    const dir = jproj();
+    const s1 = jSpecFile(dir);
+    const { code } = await run(['--specs', s1, '--spec', s1], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 2);
+  });
+
+  // ── the filed key is recorded back into the run ─────────────────────────────
+  function runFolder() {
+    const rd = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-run-'));
+    fs.mkdirSync(path.join(rd, 'bugs'), { recursive: true });
+    fs.writeFileSync(path.join(rd, 'run-summary.json'), JSON.stringify({
+      schemaVersion: 2, title: 't', date: '2026-01-01', run: {}, summary: {}, testCases: [],
+      defects: [{ id: 2, title: 'Images | wrong', severity: 'Medium' }, { id: 3, title: 'Sort broken', severity: 'Medium' }],
+    }));
+    fs.writeFileSync(path.join(rd, 'bugs', 'bug-list.md'), '# Bug list\n\n### Defect 2\n');
+    return rd;
+  }
+
+  await test('--execute with spec.source: run-summary defects[].filed + a "Filed in tracker" section; idempotent on re-record', async () => {
+    const dir = jproj(); const rd = runFolder();
+    const spec = jSpecFile(dir, { source: { runDir: rd, defectId: 2 } });
+    const { code, out } = await run(['--spec', spec, '--execute'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.recorded.id, 'PROJ-88');
+    const sum = JSON.parse(fs.readFileSync(path.join(rd, 'run-summary.json'), 'utf8'));
+    assert.strictEqual(sum.defects[0].filed.id, 'PROJ-88');
+    assert.strictEqual(sum.defects[0].filed.tracker, 'jira');
+    assert.ok(!sum.defects[1].filed, 'only the filed defect is marked');
+    const spec3 = jSpecFile(dir, { source: { runDir: rd, defectId: 3 } });
+    await run(['--spec', spec3, '--execute'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    const list = fs.readFileSync(path.join(rd, 'bugs', 'bug-list.md'), 'utf8');
+    assert.strictEqual(list.split('## Filed in tracker').length, 2, 'one section, regenerated in place');
+    assert.match(list, /\| 2 \| Images \\\| wrong \| \[PROJ-88\]/);
+    assert.match(list, /\| 3 \| Sort broken \|/);
+    assert.match(list, /^# Bug list/, 'the original content is kept');
+  });
+
+  await test('a dry run never records; a recording failure never changes a successful filing', async () => {
+    const dir = jproj(); const rd = runFolder();
+    const before = fs.readFileSync(path.join(rd, 'run-summary.json'), 'utf8');
+    await run(['--spec', jSpecFile(dir, { source: { runDir: rd, defectId: 2 } })], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(fs.readFileSync(path.join(rd, 'run-summary.json'), 'utf8'), before);
+    const { code, out } = await run(['--spec', jSpecFile(dir, { source: { runDir: path.join(rd, 'missing'), defectId: 2 } }), '--execute'], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    assert.strictEqual(out.ok, true);
+    assert.match(out.recordError, /recording it in the run failed/);
+  });
+
   console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
   process.exitCode = failures.length ? 1 : 0;
 })();
