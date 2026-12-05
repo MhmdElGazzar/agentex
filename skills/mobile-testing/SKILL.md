@@ -135,7 +135,8 @@ Follow this loop and STOP for approval at each checkpoint. Do not skip ahead.
    `run`), save screenshots/logs under `mobile-sessions/run/`, then write `report.md` +
    `bugs/` there.
    Summarize results as a defect list (format below). Optionally generate an interactive
-   `extent-report.html` next to `report.md` via the **extent-report** skill.
+   `extent-report.html` next to `report.md` via the **extent-report** skill. Then follow
+   **Notifications** below.
 
 ### Parallel mode — autonomous
 Run end to end WITHOUT stopping for per-checkpoint approval; present the final report when
@@ -159,8 +160,17 @@ done.
 4. **MERGE** — Collect each subagent's report; write the final `report.md` and build `bugs/`
    (`bug-list.md` + copy the bug-evidence screenshots each subagent flagged) inside the
    execution folder. Use the defect format below. Optionally generate an interactive
-   `extent-report.html` next to `report.md` via the **extent-report** skill.
+   `extent-report.html` next to `report.md` via the **extent-report** skill. Then follow
+   **Notifications** below.
 5. **PRESENT** — Show the merged summary.
+
+### Notifications (both modes)
+Run `node ${CLAUDE_PLUGIN_ROOT}/skills/run-notify/scripts/notify.js --check`. When it says
+`enabled:true`, the Extent report is mandatory for this run: write `run-summary.json` at the run
+folder root following
+`${CLAUDE_PLUGIN_ROOT}/skills/extent-report/references/run-summary-schema.md` (screenshot paths
+under `mobile-sessions/`), build `extent-report.html` from it, then notify through the
+**run-notify** skill — once per run, by the orchestrator only, without asking the user first.
 
 Autonomy boundary (applies in parallel mode): still never modify app source, never create real
 accounts or complete a real purchase, never print secrets, never use real personal data (use

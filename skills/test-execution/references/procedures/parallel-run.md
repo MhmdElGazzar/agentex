@@ -25,4 +25,5 @@ Run end to end without per-checkpoint approval, and present the final report whe
    3. **Report.** Write `report.md` and build `bugs/`, including any ui-check FAILs finalized in step 1 (`report.md`).
    4. **Run record.** Record the run end and compose `run-summary.json` from the executor reports (`run-record.md`): `run.tools` from SETUP's preflight, `run.sessions` from `init_run.js`, per-scenario timings and evidence paths, ui-check detail, flaky attempt records, resolved deferrals, and the defects. Link it from `report.md`.
    5. Optional: `extent-report.html` from that `run-summary.json` via the **extent-report** skill.
+   6. **Notify.** Run `node ${CLAUDE_PLUGIN_ROOT}/skills/run-notify/scripts/notify.js --check`. When it says `enabled:true`, do step 5 without asking, and once the report is built notify through the **run-notify** skill (once, for the whole run; executors never notify; no approval question).
 5. **PRESENT**: show the merged summary.

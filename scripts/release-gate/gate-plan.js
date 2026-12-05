@@ -132,6 +132,7 @@ const LANE_MAP = [
   ['scripts/release-gate/fixtures/**', ['tracker']],
   // reporting
   ['skills/extent-report/**', ['reporting']],
+  ['skills/run-notify/**', ['reporting']],
   ['scripts/release-gate/verify-reports.js', ['reporting']],
   // git — the consumer secret scan and the opt-in pre-commit hook
   ['scripts/secret_scan.js', ['git']],

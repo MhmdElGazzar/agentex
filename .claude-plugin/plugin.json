@@ -33,6 +33,9 @@
     "mobile",
     "android",
     "ios",
-    "native-app"
+    "native-app",
+    "notifications",
+    "teams",
+    "slack"
   ]
 }
