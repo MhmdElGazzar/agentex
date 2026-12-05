@@ -15,3 +15,4 @@ Stop at every ⏸. Continue only after an explicit "go" / "approved".
    - Browser runs: close your session with `-s=<session> close`. Never `close-all` / `kill-all`.
    - Record the run end. Write `run-summary.json` yourself per `run-record.md`, and link it from `report.md`.
    - Optional: generate `extent-report.html` next to `report.md` from that `run-summary.json` via the **extent-report** skill.
+   - Notifications: run `node ${CLAUDE_PLUGIN_ROOT}/skills/run-notify/scripts/notify.js --check`. When it says `enabled:true`, build the Extent report above without asking, and once it is built notify through the **run-notify** skill (once, for this run).

@@ -66,6 +66,7 @@
     "negative-ask-kb-uninvited": ["skills/ask-kb", "commands/ask-kb.md", "skills/test-execution", "commands/execute-test.md"],
     "negative-general-coding": [],
     "trigger-bug-report-azure": ["skills/bug-report-azure"],
+    "trigger-run-notify": ["skills/run-notify"],
     "trigger-define-flow": ["skills/define-flow", "commands/define-flow.md"],
     "trigger-suite-editor": ["skills/endpoint-testing", "commands/test-endpoints.md"],
     "trigger-task-estimation": ["skills/task-estimation", "commands/estimate-sprint.md", "commands/estimate-story.md"],

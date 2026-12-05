@@ -16,6 +16,7 @@ quick tour.
 | [Azure DevOps QA](./azure-devops.md) | `/estimate-story`, `/estimate-sprint`, `/design-test`, `bug-report-azure` bug filing, and Azure resource access. |
 | [Jira QA](./jira.md) | The same tracker flows on Jira Cloud — setup, per-flow behavior, and the honest capability gaps. |
 | [Interactive HTML Report](./extent-report.md) | The standalone `extent-report.html` dashboard. |
+| [Run Notifications](./run-notify.md) | Windows, Teams and Slack notifications when a run's Extent report is ready. |
 | [CI Quality Gate](./ci-quality-gate.md) | Invoke runs from your CI/CD pipeline: the `ci_gate.js` entry point, exit-code semantics (0/1/2), the public verdict JSON contract, pipeline templates, advisory vs blocking modes. |
 | [Configuration](./configuration.md) | Environment variables, permissions, and secret handling. |
 | [Putting your project in git](./putting-your-project-in-git.md) | What to commit and what stays local, setting a remote safely, the secret scan, the optional pre-commit hook, and fixing findings. |

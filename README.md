@@ -42,11 +42,29 @@ New here? **[Getting Started](./docs/getting-started.md)** walks you through ins
 | **Tracker planning (Azure DevOps or Jira Cloud)** | `/estimate-story <ids>` and `/estimate-sprint` create the `[Testing]` tasks your `config/estimation.json` defines (Jira: sub-tasks with time tracking), proposed on the first run from your team's own last closed sprints, with abnormal values asked about on the same screen; `/design-test` turns story acceptance criteria (ACs) into linked test cases (Jira has no native Test Case type — you choose what to create) — both through bundled scripts over the tracker REST API (no `az`, no `acli`), validated fail-closed first, with **one** consolidated approval per flow. Fail-closed means that if validation (the checks every task or test case must pass, run before any write) fails, nothing is written to the board. | [azure-devops](./docs/azure-devops.md) · [jira](./docs/jira.md) |
 | **Tracker bug filing (Azure DevOps or Jira Cloud)** | After a run, `bug-report-azure` files found defects as tracker **Bugs** through the same bundled scripts — recommends severity/priority, validates every field against your project's real values, links each bug to its parent User Story, validates & attaches screenshots, optionally fails the related test case (ADO); all writes behind **one** approval, with an exact per-write ledger if anything fails partway. | [azure-devops](./docs/azure-devops.md) · [jira](./docs/jira.md) |
 | **HTML report** | At the end of a run, generates a standalone, self-contained `extent-report.html` dashboard (donut chart, status cards, expandable per-test-case steps). | [extent-report](./docs/extent-report.md) |
+| **Run notifications** | When a web or mobile run finishes and its Extent report is ready: a friendly summary on Microsoft Teams or Slack and a Windows notification that opens the report. Adding a webhook to `.env` turns it on; sending is automatic. | [run-notify](./docs/run-notify.md) |
 | **Configuration** | Three homes, one each: `config/project.json` (project settings), `environments/<env>.json` (targets, users, integrations), and a secrets-only `.env` — legacy keys-only `.env` projects still work untouched. After a plugin update, `/update-agentex` migrates a project to the new conventions, carrying your values. | [configuration](./docs/configuration.md) |
 | **Standalone API tests** | `/test-endpoints` runs every cataloged endpoint's test cases in one pass, dispatching an `api-executor` subagent and reporting pass/fail per case. `/test-endpoints --edit` opens a local editor to review, fix and re-run cases. | [skills/endpoint-testing/SKILL.md](./skills/endpoint-testing/SKILL.md) |
 | **Swagger/OpenAPI import** | `/import-swagger <path-or-url>` generates the API catalog + suite from a Swagger 2.0 / OpenAPI 3.x spec — mapping fields, skipping what it can't infer, and picking an auth scheme. `/import-swagger --wizard` walks you through it with real test data and four basic checks per endpoint. | [skills/swagger-import/SKILL.md](./skills/swagger-import/SKILL.md) |
 
 See [docs/](./docs/) for the full reference on any feature.
+
+## Run notifications — Slack, Teams and Windows
+
+Get told when a web or mobile run is done and its Extent report is ready. Add one of these to your
+test project's `.env` (never to the chat or Git):
+
+| You want | Add to `.env` |
+|---|---|
+| Slack with the report attached | `SLACK_BOT_TOKEN` and `SLACK_CHANNEL_ID` |
+| Slack, text only | `SLACK_WEBHOOK_URL` |
+| Microsoft Teams | `TEAMS_WEBHOOK_URL` |
+
+Then run your tests: the report is built and the message is sent automatically, without asking, and
+you get a Windows notification that opens the report. To switch it off, set
+`"notify": { "enabled": false }` in `config/project.json`.
+
+**Step-by-step setup, privacy and troubleshooting: [docs/run-notify.md](./docs/run-notify.md).**
 
 ## How it fits together
 
@@ -54,7 +72,7 @@ See [docs/](./docs/) for the full reference on any feature.
 
 ### What you run, and what it uses
 
-11 commands, 17 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
+11 commands, 18 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
 
 ```mermaid
 flowchart LR
@@ -89,6 +107,7 @@ flowchart LR
     s_db_integration["db-integration"]
     s_extent_report["extent-report"]
     s_optimize_login["optimize-login"]
+    s_run_notify["run-notify"]
     s_tracker_ops["tracker-ops"]
     s_ui_check["ui-check"]
   end
@@ -130,6 +149,7 @@ flowchart LR
   s_extent_report["extent-report"]
   s_mobile_testing["mobile-testing"]
   s_optimize_login["optimize-login"]
+  s_run_notify["run-notify"]
   s_swagger_import["swagger-import"]
   s_test_design["test-design"]
   s_test_execution["test-execution"]
@@ -146,9 +166,12 @@ flowchart LR
   s_mobile_testing --> s_ask_kb
   s_mobile_testing --> s_db_integration
   s_mobile_testing --> s_extent_report
+  s_mobile_testing --> s_run_notify
   s_optimize_login --> s_browser_driver
+  s_run_notify --> s_extent_report
   s_test_execution --> s_browser_driver
   s_test_execution --> s_extent_report
+  s_test_execution --> s_run_notify
   s_test_execution --> s_ui_check
 ```
 
