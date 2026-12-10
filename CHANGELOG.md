@@ -2,6 +2,16 @@
 
 All notable changes to AgenTeX are documented here.
 
+## [0.29.0] — 2026-12-10
+### Added
+- `create-bug.js` spec fields: `preconditions` (state or data needed to start the case), `evidence` (shared list, rendered last) and `caseEvidence` (one list per case). `expected`/`actual` accept equal-length arrays for several cases, rendered Expected 1 / Actual 1 / Evidence 1 …; unequal counts block the dry run before any tracker call. Same on Jira (ADF).
+- Release on a labelled merge: merging a PR labelled `release:patch`, `release:minor` or `release:major` runs the suite, folds `changelog.d/` into `CHANGELOG.md`, bumps `plugin.json` and the README badge, commits `chore: bump to X.Y.Z (<PR title>)`, rebuilds the host branches and sets the version in the `elgazzar-plugins` listing (`.github/workflows/release.yml` + `scripts/dev/release.js`). A merge with no release label releases nothing; a release can also be started by hand from `main` (workflow_dispatch: level + a one-line summary) (maintainer tooling).
+- Every PR into `main` needs exactly one release label (`release:patch`, `release:minor`, `release:major` or `release:none`) before it can merge: `.github/workflows/release-label.yml` checks it and the `main` ruleset requires the check; the release commit is pushed with a deploy key, the only direct push the ruleset allows (maintainer tooling).
+### Changed
+- **`bug-report-azure` is now `bug-report`.** It always filed bugs on Azure DevOps *or* Jira (whichever `config/project.json` configures); the name said Azure only. The old name is removed: anything that calls `agentex:bug-report-azure` must switch to `agentex:bug-report`.
+- **Bugs are shorter and easier to read.** `SKILL.md` gains "Writing the bug — short by rule": a length limit per field and ≤ 150 words for the body. The repro now reads Summary → Test Environment → Preconditions → Steps → Expected/Actual → Evidence, with a blank line above every section; the unlabeled timestamp banner is gone (the run time is now the first Evidence line, `Found: …`), and the environment moved from the bottom row to the top.
+- Release gate: `gate-plan.js` now maps the hunks of `agents/qa-executor.md` to the lanes of their section (browser steps and UI checks → ui, evidence and failure handling → ui + reporting, integration steps and KB questions → api) instead of asking for all seven lanes; a hunk outside a mapped section still runs the full gate (maintainer tooling).
+
 ## [0.28.1] — 2026-10-26
 ### Fixed
 - **The agent issues browser commands in the shapes the CLI takes.** Read across 70 field
