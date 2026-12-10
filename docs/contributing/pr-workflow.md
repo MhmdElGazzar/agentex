@@ -47,7 +47,10 @@ release gate ran. When a labelled PR is merged, `.github/workflows/release.yml`:
 5. comments the result on the PR.
 
 A merge with no release label only adds its fragment; the next labelled merge ships every
-fragment waiting in `changelog.d/`. To release by hand, run the same script locally
+fragment waiting in `changelog.d/`. Merged without the label? A label added after the merge starts
+nothing; run the workflow by hand from `main` instead (Actions → "Release on labelled merge"
+→ Run workflow, or `gh workflow run release.yml --ref main -f level=minor -f summary="…"`),
+with the level and a one-line summary for the commit subject. To release by hand, run the same script locally
 (`--dry-run` first). You don't need to do any of this in your PR.
 
 Every push to `main` also rebuilds one generated branch per host: `store` (the Claude plugin
