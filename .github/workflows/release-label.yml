@@ -3,26 +3,57 @@
 # or release:none (merging releases nothing; its changelog.d/ fragment waits for the next
 # release). The main ruleset requires this check, so a PR with no label, or with two, cannot
 # be merged — not even by an admin.
+#
+# The PR template (.github/pull_request_template.md) has one box per label under "Release".
+# A ticked box wins: this job sets that label and removes any other release label
+# (scripts/dev/release-label.js decides). With no box ticked, the labels set by hand count.
+# Labels set here with GITHUB_TOKEN start no new run, so this run's result is the check.
 name: Release label
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, labeled, unlabeled]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
     branches: [main]
 
-permissions: {}
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
 
 jobs:
   release-label:
     runs-on: ubuntu-latest
     steps:
-      - name: Exactly one release label
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/dev/release-label.js
+          sparse-checkout-cone-mode: false
+
+      - name: Exactly one release label (from the ticked box, else the labels)
+        id: decide
         env:
+          PR_BODY: ${{ github.event.pull_request.body }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
-          node -e '
-            const found = JSON.parse(process.env.LABELS).filter((l) => /^release:(patch|minor|major|none)$/.test(l));
-            if (found.length === 1) { console.log(`release label: ${found[0]}`); process.exit(0); }
-            const what = found.length ? `${found.length} release labels (${found.join(", ")})` : "no release label";
-            console.log(`::error::This PR has ${what}. Put exactly one of release:patch, release:minor, release:major or release:none on it.`);
-            process.exit(1);'
+          set +e
+          result=$(node scripts/dev/release-label.js)
+          code=$?
+          echo "$result"
+          if [ $code -ne 0 ]; then
+            echo "::error::$(node -p 'JSON.parse(process.argv[1]).error' "$result")"
+            exit 1
+          fi
+          echo "add=$(node -p 'JSON.parse(process.argv[1]).add.join(",")' "$result")" >> "$GITHUB_OUTPUT"
+          echo "remove=$(node -p 'JSON.parse(process.argv[1]).remove.join(",")' "$result")" >> "$GITHUB_OUTPUT"
+
+      - name: Set the label from the ticked box
+        if: steps.decide.outputs.add != '' || steps.decide.outputs.remove != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADD: ${{ steps.decide.outputs.add }}
+          REMOVE: ${{ steps.decide.outputs.remove }}
+        run: |
+          args=()
+          [ -n "$ADD" ] && args+=(--add-label "$ADD")
+          [ -n "$REMOVE" ] && args+=(--remove-label "$REMOVE")
+          gh pr edit "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" "${args[@]}"
