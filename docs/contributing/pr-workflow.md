@@ -33,9 +33,22 @@ common reason a PR needs a revision.
 
 ## After merge
 
-The maintainer commits releases straight to `main` and bumps the version in
-`.claude-plugin/plugin.json` + `CHANGELOG.md`; the `elgazzar-plugins` marketplace listing is
-re-synced on each release. You don't need to do either of these in your PR.
+A merge does not release by itself. The maintainer releases by putting one label on the PR
+before merging it: `release:patch`, `release:minor` or `release:major`. The label also says the
+release gate ran. When a labelled PR is merged, `.github/workflows/release.yml`:
+
+1. runs the suite;
+2. runs `node scripts/dev/release.js --bump <level>`, which folds every `changelog.d/` fragment
+   into `CHANGELOG.md` and bumps `.claude-plugin/plugin.json` and the README version badge;
+3. commits `chore: bump to X.Y.Z (<PR title>)` to `main` and starts the host build;
+4. sets the version in the `elgazzar-plugins` marketplace listing (needs the
+   `MARKETPLACE_DEPLOY_KEY` secret, the private half of an SSH deploy key with write access
+   on that repo only; without it the step is skipped with a warning);
+5. comments the result on the PR.
+
+A merge with no release label only adds its fragment; the next labelled merge ships every
+fragment waiting in `changelog.d/`. To release by hand, run the same script locally
+(`--dry-run` first). You don't need to do any of this in your PR.
 
 Every push to `main` also rebuilds one generated branch per host: `store` (the Claude plugin
 directory), `copilot`, `devin` and `codex`. Write `main` the Claude way and never commit to a

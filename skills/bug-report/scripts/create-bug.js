@@ -90,37 +90,77 @@ function structuralCheck(file) {
   return { ok: false, reason: 'not-an-image (bad magic)', bytes: buf };
 }
 
-// ReproSteps HTML mirroring the template (timestamp+summary / steps / expected /
+// ReproSteps HTML (summary / test environment / preconditions / steps / expected / actual / evidence incl. timestamp /
 // actual + embedded screenshots / test config). Travels as a request BODY — no
 // command-line length limit applies.
+// Optional spec.evidence (string or string[]): run IDs, session IDs, log
+// queries, file paths. Rendered LAST, after Actual, so the repro stays short
+// and the evidence never mixes into the steps.
+const evidenceList = (ev) => (ev == null ? [] : [].concat(ev).map(String).filter((x) => x.trim()));
+// One blank line above every section title, and a little air between list
+// items, so the fields read as separate blocks on the board.
+const SECTION = 'padding-top:16px;text-decoration:underline;font-weight:bold;';
+const ITEM = 'margin-bottom:6px;';
+// The run time (spec.timestamp) is evidence too: it leads the Evidence list as
+// "Found: <time>" instead of sitting unlabeled beside the summary.
+const evidenceItems = (spec) => [...(spec.timestamp ? [`Found: ${spec.timestamp}`] : []), ...evidenceList(spec.evidence)];
+function evidenceHtml(spec) {
+  const items = evidenceItems(spec);
+  if (!items.length) return '';
+  return `<div style="${SECTION}">Evidence</div>`
+    + `<ul>${items.map((x) => `<li style="${ITEM}">${esc(x)}</li>`).join('')}</ul>`;
+}
+
+// Optional spec.preconditions (string or string[]): the state or data needed to start the case
+// (e.g. "Guest user"; environment belongs in testConfig). Rendered between
+// Summary and Steps, so the steps start at the first real action.
+function preconditionsHtml(spec) {
+  const items = evidenceList(spec.preconditions);
+  if (!items.length) return '';
+  return `<tr><td style="vertical-align:top;padding:2px 7px;${SECTION}">Preconditions</td></tr>`
+    + `<tr><td style="vertical-align:top;padding:2px 7px;"><ul>${items.map((x) => `<li style="${ITEM}">${esc(x)}</li>`).join('')}</ul></td></tr>`;
+}
+
+// One case per Expected/Actual pair. spec.expected / spec.actual are strings
+// (one case) or equal-length arrays (several cases), rendered as numbered
+// pairs: Expected 1, Actual 1, Expected 2, Actual 2 …
+// Optional spec.caseEvidence: one list per case (same count as expected),
+// rendered "Evidence N" right under "Actual N". spec.evidence stays the
+// shared list at the end (Found time, control runs, related items).
+function resultPairs(spec) {
+  const e = [].concat(spec.expected), a = [].concat(spec.actual);
+  const ce = Array.isArray(spec.caseEvidence) ? spec.caseEvidence : [];
+  const n = e.length;
+  return e.map((x, i) => ({
+    eTitle: n > 1 ? `Expected ${i + 1}` : 'Expected Result',
+    aTitle: n > 1 ? `Actual ${i + 1}` : 'Actual Result',
+    vTitle: n > 1 ? `Evidence ${i + 1}` : 'Case Evidence',
+    expected: String(x), actual: String(a[i]),
+    evidence: evidenceList(ce[i]),
+  }));
+}
+const listHtml = (items) => `<ul>${items.map((x) => `<li style="${ITEM}">${esc(x)}</li>`).join('')}</ul>`;
+
 function buildReproHtml(spec, uploaded) {
-  const ts = spec.timestamp || '';
-  const stepsLi = spec.steps.map((s) => `<li>${esc(s)}</li>`).join('');
+  const stepsLi = spec.steps.map((s) => `<li style="${ITEM}">${esc(s)}</li>`).join('');
   const imgs = uploaded.map((u) => `<div><img src="${u.url}" alt="${esc(u.name)}"></div>`).join('');
   return [
-    '<hr style="border-color:black;">',
-    '<table><tbody><tr>',
-    `<td style="vertical-align:top;padding:2px 7px;font-weight:bold;">${esc(ts)}</td>`,
-    `<td style="vertical-align:top;padding:2px 7px 2px 10px;">${esc(spec.summary)}</td>`,
-    '</tr></tbody></table>',
-    '<hr style="border-color:black;">',
     '<table><tbody>',
-    '<tr><td style="vertical-align:top;padding:2px 7px;font-weight:bold;">Steps:</td></tr>',
+    '<tr><td style="vertical-align:top;padding:2px 7px;text-decoration:underline;font-weight:bold;">Summary</td></tr>',
+    `<tr><td style="vertical-align:top;padding:2px 7px;">${esc(spec.summary)}</td></tr>`,
+    `<tr><td style="vertical-align:top;padding:2px 7px;${SECTION}">Test Environment</td></tr>`,
+    `<tr><td style="vertical-align:top;padding:2px 7px;">${esc(spec.testConfig || 'Windows 11 / Chrome')}</td></tr>`,
+    preconditionsHtml(spec),
+    `<tr><td style="vertical-align:top;padding:2px 7px;${SECTION}">Steps</td></tr>`,
     `<tr><td style="vertical-align:top;padding:2px 7px;"><ol>${stepsLi}</ol></td></tr>`,
     '<tr><td style="vertical-align:top;padding:2px 7px;">',
-    '<div style="padding-top:10px;text-decoration:underline;">Expected Result</div>',
-    `<div>${esc(spec.expected)}</div>`,
-    '<div><br></div>',
-    '<div style="text-decoration:underline;">Actual Result</div>',
-    `<div>${esc(spec.actual)}</div>`,
+    ...resultPairs(spec).map((r) => `<div style="${SECTION}">${r.eTitle}</div><div>${esc(r.expected)}</div>`
+      + `<div style="${SECTION}">${r.aTitle}</div><div>${esc(r.actual)}</div>`
+      + (r.evidence.length ? `<div style="${SECTION}">${r.vTitle}</div>${listHtml(r.evidence)}` : '')),
     imgs,
+    evidenceHtml(spec),
     '</td></tr>',
     '</tbody></table>',
-    '<hr style="border-color:white;">',
-    '<table><tbody><tr>',
-    '<td style="vertical-align:top;padding:2px 7px;font-weight:bold;">Test Configuration:</td>',
-    `<td style="vertical-align:top;padding:2px 7px 2px 100px;">${esc(spec.testConfig || 'Windows 11 / Chrome')}</td>`,
-    '</tr></tbody></table>',
   ].join('');
 }
 
@@ -143,15 +183,15 @@ const PARENT_LINK = 'System.LinkTypes.Hierarchy-Reverse'; // the ONLY link this 
 function buildReproAdf(spec) {
   return adf.doc(
     adf.heading(3, 'Summary'),
-    adf.paragraph(...(spec.timestamp ? [adf.strong(`${spec.timestamp} — `), spec.summary] : [spec.summary])),
+    adf.paragraph(spec.summary),
+    adf.heading(3, 'Test Environment'),
+    adf.paragraph(spec.testConfig || 'Windows 11 / Chrome'),
+    ...(evidenceList(spec.preconditions).length ? [adf.heading(3, 'Preconditions'), adf.bulletList(evidenceList(spec.preconditions))] : []),
     adf.heading(3, 'Steps'),
     adf.orderedList(spec.steps.map(String)),
-    adf.heading(3, 'Expected Result'),
-    adf.paragraph(spec.expected),
-    adf.heading(3, 'Actual Result'),
-    adf.paragraph(spec.actual),
-    adf.heading(3, 'Test Configuration'),
-    adf.paragraph(spec.testConfig || 'Windows 11 / Chrome'),
+    ...resultPairs(spec).flatMap((r) => [adf.heading(3, r.eTitle), adf.paragraph(r.expected), adf.heading(3, r.aTitle), adf.paragraph(r.actual),
+      ...(r.evidence.length ? [adf.heading(3, r.vTitle), adf.bulletList(r.evidence)] : [])]),
+    ...(evidenceItems(spec).length ? [adf.heading(3, 'Evidence'), adf.bulletList(evidenceItems(spec))] : []),
   );
 }
 
@@ -582,6 +622,15 @@ async function run(argv, { cwd = process.cwd(), fetch } = {}) {
       return {
         code: 2,
         out: { ok: false, mode, blocked: missing.map((k) => ({ reason: 'missing-required-field', field: k, message: `spec.${k} is required — ask the user, never infer it` })) },
+      };
+    }
+    // Each Expected must have its own Actual: equal counts, none empty.
+    const ex = [].concat(spec.expected), ac = [].concat(spec.actual);
+    const ceBad = spec.caseEvidence !== undefined && (!Array.isArray(spec.caseEvidence) || spec.caseEvidence.length !== ex.length);
+    if (ceBad || ex.length !== ac.length || [...ex, ...ac].some((x) => x == null || String(x).trim() === '')) {
+      return {
+        code: 2,
+        out: { ok: false, mode, blocked: [{ reason: 'expected-actual-mismatch', field: 'expected/actual', message: `one Actual (and, if given, one caseEvidence list) per Expected: got ${ex.length} expected, ${ac.length} actual${spec.caseEvidence !== undefined ? `, ${Array.isArray(spec.caseEvidence) ? spec.caseEvidence.length : 'non-array'} caseEvidence` : ''} (no empty entries)` }] },
       };
     }
 

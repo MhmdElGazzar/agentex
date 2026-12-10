@@ -41,7 +41,7 @@ run `az` or `acli`, and never compose REST calls for board operations:
   ADF, link semantics, known limitations (no test plans/runs, no Tested-By).
 - **`${CLAUDE_PLUGIN_ROOT}/skills/test-design/scripts/testplan.js`** — test-plan mechanics
   (list-suites / list-cases / find-case / create-case / fail), a separate concern with the
-  same conventions; the bug-report-azure skill invokes it cross-skill. **ADO only**: on a
+  same conventions; the bug-report skill invokes it cross-skill. **ADO only**: on a
   Jira-configured project it refuses upfront (exit 2, `testPlans:false` — Jira has no
   test-plan/run APIs).
 

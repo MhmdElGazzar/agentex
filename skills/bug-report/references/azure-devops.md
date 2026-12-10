@@ -1,6 +1,6 @@
 # Azure DevOps — bug field schema & REST routes (reference)
 
-Backing detail for the `bug-report-azure` skill: the Bug field schema, the ReproSteps HTML
+Backing detail for the `bug-report` skill: the Bug field schema, the ReproSteps HTML
 shape, and the ADO REST routes the bundled tracker adapter uses. Day-to-day the scripts
 handle all of it — read this when you need exact field reference names or want to explain
 a route on the consolidated screen. Everything here is **product/team agnostic** —
