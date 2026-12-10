@@ -85,7 +85,7 @@ flowchart LR
   subgraph SK2["Skills triggered by spec steps or other skills"]
     s_api_integration["api-integration"]
     s_azure_integration["azure-integration"]
-    s_bug_report_azure["bug-report"]
+    s_bug_report["bug-report"]
     s_db_integration["db-integration"]
     s_extent_report["extent-report"]
     s_optimize_login["optimize-login"]
@@ -123,7 +123,7 @@ flowchart LR
   s_api_integration["api-integration"]
   s_ask_kb["ask-kb"]
   s_browser_driver["browser-driver"]
-  s_bug_report_azure["bug-report"]
+  s_bug_report["bug-report"]
   s_db_integration["db-integration"]
   s_define_flow["define-flow"]
   s_endpoint_testing["endpoint-testing"]
@@ -136,7 +136,7 @@ flowchart LR
   s_ui_check["ui-check"]
   s_browser_driver --> s_optimize_login
   s_browser_driver --> s_test_execution
-  s_bug_report_azure --> s_test_design
+  s_bug_report --> s_test_design
   s_define_flow --> s_ask_kb
   s_define_flow --> s_browser_driver
   s_define_flow --> s_optimize_login
