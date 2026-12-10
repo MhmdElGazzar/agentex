@@ -1,0 +1,123 @@
+# Releases the plugin when a PR labelled release:patch, release:minor or release:major is
+# merged into main. With no release label nothing happens: merges keep piling fragments in
+# changelog.d/ until a labelled one ships them all. The label is the maintainer's approval
+# that the release gate ran (scripts/release-gate/gate-plan.js).
+#
+# Steps: run the suite → scripts/dev/release.js --bump <level> (CHANGELOG.md, plugin.json,
+# README badge) → commit "chore: bump to X.Y.Z (<PR title>)" to main → start the host build
+# (a push made with GITHUB_TOKEN does not start other workflows, so hosts.yml is dispatched)
+# → set the version in MhmdElGazzar/elgazzar-plugins → comment the result on the PR.
+# The marketplace step needs the MARKETPLACE_DEPLOY_KEY secret: the private half of an SSH
+# deploy key with write access on elgazzar-plugins (that repo only). Without it the step is
+# skipped with a warning.
+name: Release on labelled merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.event.pull_request.merged == true &&
+      (contains(github.event.pull_request.labels.*.name, 'release:patch') ||
+       contains(github.event.pull_request.labels.*.name, 'release:minor') ||
+       contains(github.event.pull_request.labels.*.name, 'release:major'))
+    runs-on: ubuntu-latest
+    env:
+      LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      GH_TOKEN: ${{ github.token }}
+      MARKETPLACE_DEPLOY_KEY: ${{ secrets.MARKETPLACE_DEPLOY_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Read the release level from the label
+        id: level
+        run: |
+          level=$(node -e '
+            const levels = JSON.parse(process.env.LABELS)
+              .filter((l) => /^release:(patch|minor|major)$/.test(l)).map((l) => l.slice(8));
+            if (levels.length !== 1) { console.error(`exactly one release label is needed, found: ${levels.join(", ")}`); process.exit(1); }
+            console.log(levels[0]);')
+          echo "level=$level" >> "$GITHUB_OUTPUT"
+
+      - name: Run the test suite
+        run: node scripts/run-tests.js
+
+      - name: Bump the version and fold the changelog
+        id: bump
+        run: |
+          node scripts/dev/release.js --bump "${{ steps.level.outputs.level }}" > release.json
+          cat release.json
+          echo "version=$(node -p 'require("./release.json").to')" >> "$GITHUB_OUTPUT"
+          rm release.json
+
+      - name: Commit the release to main
+        run: |
+          version="${{ steps.bump.outputs.version }}"
+          title=$(printf '%s' "$PR_TITLE" | tr '\r\n' '  ')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A CHANGELOG.md README.md .claude-plugin/plugin.json changelog.d
+          git commit -m "chore: bump to $version ($title)" -m "Released by .github/workflows/release.yml from PR #$PR_NUMBER."
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            echo "main moved; rebasing and retrying ($attempt)"
+            git pull --rebase origin main
+          done
+          exit 1
+
+      - name: Build the host branches from the release commit
+        run: gh workflow run hosts.yml --ref main
+
+      - name: Set the version in the marketplace listing
+        if: env.MARKETPLACE_DEPLOY_KEY != ''
+        run: |
+          version="${{ steps.bump.outputs.version }}"
+          title=$(printf '%s' "$PR_TITLE" | tr '\r\n' '  ')
+          key="$RUNNER_TEMP/marketplace_key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$MARKETPLACE_DEPLOY_KEY" > "$key"
+          chmod 600 "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:MhmdElGazzar/elgazzar-plugins.git ../marketplace
+          node scripts/dev/release.js --marketplace ../marketplace/.claude-plugin/marketplace.json --version "$version"
+          cd ../marketplace
+          if git diff --quiet; then echo "marketplace already lists $version"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: bump agentex to $version ($title)"
+          git push origin HEAD
+
+      - name: Warn that the marketplace was not updated
+        if: env.MARKETPLACE_DEPLOY_KEY == ''
+        run: echo "::warning::MARKETPLACE_DEPLOY_KEY is not set — elgazzar-plugins still lists the old version; set agentex to ${{ steps.bump.outputs.version }} there by hand."
+
+      - name: Comment the result on the PR
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            body="Released **${{ steps.bump.outputs.version }}** (${{ steps.level.outputs.level }})."
+            [ -z "$MARKETPLACE_DEPLOY_KEY" ] && body="$body The marketplace was not updated: MARKETPLACE_DEPLOY_KEY is not set."
+          else
+            body="The release failed; nothing after the failed step ran. See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
+          gh pr comment "$PR_NUMBER" --body "$body"
