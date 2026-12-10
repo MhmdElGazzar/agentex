@@ -1,3 +1,4 @@
 ### Added
 
 - Release on a labelled merge: merging a PR labelled `release:patch`, `release:minor` or `release:major` runs the suite, folds `changelog.d/` into `CHANGELOG.md`, bumps `plugin.json` and the README badge, commits `chore: bump to X.Y.Z (<PR title>)`, rebuilds the host branches and sets the version in the `elgazzar-plugins` listing (`.github/workflows/release.yml` + `scripts/dev/release.js`). A merge with no release label releases nothing; a release can also be started by hand from `main` (workflow_dispatch: level + a one-line summary) (maintainer tooling).
+- Every PR into `main` needs exactly one release label (`release:patch`, `release:minor`, `release:major` or `release:none`) before it can merge: `.github/workflows/release-label.yml` checks it and the `main` ruleset requires the check; the release commit is pushed with a deploy key, the only direct push the ruleset allows (maintainer tooling).

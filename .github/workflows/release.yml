@@ -4,9 +4,11 @@
 # that the release gate ran (scripts/release-gate/gate-plan.js).
 #
 # Steps: run the suite → scripts/dev/release.js --bump <level> (CHANGELOG.md, plugin.json,
-# README badge) → commit "chore: bump to X.Y.Z (<PR title>)" to main → start the host build
-# (a push made with GITHUB_TOKEN does not start other workflows, so hosts.yml is dispatched)
-# → set the version in MhmdElGazzar/elgazzar-plugins → comment the result on the PR.
+# README badge) → commit "chore: bump to X.Y.Z (<PR title>)" to main → set the version in MhmdElGazzar/elgazzar-plugins → comment the result on the PR.
+# The bump commit is pushed with the RELEASE_DEPLOY_KEY secret: an SSH deploy key with write
+# access on this repo, the only actor the main ruleset lets push straight to main (every
+# other change comes through a PR that passed release-label.yml). A deploy-key push starts
+# the push workflows, so hosts.yml rebuilds the host branches from the release commit.
 # Forgot the label? Run it by hand from main: Actions → "Release on labelled merge" → Run
 # workflow, or: gh workflow run release.yml --ref main -f level=minor -f summary="…".
 # The summary takes the PR title's place in the commit subject; there is no PR to comment on.
@@ -32,8 +34,7 @@ on:
         required: true
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
   pull-requests: write
 
 concurrency:
@@ -61,6 +62,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -102,9 +104,6 @@ jobs:
             git pull --rebase origin main
           done
           exit 1
-
-      - name: Build the host branches from the release commit
-        run: gh workflow run hosts.yml --ref main
 
       - name: Set the version in the marketplace listing
         if: env.MARKETPLACE_DEPLOY_KEY != ''
