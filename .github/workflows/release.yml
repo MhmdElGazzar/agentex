@@ -7,6 +7,9 @@
 # README badge) → commit "chore: bump to X.Y.Z (<PR title>)" to main → start the host build
 # (a push made with GITHUB_TOKEN does not start other workflows, so hosts.yml is dispatched)
 # → set the version in MhmdElGazzar/elgazzar-plugins → comment the result on the PR.
+# Forgot the label? Run it by hand from main: Actions → "Release on labelled merge" → Run
+# workflow, or: gh workflow run release.yml --ref main -f level=minor -f summary="…".
+# The summary takes the PR title's place in the commit subject; there is no PR to comment on.
 # The marketplace step needs the MARKETPLACE_DEPLOY_KEY secret: the private half of an SSH
 # deploy key with write access on elgazzar-plugins (that repo only). Without it the step is
 # skipped with a warning.
@@ -16,6 +19,17 @@ on:
   pull_request:
     types: [closed]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Release level
+        type: choice
+        options: [patch, minor, major]
+        required: true
+      summary:
+        description: 'One line for the commit subject: chore - bump to X.Y.Z (summary)'
+        type: string
+        required: true
 
 permissions:
   contents: write
@@ -29,15 +43,17 @@ concurrency:
 jobs:
   release:
     if: >-
-      github.event.pull_request.merged == true &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.pull_request.merged == true &&
       (contains(github.event.pull_request.labels.*.name, 'release:patch') ||
        contains(github.event.pull_request.labels.*.name, 'release:minor') ||
-       contains(github.event.pull_request.labels.*.name, 'release:major'))
+       contains(github.event.pull_request.labels.*.name, 'release:major')))
     runs-on: ubuntu-latest
     env:
       LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      PR_TITLE: ${{ github.event.pull_request.title }}
+      SUMMARY: ${{ github.event.pull_request.title || inputs.summary }}
+      INPUT_LEVEL: ${{ inputs.level }}
       GH_TOKEN: ${{ github.token }}
       MARKETPLACE_DEPLOY_KEY: ${{ secrets.MARKETPLACE_DEPLOY_KEY }}
     steps:
@@ -49,9 +65,10 @@ jobs:
         with:
           node-version: 20
 
-      - name: Read the release level from the label
+      - name: Read the release level from the label or the manual input
         id: level
         run: |
+          if [ -n "$INPUT_LEVEL" ]; then echo "level=$INPUT_LEVEL" >> "$GITHUB_OUTPUT"; exit 0; fi
           level=$(node -e '
             const levels = JSON.parse(process.env.LABELS)
               .filter((l) => /^release:(patch|minor|major)$/.test(l)).map((l) => l.slice(8));
@@ -73,11 +90,12 @@ jobs:
       - name: Commit the release to main
         run: |
           version="${{ steps.bump.outputs.version }}"
-          title=$(printf '%s' "$PR_TITLE" | tr '\r\n' '  ')
+          title=$(printf '%s' "$SUMMARY" | tr '\r\n' '  ')
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A CHANGELOG.md README.md .claude-plugin/plugin.json changelog.d
-          git commit -m "chore: bump to $version ($title)" -m "Released by .github/workflows/release.yml from PR #$PR_NUMBER."
+          if [ -n "$PR_NUMBER" ]; then source="PR #$PR_NUMBER"; else source="a manual run by $GITHUB_ACTOR"; fi
+          git commit -m "chore: bump to $version ($title)" -m "Released by .github/workflows/release.yml from $source."
           for attempt in 1 2 3; do
             git push origin HEAD:main && exit 0
             echo "main moved; rebasing and retrying ($attempt)"
@@ -92,7 +110,7 @@ jobs:
         if: env.MARKETPLACE_DEPLOY_KEY != ''
         run: |
           version="${{ steps.bump.outputs.version }}"
-          title=$(printf '%s' "$PR_TITLE" | tr '\r\n' '  ')
+          title=$(printf '%s' "$SUMMARY" | tr '\r\n' '  ')
           key="$RUNNER_TEMP/marketplace_key"
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$MARKETPLACE_DEPLOY_KEY" > "$key"
@@ -112,7 +130,7 @@ jobs:
         run: echo "::warning::MARKETPLACE_DEPLOY_KEY is not set — elgazzar-plugins still lists the old version; set agentex to ${{ steps.bump.outputs.version }} there by hand."
 
       - name: Comment the result on the PR
-        if: always()
+        if: always() && env.PR_NUMBER != ''
         run: |
           if [ "${{ job.status }}" = "success" ]; then
             body="Released **${{ steps.bump.outputs.version }}** (${{ steps.level.outputs.level }})."
