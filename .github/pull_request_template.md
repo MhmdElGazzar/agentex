@@ -12,8 +12,9 @@
 
 ## Release
 
-<!-- Tick exactly one box. The release-label check sets the matching label from your tick and
-     blocks the merge with none or two ticked. -->
+<!-- Tick exactly one box, or set the label from the Labels menu: the release-label check keeps
+     the box and the label in step (the last change wins) and blocks the merge with none or two
+     ticked. -->
 
 - [ ] `release:none`: merging releases nothing; the changelog.d/ fragment waits for the next release
 - [ ] `release:patch`: fixes only (X.Y.Z+1)
