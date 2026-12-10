@@ -151,7 +151,7 @@ name, or image path), and **both image paths** (`*-ui-check-baseline.png` /
 `*-ui-check-actual.png` — they live in the session's evidence slice like every
 screenshot). A **FAIL becomes a standard defect** in the run's bug list — Title / Steps
 to reproduce / Expected = the baseline / Actual = the implemented page / Severity /
-Evidence = both images — filable through the bug-report-azure flow unchanged.
+Evidence = both images — filable through the bug-report flow unchanged.
 
 ## Verdict vocabulary
 
