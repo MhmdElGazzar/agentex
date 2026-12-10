@@ -5,9 +5,10 @@
 # be merged — not even by an admin.
 #
 # The PR template (.github/pull_request_template.md) has one box per label under "Release".
-# A ticked box wins: this job sets that label and removes any other release label
-# (scripts/dev/release-label.js decides). With no box ticked, the labels set by hand count.
-# Labels set here with GITHUB_TOKEN start no new run, so this run's result is the check.
+# The label and the box are kept in step, and the last change wins: a release label set by
+# hand moves the tick to it; a box ticked in the description sets that label
+# (scripts/dev/release-label.js decides). Labels and description edits made here with
+# GITHUB_TOKEN start no new run, so this run's result is the check.
 name: Release label
 
 on:
@@ -29,31 +30,36 @@ jobs:
           sparse-checkout: scripts/dev/release-label.js
           sparse-checkout-cone-mode: false
 
-      - name: Exactly one release label (from the ticked box, else the labels)
-        id: decide
+      - name: Decide the one release label (the last change wins)
         env:
+          EVENT: ${{ github.event.action }}
+          EVENT_LABEL: ${{ github.event.label.name }}
           PR_BODY: ${{ github.event.pull_request.body }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
-          set +e
-          result=$(node scripts/dev/release-label.js)
-          code=$?
-          echo "$result"
-          if [ $code -ne 0 ]; then
-            echo "::error::$(node -p 'JSON.parse(process.argv[1]).error' "$result")"
-            exit 1
-          fi
-          echo "add=$(node -p 'JSON.parse(process.argv[1]).add.join(",")' "$result")" >> "$GITHUB_OUTPUT"
-          echo "remove=$(node -p 'JSON.parse(process.argv[1]).remove.join(",")' "$result")" >> "$GITHUB_OUTPUT"
+          node scripts/dev/release-label.js > "$RUNNER_TEMP/decision.json" || true
+          cat "$RUNNER_TEMP/decision.json"
 
-      - name: Set the label from the ticked box
-        if: steps.decide.outputs.add != '' || steps.decide.outputs.remove != ''
+      - name: Bring the labels and the ticked box in step
         env:
           GH_TOKEN: ${{ github.token }}
-          ADD: ${{ steps.decide.outputs.add }}
-          REMOVE: ${{ steps.decide.outputs.remove }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
+          d="$RUNNER_TEMP/decision.json"
+          add=$(node -p 'const d=require(process.argv[1]); (d.add||[]).join(",")' "$d")
+          remove=$(node -p 'const d=require(process.argv[1]); (d.remove||[]).join(",")' "$d")
           args=()
-          [ -n "$ADD" ] && args+=(--add-label "$ADD")
-          [ -n "$REMOVE" ] && args+=(--remove-label "$REMOVE")
-          gh pr edit "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" "${args[@]}"
+          [ -n "$add" ] && args+=(--add-label "$add")
+          [ -n "$remove" ] && args+=(--remove-label "$remove")
+          if node -e 'const d=require(process.argv[1]); process.exit(d.body == null ? 1 : 0)' "$d"; then
+            node -e 'const fs=require("fs"); fs.writeFileSync(process.argv[2], require(process.argv[1]).body)' "$d" "$RUNNER_TEMP/body.md"
+            args+=(--body-file "$RUNNER_TEMP/body.md")
+          fi
+          if [ ${#args[@]} -gt 0 ]; then gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" "${args[@]}"; else echo "already in step"; fi
+
+      - name: Exactly one release label
+        run: |
+          node -e '
+            const d = require(process.argv[1]);
+            if (d.ok) { console.log(`release label: ${d.label} (from the ${d.source})`); process.exit(0); }
+            console.log(`::error::${d.error}`); process.exit(1);' "$RUNNER_TEMP/decision.json"
