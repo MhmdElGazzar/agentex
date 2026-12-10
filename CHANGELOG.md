@@ -2,6 +2,12 @@
 
 All notable changes to AgenTeX are documented here.
 
+## [0.29.1] — 2026-12-10
+### Added
+- PR template (`.github/pull_request_template.md`) with a Release list of four boxes: ticking one sets the PR's release label (`scripts/dev/release-label.js`, run by the `release-label` check), so the level is chosen in the description; the box and a hand-set label stay in step and the last change wins (a label set from the Labels menu moves the tick to it), two ticked boxes block the merge (maintainer tooling).
+### Fixed
+- Release label check: runs on one PR now go one at a time and read the PR live instead of their event payload, when several release labels are on the PR at once the one added last wins (from the issue events), and the check passes only when a fresh read after its edits shows exactly one release label with its box ticked. Two queued runs on stale payloads could remove the label a third had just set, letting a PR merge with no release label and no release (maintainer tooling).
+
 ## [0.29.0] — 2026-12-10
 ### Added
 - `create-bug.js` spec fields: `preconditions` (state or data needed to start the case), `evidence` (shared list, rendered last) and `caseEvidence` (one list per case). `expected`/`actual` accept equal-length arrays for several cases, rendered Expected 1 / Actual 1 / Evidence 1 …; unequal counts block the dry run before any tracker call. Same on Jira (ADF).
