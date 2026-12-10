@@ -33,25 +33,33 @@ common reason a PR needs a revision.
 
 ## After merge
 
-A merge does not release by itself. The maintainer releases by putting one label on the PR
-before merging it: `release:patch`, `release:minor` or `release:major`. The label also says the
-release gate ran. When a labelled PR is merged, `.github/workflows/release.yml`:
+Every PR into `main` needs exactly one release label before it can merge; the
+`release-label` check (`.github/workflows/release-label.yml`) fails otherwise, and the `main`
+ruleset requires that check, for admins too:
+
+| Label | On merge |
+|---|---|
+| `release:patch` / `release:minor` / `release:major` | releases that level |
+| `release:none` | releases nothing; the fragment waits in `changelog.d/` for the next release |
+
+The maintainer picks the label; a release label also says the release gate ran. When a PR
+with a release level is merged, `.github/workflows/release.yml`:
 
 1. runs the suite;
 2. runs `node scripts/dev/release.js --bump <level>`, which folds every `changelog.d/` fragment
    into `CHANGELOG.md` and bumps `.claude-plugin/plugin.json` and the README version badge;
-3. commits `chore: bump to X.Y.Z (<PR title>)` to `main` and starts the host build;
+3. commits `chore: bump to X.Y.Z (<PR title>)` to `main` with the `RELEASE_DEPLOY_KEY` deploy
+   key (the only push the ruleset lets straight into `main`), which also starts the host build;
 4. sets the version in the `elgazzar-plugins` marketplace listing (needs the
    `MARKETPLACE_DEPLOY_KEY` secret, the private half of an SSH deploy key with write access
    on that repo only; without it the step is skipped with a warning);
 5. comments the result on the PR.
 
-A merge with no release label only adds its fragment; the next labelled merge ships every
-fragment waiting in `changelog.d/`. Merged without the label? A label added after the merge starts
-nothing; run the workflow by hand from `main` instead (Actions → "Release on labelled merge"
-→ Run workflow, or `gh workflow run release.yml --ref main -f level=minor -f summary="…"`),
-with the level and a one-line summary for the commit subject. To release by hand, run the same script locally
-(`--dry-run` first). You don't need to do any of this in your PR.
+A label changed after the merge starts nothing. To ship fragments that are already on `main`,
+run the workflow by hand from `main` (Actions → "Release on labelled merge" → Run workflow, or
+`gh workflow run release.yml --ref main -f level=minor -f summary="…"`), with the level and a
+one-line summary for the commit subject. You don't need to do any of this in your PR beyond
+the label.
 
 Every push to `main` also rebuilds one generated branch per host: `store` (the Claude plugin
 directory), `copilot`, `devin` and `codex`. Write `main` the Claude way and never commit to a

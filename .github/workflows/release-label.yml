@@ -1,0 +1,28 @@
+# Every PR into main carries exactly one release label before it can merge:
+# release:patch, release:minor, release:major (merging releases that level, see release.yml)
+# or release:none (merging releases nothing; its changelog.d/ fragment waits for the next
+# release). The main ruleset requires this check, so a PR with no label, or with two, cannot
+# be merged — not even by an admin.
+name: Release label
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release-label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exactly one release label
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          node -e '
+            const found = JSON.parse(process.env.LABELS).filter((l) => /^release:(patch|minor|major|none)$/.test(l));
+            if (found.length === 1) { console.log(`release label: ${found[0]}`); process.exit(0); }
+            const what = found.length ? `${found.length} release labels (${found.join(", ")})` : "no release label";
+            console.log(`::error::This PR has ${what}. Put exactly one of release:patch, release:minor, release:major or release:none on it.`);
+            process.exit(1);'
