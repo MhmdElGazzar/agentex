@@ -9,6 +9,11 @@
 # hand moves the tick to it; a box ticked in the description sets that label
 # (scripts/dev/release-label.js decides). Labels and description edits made here with
 # GITHUB_TOKEN start no new run, so this run's result is the check.
+#
+# Runs on one PR go one at a time, and each reads the PR live instead of trusting its event
+# payload: on #46 two runs queued behind a third acted on payloads taken before its edits and
+# removed the label it had just set, and the PR merged with none. The check passes only when a
+# fresh read after the edits shows exactly one release label with its box ticked.
 name: Release label
 
 on:
@@ -21,29 +26,34 @@ permissions:
   pull-requests: write
   issues: write
 
+concurrency:
+  group: release-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   release-label:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: scripts/dev/release-label.js
           sparse-checkout-cone-mode: false
 
+      - name: Read the PR as it is now
+        run: gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels,body > "$RUNNER_TEMP/pr.json"
+
       - name: Decide the one release label (the last change wins)
         env:
           EVENT: ${{ github.event.action }}
           EVENT_LABEL: ${{ github.event.label.name }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
-          node scripts/dev/release-label.js > "$RUNNER_TEMP/decision.json" || true
+          node scripts/dev/release-label.js --pr "$RUNNER_TEMP/pr.json" > "$RUNNER_TEMP/decision.json" || true
           cat "$RUNNER_TEMP/decision.json"
 
       - name: Bring the labels and the ticked box in step
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
         run: |
           d="$RUNNER_TEMP/decision.json"
           add=$(node -p 'const d=require(process.argv[1]); (d.add||[]).join(",")' "$d")
@@ -57,9 +67,10 @@ jobs:
           fi
           if [ ${#args[@]} -gt 0 ]; then gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" "${args[@]}"; else echo "already in step"; fi
 
-      - name: Exactly one release label
+      - name: Exactly one release label, its box ticked (fresh read)
         run: |
-          node -e '
-            const d = require(process.argv[1]);
-            if (d.ok) { console.log(`release label: ${d.label} (from the ${d.source})`); process.exit(0); }
-            console.log(`::error::${d.error}`); process.exit(1);' "$RUNNER_TEMP/decision.json"
+          node -e 'const d=require(process.argv[1]); if (!d.ok) { console.log(`::error::${d.error}`); process.exit(1); }' "$RUNNER_TEMP/decision.json"
+          gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels,body > "$RUNNER_TEMP/after.json"
+          result=$(node scripts/dev/release-label.js --verify --pr "$RUNNER_TEMP/after.json") && { echo "$result"; exit 0; }
+          echo "::error::$(node -p 'JSON.parse(process.argv[1]).error' "$result")"
+          exit 1
