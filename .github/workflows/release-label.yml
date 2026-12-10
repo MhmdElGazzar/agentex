@@ -12,8 +12,10 @@
 #
 # Runs on one PR go one at a time, and each reads the PR live instead of trusting its event
 # payload: on #46 two runs queued behind a third acted on payloads taken before its edits and
-# removed the label it had just set, and the PR merged with none. The check passes only when a
-# fresh read after the edits shows exactly one release label with its box ticked.
+# removed the label it had just set, and the PR merged with none. When several release labels
+# are on the PR at once, the one added last wins (the issue events give the order). The check
+# passes only when a fresh read after the edits shows exactly one release label with its box
+# ticked.
 name: Release label
 
 on:
@@ -42,15 +44,18 @@ jobs:
           sparse-checkout: scripts/dev/release-label.js
           sparse-checkout-cone-mode: false
 
-      - name: Read the PR as it is now
-        run: gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels,body > "$RUNNER_TEMP/pr.json"
+      - name: Read the PR as it is now, and the order its labels were added in
+        run: |
+          gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels,body > "$RUNNER_TEMP/pr.json"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/events" \
+            --jq '.[] | select(.event == "labeled") | .label.name' > "$RUNNER_TEMP/added.txt"
 
       - name: Decide the one release label (the last change wins)
         env:
           EVENT: ${{ github.event.action }}
           EVENT_LABEL: ${{ github.event.label.name }}
         run: |
-          node scripts/dev/release-label.js --pr "$RUNNER_TEMP/pr.json" > "$RUNNER_TEMP/decision.json" || true
+          node scripts/dev/release-label.js --pr "$RUNNER_TEMP/pr.json" --added "$RUNNER_TEMP/added.txt" > "$RUNNER_TEMP/decision.json" || true
           cat "$RUNNER_TEMP/decision.json"
 
       - name: Bring the labels and the ticked box in step

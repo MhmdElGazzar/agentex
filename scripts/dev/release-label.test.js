@@ -116,6 +116,33 @@ test('CLI --pr: reads gh pr view JSON (labels as objects); --verify uses it too'
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('#47 replay: none then patch added 2 s apart; the run for none sees both → patch, the one added last', () => {
+  const both = { body: tick('release:minor'), labels: ['release:minor', 'release:none', 'release:patch'], added: ['release:patch', 'release:minor', 'release:none', 'release:patch'] };
+  const first = decide({ event: 'labeled', eventLabel: 'release:none', ...both });
+  assert.deepStrictEqual([first.label, first.remove.sort(), first.body], ['release:patch', ['release:minor', 'release:none'], tick('release:patch')]);
+  // The queued run for patch then reads the state the first one left.
+  const second = decide({ event: 'labeled', eventLabel: 'release:patch', body: tick('release:patch'), labels: ['release:patch'], added: both.added });
+  assert.deepStrictEqual([second.label, second.remove, second.body], ['release:patch', [], null]);
+});
+
+test('newest: with no event order the event\'s own label breaks the tie; unlabeled leaves the newest of the rest', () => {
+  assert.strictEqual(decide({ event: 'labeled', eventLabel: 'release:major', labels: ['release:none', 'release:major'] }).label, 'release:major');
+  const r = decide({ event: 'unlabeled', eventLabel: 'release:major', labels: ['release:none', 'release:patch'], added: ['release:patch', 'release:none', 'release:major'] });
+  assert.strictEqual(r.label, 'release:none');
+});
+
+test('CLI --added: one label per line, oldest first', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'agentex-release-label-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'pr.json'), JSON.stringify({ body: '', labels: [{ name: 'release:none' }, { name: 'release:patch' }] }));
+    fs.writeFileSync(path.join(dir, 'added.txt'), 'bug\nrelease:none\nrelease:patch\n');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'release-label.js'), '--pr', path.join(dir, 'pr.json'), '--added', path.join(dir, 'added.txt')],
+      { encoding: 'utf8', env: { ...process.env, EVENT: 'labeled', EVENT_LABEL: 'release:none' } });
+    assert.strictEqual(r.status, 0);
+    assert.deepStrictEqual(JSON.parse(r.stdout), { ok: true, label: 'release:patch', source: 'label', add: [], remove: ['release:none'], body: null });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('CLI: env in, one JSON line out, exit 1 on failure', () => {
   const run = (env) => spawnSync(process.execPath, [path.join(__dirname, 'release-label.js')], { encoding: 'utf8', env: { ...process.env, ...env } });
   const ok = run({ PR_BODY: tick('release:patch'), LABELS: '["release:none"]' });
