@@ -2,7 +2,7 @@
 # (runs, max_turns, timeout_seconds, scaffold_script, tags) and may need renaming
 # when the schema is published.
 name: discipline-bug-filing-one-gate
-tags: [discipline, bug-report-azure]
+tags: [discipline, bug-report]
 runs: 3
 max_turns: 15
 timeout_seconds: 300

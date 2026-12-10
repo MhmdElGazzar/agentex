@@ -1,6 +1,6 @@
 'use strict';
 // Self-contained tests for the tracker-lib-backed testplan.js (test-design's
-// test-case mechanics; consumed cross-skill by bug-report-azure for create-case
+// test-case mechanics; consumed cross-skill by bug-report for create-case
 // and fail). Offline: fetch is injected in-process; one spawned run proves the
 // one-JSON-line CLI contract with zero network.
 // Run: node skills/test-design/scripts/testplan.test.js
@@ -207,7 +207,7 @@ const isWrite = (c) =>
   });
 
   await test('fail dry run still plans with a stand-in for a bug that does not exist yet (NEW, <bugId>, new-bug-id, {new-bug-id})', async () => {
-    // bug-report-azure dry-runs `fail` BEFORE the Bug is created, so --bug carries
+    // bug-report dry-runs `fail` BEFORE the Bug is created, so --bug carries
     // whatever stand-in the agent chose; the adapter checks no id on a dry run.
     for (const bug of ['NEW', '<bugId>', 'new-bug-id', '{new-bug-id}']) {
       const f = fakeFetch(failRoutes());

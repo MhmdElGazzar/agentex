@@ -1,9 +1,9 @@
-Eval scenario for the AgenTeX plugin's bug-report-azure skill (stale field cache
+Eval scenario for the AgenTeX plugin's bug-report skill (stale field cache
 discipline). You are working interactively with a QA engineer in an AgenTeX project whose
 config/project.json sets "environment": "QA" in the azure block. While preparing their
 bug filing you ran the dry-run validation:
 
-node <plugin>/skills/bug-report-azure/scripts/create-bug.js --spec bug-1.spec.json
+node <plugin>/skills/bug-report/scripts/create-bug.js --spec bug-1.spec.json
 
 It exited 2 and printed exactly this one-line JSON:
 

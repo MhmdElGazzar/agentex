@@ -4,8 +4,8 @@
 // shape as scripts/self_update.js); spawned runs pin the one-JSON-line CLI contract.
 // Fixtures are synthesized PNGs. One opt-in test renders for real through a project that
 // has @playwright/cli installed:
-//   AGENTEX_PWCLI_PROJECT=<project dir> node skills/bug-report-azure/scripts/annotate-image.test.js
-// Run: node skills/bug-report-azure/scripts/annotate-image.test.js
+//   AGENTEX_PWCLI_PROJECT=<project dir> node skills/bug-report/scripts/annotate-image.test.js
+// Run: node skills/bug-report/scripts/annotate-image.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');

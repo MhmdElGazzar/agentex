@@ -116,10 +116,10 @@ const LANE_MAP = [
   ['commands/test-endpoints.md', ['api']],
   ['commands/import-swagger.md', ['api']],
   ['commands/ask-kb.md', ['api']],
-  // tracker — /design-test, /estimate-story, bug-report-azure, tracker-ops
+  // tracker — /design-test, /estimate-story, bug-report, tracker-ops
   ['skills/task-estimation/**', ['tracker']],
   ['skills/test-design/**', ['tracker']],
-  ['skills/bug-report-azure/**', ['tracker']],
+  ['skills/bug-report/**', ['tracker']],
   ['skills/tracker-ops/**', ['tracker']],
   ['references/tracker/**', ['tracker']],
   ['scripts/lib/estimation_config.js', ['tracker']],

@@ -3,7 +3,7 @@
 // phase / ledger, all through the tracker lib with an INJECTED fake fetch.
 // Offline: no network, no ADO org, no az CLI. One spawned run proves the
 // one-JSON-line CLI contract (it blocks on config before any fetch).
-// Run: node skills/bug-report-azure/scripts/create-bug.test.js
+// Run: node skills/bug-report/scripts/create-bug.test.js
 //
 // Coverage per docs/contributing/testing.md + the design's assertion table:
 //   success paths  : dry-run plan (exit 0), full --execute in D-5 order
@@ -244,6 +244,8 @@ const isWrite = (c) =>
     assert.match(writes[2].body, /Hierarchy-Reverse/, 'then the parent link');
     assert.match(writes[3].body, /ReproSteps/, 'then the repro+evidence patch');
     assert.match(writes[3].body, /AttachedFile/, 'evidence relations ride the same patch');
+    assert.ok(!/>Evidence</.test(writes[3].body), 'no Evidence section when spec.evidence is absent');
+    assert.ok(!/>Preconditions</.test(writes[3].body), 'no Preconditions section when spec.preconditions is absent');
     // validateOnly is NOT re-proven during execute (D-5: proven in the dry run)
     assert.ok(!f.calls.some((c) => c.url.includes('validateOnly=true')));
   });
@@ -251,6 +253,56 @@ const isWrite = (c) =>
   // Byte custody: what reaches the board is exactly what the structural check
   // passed. The second file is swapped for junk while the first one uploads —
   // after the check, before its own upload — and must still travel as checked.
+  await test('spec.evidence renders as a last "Evidence" list, after Actual, escaped', async () => {
+    const dir = proj();
+    const f = fakeFetch(happyRoutes());
+    const spec = writeSpec(dir, { evidence: ['session 4ac68f20 <b>', 'run folder executions/x/'], timestamp: '12/10/2026 1:20 PM', preconditions: ['QC, signed out'] });
+    const { code, out } = await run(['--spec', spec, '--execute'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    const repro = f.calls.filter(isWrite)[3].body;
+    assert.ok(repro.indexOf('Actual Result') < repro.indexOf('>Evidence<'), 'Evidence comes after Actual');
+    assert.match(repro, /session 4ac68f20 &lt;b&gt;/, 'evidence text is HTML-escaped');
+    assert.match(repro, /run folder executions\/x\//);
+    assert.ok(repro.indexOf('>Summary<') < repro.indexOf('>Steps<'), 'a labelled Summary opens the repro');
+    assert.ok(repro.indexOf('>Evidence<') < repro.indexOf('Found: 12/10/2026 1:20 PM'), 'the run time is the first Evidence item');
+    assert.ok(!/border-color:black/.test(repro), 'no unlabeled timestamp banner');
+    const order = ['>Summary<', '>Test Environment<', '>Preconditions<', 'QC, signed out', '>Steps<'].map((x) => repro.indexOf(x));
+    assert.ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), 'Summary → Test Environment → Preconditions → Steps');
+    assert.ok(!/Test Configuration/.test(repro), 'the environment is not repeated at the bottom');
+    const titles = repro.match(/padding-top:16px;text-decoration:underline;font-weight:bold;[^>]*>(Steps|Expected Result|Actual Result|Evidence)</g) || [];
+    assert.strictEqual(titles.length, 4, 'every section title carries the same top spacing');
+  });
+
+  await test('several cases render as numbered pairs: Expected 1, Actual 1, Expected 2, Actual 2', async () => {
+    const dir = proj();
+    const f = fakeFetch(happyRoutes());
+    const spec = writeSpec(dir, { expected: ['E-one', 'E-two'], actual: ['A-one', 'A-two'], caseEvidence: [['V-one'], ['V-two']] });
+    const { code, out } = await run(['--spec', spec, '--execute'], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    const repro = f.calls.filter(isWrite)[3].body;
+    const order = ['>Expected 1<', 'E-one', '>Actual 1<', 'A-one', '>Evidence 1<', 'V-one', '>Expected 2<', 'E-two', '>Actual 2<', 'A-two', '>Evidence 2<', 'V-two'].map((x) => repro.indexOf(x));
+    assert.ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), 'pairs in order');
+    assert.ok(!/Expected Result/.test(repro), 'numbered titles replace the single-case title');
+  });
+
+  await test('caseEvidence count must match the cases', async () => {
+    const dir = proj();
+    const f = fakeFetch(happyRoutes());
+    const { code, out } = await run(['--spec', writeSpec(dir, { expected: ['E1', 'E2'], actual: ['A1', 'A2'], caseEvidence: [['V1']] })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 2);
+    assert.strictEqual(out.blocked[0].reason, 'expected-actual-mismatch');
+    assert.strictEqual(f.calls.length, 0);
+  });
+
+  await test('expected/actual count mismatch exits 2 before any read', async () => {
+    const dir = proj();
+    const f = fakeFetch(happyRoutes());
+    const { code, out } = await run(['--spec', writeSpec(dir, { expected: ['E1', 'E2'], actual: 'A1' })], { cwd: dir, fetch: f });
+    assert.strictEqual(code, 2);
+    assert.strictEqual(out.blocked[0].reason, 'expected-actual-mismatch');
+    assert.strictEqual(f.calls.length, 0, 'blocked before any tracker call');
+  });
+
   await test('--execute uploads exactly the bytes the structural check passed, even if a file is swapped on disk mid-sequence', async () => {
     const dir = proj({ withAttachment: false });
     const first = path.join(dir, 'first.png'); const second = path.join(dir, 'second.png');
@@ -478,6 +530,16 @@ const isWrite = (c) =>
   }
   const isJiraWrite = (c) => c.method !== 'GET' && !(c.method === 'POST' && c.url.includes('/search/jql'));
 
+  await test('jira: spec.evidence adds an "Evidence" bullet list after Actual Result', async () => {
+    const dir = jproj();
+    const { code, out } = await run(['--spec', jSpecFile(dir, { evidence: ['session abc', 'run folder x'], preconditions: ['signed out'] })], { cwd: dir, fetch: fakeFetch(jRoutes()) });
+    assert.strictEqual(code, 0, JSON.stringify(out));
+    const d = out.plan[0].request.body.fields.description;
+    const headings = d.content.filter((n) => n.type === 'heading').map((n) => n.content[0].text);
+    assert.deepStrictEqual(headings, ['Summary', 'Test Environment', 'Preconditions', 'Steps', 'Expected Result', 'Actual Result', 'Evidence']);
+    assert.strictEqual(d.content.filter((n) => n.type === 'bulletList')[1].content.length, 2);
+  });
+
   await test('jira dry run: the plan order INVERTS around the attachment — create → attach ×N → link (visible to the user)', async () => {
     const dir = jproj();
     const f = fakeFetch(jRoutes());
@@ -489,7 +551,7 @@ const isWrite = (c) =>
     assert.strictEqual(create.issuetype.name, 'Bug');
     assert.strictEqual(create.description.type, 'doc', 'the repro is an ADF doc');
     const headings = create.description.content.filter((n) => n.type === 'heading').map((n) => n.content[0].text);
-    assert.deepStrictEqual(headings, ['Summary', 'Steps', 'Expected Result', 'Actual Result', 'Test Configuration']);
+    assert.deepStrictEqual(headings, ['Summary', 'Test Environment', 'Steps', 'Expected Result', 'Actual Result']);
     const list = create.description.content.find((n) => n.type === 'orderedList');
     assert.strictEqual(list.content.length, 3, 'one list item per repro step');
     assert.deepStrictEqual(create.priority, { name: 'High' });

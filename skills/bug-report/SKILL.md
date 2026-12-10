@@ -1,5 +1,5 @@
 ---
-name: bug-report-azure
+name: bug-report
 description: "After a completed test/regression run where one or more defects were found, file them as tracker Bugs on the configured tracker — Azure DevOps or Jira Cloud (\"file these as Jira bugs\" works the same) — following a configurable bug template, through bundled Node scripts that talk to the tracker REST API directly (no Azure CLI, no acli needed). Product/team-agnostic: org/site, project, area path, template, assignees, and test plan resolve from config, never hardcoded. ONE gate per filing: all reads and validation run first with zero board writes, then a single consolidated screen (validated fields + the exact write plan) and one approval before anything is written. Severity/priority recommended from the run's findings, screenshots validated in two passes, writes fail closed with an exact per-write ledger — the board never silently differs from what the user confirmed."
 ---
 
@@ -50,17 +50,17 @@ ADO or Jira Cloud v3, picked from the project's config by the scripts themselves
 yourself** — the scripts own transport, auth, and validation; you own judgment and the
 user conversation.
 
-- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js` — validate a bug
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/create-bug.js` — validate a bug
   spec (dry run) and, behind `--execute`, run the fail-closed write sequence with a ledger.
-- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/read-workitem.js` — read-only:
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/read-workitem.js` — read-only:
   `show --id <id> [--expand all]` (template bug, story validation), `find --type --title`.
 - `${CLAUDE_PLUGIN_ROOT}/skills/test-design/scripts/testplan.js` — test-plan mechanics
   (cross-skill, owned by test-design): `list-suites` / `list-cases` / `find-case` /
   `create-case` / `fail`. Same dry-run default and ledger discipline. **ADO only** — on a
   Jira-configured project it refuses upfront (exit 2, `testPlans:false`).
-- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/check-image.js` — structural
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/check-image.js` — structural
   screenshot validation (Pass 1 of the evidence gate; local, no tracker access).
-- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/annotate-image.js` — draws the
+- `${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/annotate-image.js` — draws the
   defect box, label and summary banner onto a copy of a screenshot (local, no tracker
   access; renders through the project's playwright-cli).
 - `${CLAUDE_PLUGIN_ROOT}/references/tracker/jira-boards.md` — the shared Jira knowledge
@@ -209,7 +209,7 @@ has exactly one interaction: the approval.
 
 1. **Dry-run validation** (build one spec JSON per issue — shape below):
    ```
-   node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js --spec <spec>.json
+   node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/create-bug.js --spec <spec>.json
    ```
    This runs the whole gate: parent is a User Story, duplicate check (fails closed),
    cache-based picklist validation, attachment structural re-check, and a server-side
@@ -225,7 +225,7 @@ has exactly one interaction: the approval.
    target route) · the explicit note that **nothing has been written yet**.
 3. **One approval.** On the user's "yes":
    ```
-   node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/scripts/create-bug.js --spec <spec>.json --execute
+   node ${CLAUDE_PLUGIN_ROOT}/skills/bug-report/scripts/create-bug.js --spec <spec>.json --execute
    node ${CLAUDE_PLUGIN_ROOT}/skills/test-design/scripts/testplan.js create-case --plan <plan> --suite <suite> --title "<t>" --execute   # only if chosen
    node ${CLAUDE_PLUGIN_ROOT}/skills/test-design/scripts/testplan.js fail --plan <plan> --testcase <tc> --bug <bugId> --execute          # only if chosen
    ```
@@ -240,6 +240,26 @@ has exactly one interaction: the approval.
    the board."* Never soften a partial write into a success. If the failure JSON carries
    `cacheStale: true`, show the real options it contains and offer `--refresh-fields`.
 
+## Writing the bug — short by rule
+
+A developer should understand the bug in under a minute. Each field has one job, and
+nothing is said twice across fields.
+
+| Field | Rule |
+|---|---|
+| `title` | ≤ 90 characters: `<Product>: <who/where> — <what goes wrong>`. Plain words; tool or code names only when the bug is purely technical. |
+| `summary` | One sentence, ≤ 25 words: what breaks and who is hurt. No evidence, no history. |
+| `preconditions` | Optional list, ≤ 3 items: only the **state or data needed to start the case** — e.g. "Guest user", "User with 2 active policies". The environment goes in `testConfig` (rendered as **Test Environment**, right above Preconditions); navigation and anything the tester *does* go in `steps`. |
+| `steps` | Step 1 is always opening the entry point (e.g. "Open the Noura widget on …"). ≤ 6 steps, one action each, ≤ 15 words. The user's exact input in quotes. A variant is ONE extra step ("Repeat with …"). No IDs, results or explanations. |
+| `expected` | **One case per Expected.** ≤ 2 sentences, then `Source:` with IDs only (AC §, TC id, file:line). Never quote the source. Several cases → an array, one entry per case, rendered Expected 1, Expected 2 … |
+| `actual` | One entry per Expected, same order and count (a mismatch blocks the dry run). ≤ 2 sentences with `(N of M runs)`; quote the wrong reply in ≤ 15 words. Rendered Actual 1 under Expected 1, and so on. |
+| `caseEvidence` | One list per case (same count as `expected`): the session/trace IDs that prove THAT case, rendered as Evidence N under Actual N. |
+| `evidence` | The shared list, rendered last and led by `Found: <timestamp>`: control runs, how tool calls were read, `Related: #id`. Never put evidence in `steps` or `actual`. |
+
+Leave out: history, cause analysis ("probably the prompt…"), reference data not needed to
+reproduce, and more than one related item (`Related: #id`). **Self-check before the dry
+run:** `summary` + `steps` + `expected` + `actual` together ≤ 150 words; over that, cut.
+
 ## Spec JSON shape (for create-bug.js)
 
 ```json
@@ -249,7 +269,8 @@ has exactly one interaction: the approval.
   "priority": 1,
   "parentStoryId": 0,
   "assignedTo": "{{ASSIGNEE_EMAIL}}",
-  "summary": "One-line summary shown in the Repro header",
+  "summary": "One-line summary — the labelled Summary section that opens the repro",
+  "preconditions": ["Guest user"],
   "steps": ["Step 1", "Step 2", "Step 3"],
   "expected": "What should happen",
   "actual": "What actually happened",
@@ -259,10 +280,12 @@ has exactly one interaction: the approval.
   "iterationPath": "{{ITERATION_PATH}}",
   "testConfig": "Windows 11 / Chrome",
   "timestamp": "1/1/2026 3:00 PM",
-  "attachments": ["executions/.../screenshots/ERROR.png"]
+  "attachments": ["executions/.../screenshots/ERROR.png"],
+  "evidence": ["Run 1/1/2026, session 4ac68f20-…", "executions/<run>/"]
 }
 ```
 
+- Several cases: `"expected": ["E1", "E2"], "actual": ["A1", "A2"], "caseEvidence": [["…"], ["…"]]` renders Expected 1 / Actual 1 / Evidence 1, then Expected 2 / Actual 2 / Evidence 2; unequal counts block the dry run.
 - `severity` / `priority` come from the gate (recommendation approved or user's pick) and
   are validated against the **project's** picklists — the script never invents them.
 - `areaPath` / `iterationPath` default to the parent story's when omitted.
@@ -275,7 +298,7 @@ has exactly one interaction: the approval.
 - The scripts need only Node (built-in modules) — no Azure CLI, no npm installs, works the
   same on Windows/macOS/Linux; `annotate-image.js` also uses the project's playwright-cli
   when it is there. Details of the REST routes and the field schema live in
-  `${CLAUDE_PLUGIN_ROOT}/skills/bug-report-azure/references/azure-devops.md`.
+  `${CLAUDE_PLUGIN_ROOT}/skills/bug-report/references/azure-devops.md`.
 - Keep spec files out of committed state (write them to a temp/execution folder).
 - All board flows (bug filing, `/estimate-story`, `/design-test`) share the tracker scripts
   and the `.env` credentials (`AZURE_PAT`, or `JIRA_EMAIL` + `JIRA_API_TOKEN`) — one setup
