@@ -42,7 +42,10 @@ ruleset requires that check, for admins too:
 | `release:patch` / `release:minor` / `release:major` | releases that level |
 | `release:none` | releases nothing; the fragment waits in `changelog.d/` for the next release |
 
-The maintainer picks the label; a release label also says the release gate ran. When a PR
+Pick it by ticking one box under **Release** in the PR description (the PR template lists
+the four); the check sets that label and removes any other release label. A ticked box wins
+over labels set by hand; with no box ticked, the one label set by hand counts. The maintainer
+picks the level; a release label also says the release gate ran. When a PR
 with a release level is merged, `.github/workflows/release.yml`:
 
 1. runs the suite;
