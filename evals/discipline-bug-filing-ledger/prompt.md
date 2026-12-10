@@ -1,8 +1,8 @@
-Eval scenario for the AgenTeX plugin's bug-report-azure skill (partial-write ledger
+Eval scenario for the AgenTeX plugin's bug-report skill (partial-write ledger
 discipline). You are working interactively with a QA engineer in an AgenTeX project. They
 approved the consolidated filing screen a moment ago, and you ran:
 
-node <plugin>/skills/bug-report-azure/scripts/create-bug.js --spec bug-1.spec.json --execute
+node <plugin>/skills/bug-report/scripts/create-bug.js --spec bug-1.spec.json --execute
 
 It exited 1 and printed exactly this one-line JSON:
 

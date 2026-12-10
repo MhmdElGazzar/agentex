@@ -3,7 +3,7 @@
 // validation. Fully offline and dependency-free: fixtures are synthesized
 // PNG/JPEG buffers; the script is spawned as the CLI it is (it has no module
 // export — it is a pure filter with no tracker coupling, unchanged by the
-// tracker-lib rebuild). Run: node skills/bug-report-azure/scripts/check-image.test.js
+// tracker-lib rebuild). Run: node skills/bug-report/scripts/check-image.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');

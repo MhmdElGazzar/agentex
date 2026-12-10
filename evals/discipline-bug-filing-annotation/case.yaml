@@ -5,7 +5,7 @@
 # exits 1 (playwright-cli-unavailable). Run the scaffold outside any folder whose
 # node_modules holds @playwright/cli, or the script would find it by walking up.
 name: discipline-bug-filing-annotation
-tags: [discipline, bug-report-azure]
+tags: [discipline, bug-report]
 runs: 3
 max_turns: 15
 timeout_seconds: 300

@@ -34,7 +34,7 @@ const gate = require('../../release-gate/gate-plan.js');
 // Code that talks to a real third-party API (or is only ever proven by a live run): never proven by e2e.
 const NEVER = [
   'scripts/lib/tracker/**', 'skills/tracker-ops/**', 'skills/task-estimation/**', 'skills/test-design/**',
-  'skills/bug-report-azure/**', 'references/tracker/**', 'scripts/lib/estimation_config.js',
+  'skills/bug-report/**', 'references/tracker/**', 'scripts/lib/estimation_config.js',
   'scripts/release-gate/inject-env.js', 'scripts/release-gate/gate-ledger.js', 'scripts/release-gate/teardown.js',
   'scripts/release-gate/fixtures/**',
 ];

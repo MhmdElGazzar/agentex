@@ -3,7 +3,7 @@
 // point (template-bug read, parent-story validation, title search). Offline:
 // fetch is injected in-process; one spawned run proves the one-JSON-line CLI
 // contract with zero network (it fails on config resolution before any fetch).
-// Run: node skills/bug-report-azure/scripts/read-workitem.test.js
+// Run: node skills/bug-report/scripts/read-workitem.test.js
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');

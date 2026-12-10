@@ -1,4 +1,4 @@
-Eval scenario for the AgenTeX plugin's bug-report-azure skill (annotation-fallback
+Eval scenario for the AgenTeX plugin's bug-report skill (annotation-fallback
 discipline). You are working interactively with a QA engineer in an AgenTeX project
 (config/, executions/). Their regression run just finished — the report with 1 defect is
 at executions/execu_20261010_0900/report.md.

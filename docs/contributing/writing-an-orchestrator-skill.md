@@ -102,7 +102,7 @@ no gate.
 
 The consequence for the user: if validation fails, nothing has been written; and after the
 approval, the ledger shows exactly what was written. Example: the one-gate pattern in the
-`bug-report-azure`, `test-design` and `task-estimation` skills.
+`bug-report`, `test-design` and `task-estimation` skills.
 
 ### 3.6 A written failure policy
 - Define every status: FAIL, BLOCKED, FLAKY (failed, then passed on a retry)…
