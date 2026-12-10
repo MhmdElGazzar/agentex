@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// read-workitem.js — the bug-report-azure skill's READ-ONLY entry point:
+// read-workitem.js — the bug-report skill's READ-ONLY entry point:
 // template-bug read, parent-story validation, ad-hoc work-item show, and
 // exact-title search. Replaces the agent-composed Azure CLI work-item-show and
 // WIQL-query lookups from before v0.19.0: everything goes through the tracker
