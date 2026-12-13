@@ -339,13 +339,21 @@ test('COMMON_EXCLUDES drops changelog fragments and the maintainer tooling that 
   assert.ok(!drop('CHANGELOG.md'), 'the changelog itself still ships');
 });
 
-test('this repo, copilot: Claude layout kept, root placeholder, explicit agents/commands in the manifest', () => {
+test('this repo, copilot: emits a Copilot-root manifest and converts commands to skills', () => {
   const b = repoBuild('copilot');
-  const manifest = JSON.parse(b.read('.claude-plugin/plugin.json'));
-  assert.deepStrictEqual([manifest.agents, manifest.commands], ['./agents', './commands']);
-  assert.ok(b.under('commands').length >= 10 && b.under('agents').length >= 3);
+  const manifest = JSON.parse(b.read('plugin.json'));
+  assert.strictEqual(manifest.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
+  assert.ok(!b.has('.claude-plugin/plugin.json'), 'the Claude-only manifest is not shipped');
+  assert.ok(!b.under('commands').length, 'Claude command files are converted to Copilot skills');
+  assert.ok(b.has('skills/execute-test/SKILL.md'));
+  assert.ok(b.has('skills/ask-kb-command/SKILL.md'), 'command/skill name collisions are disambiguated');
+  assert.deepStrictEqual(
+    manifest.extensions['com.github.awesome-copilot'].agents,
+    ['./agents/api-executor.md', './agents/mobile-qa-executor.md', './agents/qa-executor.md']
+  );
+  assert.ok(manifest.extensions['com.github.awesome-copilot'].skills.includes('./skills/execute-test/'));
   assert.match(b.read('skills/test-execution/SKILL.md'), /AgenTeX on GitHub Copilot[\s\S]*<agentex-root>/);
-  assert.match(b.read('commands/execute-test.md'), /^---\ndescription:[\s\S]*?---\n\n> \*\*AgenTeX on GitHub Copilot\.\*\* .*`\.\.` from/);
+  assert.match(b.read('skills/execute-test/SKILL.md'), /^---\nname: execute-test[\s\S]*?---\n\n> \*\*AgenTeX on GitHub Copilot\./);
   assert.ok(!b.has('skills/browser-testing/scripts/ci_gate.js'), 'the SKILL.md-less CI forwarder is dropped');
   const market = JSON.parse(b.read('.github/plugin/marketplace.json'));
   assert.deepStrictEqual([market.name, market.plugins[0].name, market.plugins[0].source], ['agentex-copilot', 'agentex', './'],
