@@ -1,0 +1,3 @@
+### Added
+
+- `goal-coach` skill: runs one goal as a loop (brief with goal, done-when, checkpoint and evidence, saved as `tasks/NN-<slug>.md`; then step, verify with named evidence, record, continue or stop) and warns the user when a request repeats a known agentic mistake (no done criteria, several goals, fan-out with no checkpoint, a verdict with no fresh evidence, a new goal while one is active). Replies are short and in the user's language. An optional `UserPromptSubmit` reminder script (`skills/goal-coach/scripts/goal-coach-reminder.sh`) puts the active task's brief and next step in front of every turn; the plugin does not register it.
