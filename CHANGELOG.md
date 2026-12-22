@@ -2,6 +2,10 @@
 
 All notable changes to AgenTeX are documented here.
 
+## [0.30.0] — 2026-12-22
+### Added
+- `goal-coach` skill: runs one goal as a loop (brief with goal, done-when, checkpoint and evidence, saved as `tasks/NN-<slug>.md`; then step, verify with named evidence, record, continue or stop) and warns the user when a request repeats a known agentic mistake (no done criteria, several goals, fan-out with no checkpoint, a verdict with no fresh evidence, a new goal while one is active). Replies are short and in the user's language. An optional `UserPromptSubmit` reminder script (`skills/goal-coach/scripts/goal-coach-reminder.sh`) puts the active task's brief and next step in front of every turn; the plugin does not register it.
+
 ## [0.29.1] — 2026-12-10
 ### Added
 - PR template (`.github/pull_request_template.md`) with a Release list of four boxes: ticking one sets the PR's release label (`scripts/dev/release-label.js`, run by the `release-label` check), so the level is chosen in the description; the box and a hand-set label stay in step and the last change wins (a label set from the Labels menu moves the tick to it), two ticked boxes block the merge (maintainer tooling).
