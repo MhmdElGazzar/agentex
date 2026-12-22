@@ -45,6 +45,7 @@ New here? **[Getting Started](./docs/getting-started.md)** walks you through ins
 | **Configuration** | Three homes, one each: `config/project.json` (project settings), `environments/<env>.json` (targets, users, integrations), and a secrets-only `.env` — legacy keys-only `.env` projects still work untouched. After a plugin update, `/update-agentex` migrates a project to the new conventions, carrying your values. | [configuration](./docs/configuration.md) |
 | **Standalone API tests** | `/test-endpoints` runs every cataloged endpoint's test cases in one pass, dispatching an `api-executor` subagent and reporting pass/fail per case. `/test-endpoints --edit` opens a local editor to review, fix and re-run cases. | [skills/endpoint-testing/SKILL.md](./skills/endpoint-testing/SKILL.md) |
 | **Swagger/OpenAPI import** | `/import-swagger <path-or-url>` generates the API catalog + suite from a Swagger 2.0 / OpenAPI 3.x spec — mapping fields, skipping what it can't infer, and picking an auth scheme. `/import-swagger --wizard` walks you through it with real test data and four basic checks per endpoint. | [skills/swagger-import/SKILL.md](./skills/swagger-import/SKILL.md) |
+| **Goal coach** | Runs one goal as a loop: a short brief (goal, done-when, checkpoint, evidence) saved as `tasks/NN-<slug>.md`, then step, verify with named evidence, record, continue or stop. Warns in one line when a request repeats a known agentic mistake (no done criteria, several goals, fan-out with no checkpoint, a verdict with no fresh evidence). An optional reminder hook keeps the active task in front of every turn. | [skills/goal-coach/SKILL.md](./skills/goal-coach/SKILL.md) |
 
 See [docs/](./docs/) for the full reference on any feature.
 
@@ -54,7 +55,7 @@ See [docs/](./docs/) for the full reference on any feature.
 
 ### What you run, and what it uses
 
-11 commands, 17 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
+11 commands, 18 skills and 3 subagents. Solid arrows: a command runs a skill. Dotted arrows: work handed to a subagent.
 
 ```mermaid
 flowchart LR
@@ -88,6 +89,7 @@ flowchart LR
     s_bug_report["bug-report"]
     s_db_integration["db-integration"]
     s_extent_report["extent-report"]
+    s_goal_coach["goal-coach"]
     s_optimize_login["optimize-login"]
     s_tracker_ops["tracker-ops"]
     s_ui_check["ui-check"]
