@@ -82,6 +82,7 @@ const LANE_MAP = [
   ['commands/init-test.md', ['setup', 'git']],              // git-readiness step
   ['commands/update-agentex.md', ['setup', 'git']],         // pre-commit hook offer
   ['scripts/init.js', ['setup']],
+  ['scripts/lib/guide_file.js', ['setup']],
   ['scripts/lib/scaffold.js', ['setup', 'git']],            // .gitignore entries
   ['scripts/lib/version.js', ['setup']],
   ['scripts/lib/env_key_map.js', ['setup', 'wizard', 'git']],

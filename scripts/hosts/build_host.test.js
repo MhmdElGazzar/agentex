@@ -385,5 +385,253 @@ test('this repo, codex: skills-only plugin, agents moved to references/agents, o
     'the branch is its own marketplace: codex plugin marketplace add <repo> --ref codex');
 });
 
+test('this repo, antigravity: its own manifest folder beside the Claude one, commands became skills, agents use its tool names', () => {
+  const b = repoBuild('antigravity');
+  const version = JSON.parse(git(REPO, 'show', 'HEAD:.claude-plugin/plugin.json')).version;
+  const manifest = JSON.parse(b.read('.antigravity-plugin/plugin.json'));
+  assert.deepStrictEqual([manifest.name, manifest.version, manifest.$schema],
+    ['agentex', version, 'https://antigravity.google/schemas/v1/plugin.json']);
+  assert.ok(!b.has('plugin.json'), 'no second manifest at the root');
+  assert.strictEqual(JSON.parse(b.read('.claude-plugin/plugin.json')).version, version, 'the scripts read the version from here');
+  assert.deepStrictEqual(b.under('commands'), []);
+  for (const s of ['execute-test', 'init-test', 'ask-kb', 'ask-kb-command']) assert.ok(b.has(`skills/${s}/SKILL.md`), s);
+  assert.match(b.read('skills/ask-kb-command/SKILL.md'), /(^|[\s`(])\/ask-kb-command/m);
+  assert.doesNotMatch(b.read('skills/ask-kb-command/SKILL.md'), /\/agentex:/, 'its slash menu shows the bare name');
+  assert.match(b.read('skills/test-design/SKILL.md'), /`ask_question` call/);
+  for (const p of ['skills/browser-driver/SKILL.md', 'skills/define-flow/SKILL.md', 'skills/optimize-login/SKILL.md', 'skills/swagger-import/SKILL.md', 'agents/qa-executor.md']) {
+    assert.match(b.read(p), /Keep the browser open[\s\S]*IsDaemon[\s\S]*open '<url>'; node -e "setTimeout\([\s\S]*single quotes/, p);
+  }
+  assert.doesNotMatch(b.read('skills/tracker-ops/SKILL.md'), /Keep the browser open/, 'only skills that drive a browser carry the note');
+  assert.match(b.read('skills/init-test/SKILL.md'), /`settings\.example\.json` does not apply\.[\s\S]*Deny[\s\S]*`read_file\([\s\S]*`write_file\([\s\S]*not a lock[\s\S]*secret scan[\s\S]*`CLEAN`/);
+  for (const p of ['skills/test-execution/SKILL.md', 'skills/mobile-testing/SKILL.md']) {
+    assert.match(b.read(p), /Approvals in a parallel run[\s\S]*expires[\s\S]*one more time[\s\S]*only exception to the rules[\s\S]*In CI mode ask nothing/, p);
+  }
+  assert.match(b.read('skills/endpoint-testing/SKILL.md'), /Approvals on Google Antigravity[\s\S]*no case ran[\s\S]*one more time[\s\S]*never ask again/);
+  for (const p of b.under('agents')) assert.doesNotMatch(b.read(p), /> \*\*Approvals/, `${p}: the orchestrator asks, never the executor`);
+  assert.strictEqual(b.under('agents').length, 3);
+  for (const p of b.under('agents')) {
+    assert.match(b.read(p), /^---\n[\s\S]*?\ntools:\n(?:  - (?:run_command|manage_task|read_file|write_file)\n)+mainAgent: false\n---\n/, p);
+    assert.match(b.read(p), /AgenTeX on Google Antigravity[\s\S]*outside the sandbox/, p);
+  }
+  assert.match(b.read('agents/qa-executor.md'), /^  - manage_task$/m, 'it ends the browser task it started');
+  const config = b.read('docs/configuration.md');
+  assert.ok(config.includes('AGENTS.md') && !config.includes('CLAUDE.md'), 'the user docs name the file Antigravity reads');
+});
+
+test('this repo, antigravity: every file a note is meant for has it', () => {
+  const b = repoBuild('antigravity');
+  const host = JSON.parse(git(REPO, 'show', 'HEAD:hosts/antigravity/host.json'));
+  const notes = host.transforms.filter(([name]) => name === 'preamble').map(([, params]) => params);
+  assert.ok(notes.length);
+  for (const { targets, text } of notes) {
+    const title = text.match(/^> \*\*.+?\*\*/)[0].replaceAll('{host}', host.label);
+    for (const target of targets) {
+      const files = b.paths.filter(matcher([target]));
+      assert.ok(files.length, `${target}: no such file in the build, so "${title}" goes nowhere`);
+      for (const p of files) assert.ok(b.read(p).includes(title), `${p}: "${title}" is missing`);
+    }
+  }
+});
+
+test('this repo, antigravity: the sandbox note names what to run outside it, and no script that is gone', () => {
+  const b = repoBuild('antigravity');
+  const note = b.read('skills/test-execution/SKILL.md').split('\n').find((l) => l.startsWith('> **AgenTeX on'));
+  // Only the part before this sentence sends things outside: a name after it does not count.
+  const end = note.indexOf('Run everything else inside');
+  assert.ok(end > 0, 'the note says where its run-outside list ends');
+  const outside = note.slice(0, end);
+  for (const name of ['run_api.js', 'run_suite.js', 'run_db.js', 'ask_kb.js', 'fetch_baseline.js', 'import_swagger.js',
+    'login_state.js', 'fill_secret.js', 'session.js', 'annotate-image.js', 'browser_bridge.js', 'appium_client.js', 'channel.js',
+    'ci_preflight.js', 'server.js', 'create-bug.js', 'read-workitem.js', 'create-tasks.js', 'create-cases.js', 'testplan.js', 'workitem.js',
+    'init.js', 'migrate.js', 'secret_scan.js', 'precommit_hook.js', 'git add', 'git commit',
+    'playwright-cli', 'appium', 'adb', 'xcrun', 'curl', 'az', 'sqlcmd', 'npm', 'npx']) {
+    assert.ok(outside.includes(`\`${name}\``), `the note sends ${name} outside the sandbox`);
+  }
+  const shipped = new Set(b.paths.map((p) => path.posix.basename(p)));
+  assert.deepStrictEqual([...note.matchAll(/`([\w-]+\.js)`/g)].map((m) => m[1]).filter((name) => !shipped.has(name)), []);
+});
+
+test('this repo, antigravity: the notes keep their safety rules', () => {
+  const b = repoBuild('antigravity');
+  const says = (p, rules) => { for (const rule of rules) assert.match(b.read(p), rule, p); };
+  says('skills/test-execution/SKILL.md', [
+    /Never read `\.env` yourself or print its values/,
+    /don't rely on it to protect that file/,
+    /These read `\.env` themselves, so run them outside too/,
+    /is the sandbox, not the app[^\n]*run the command again outside it/,
+    /If the user declines, the step is BLOCKED/,
+    /Never skip the step or report it as passed/,
+    /A FAIL, or a step BLOCKED for any other reason, is never dispatched again/,
+    /A declined approval is final: never ask again/,
+  ]);
+  says('skills/init-test/SKILL.md', [/Promise nothing beyond these points, and never change those lists yourself/]);
+});
+
+test('this repo, antigravity: the built scaffold writes AGENTS.md, which includes an existing CLAUDE.md', () => {
+  const b = repoBuild('antigravity');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-agy-'));
+  try {
+    const plugin = path.join(root, 'plugin');
+    const needed = matcher(['.claude-plugin', '.env.example', 'templates', 'test', 'scripts/init.js', 'scripts/migrate.js', 'scripts/migrations', 'scripts/wizard',
+      'scripts/lib', 'scripts/self_update.js', 'skills/*/templates']);
+    for (const p of b.paths.filter(needed)) {
+      fs.mkdirSync(path.dirname(path.join(plugin, p)), { recursive: true });
+      fs.writeFileSync(path.join(plugin, p), b.res.files.get(p).buf);
+    }
+    const project = (name, files) => {
+      const dir = path.join(root, name);
+      fs.mkdirSync(dir);
+      for (const [f, content] of Object.entries(files)) {
+        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+        fs.writeFileSync(path.join(dir, f), content);
+      }
+      const init = () => execFileSync(process.execPath, [path.join(plugin, 'scripts', 'init.js'), dir], { encoding: 'utf8' });
+      const out = init();
+      const get = (f) => (fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : null);
+      const first = get('AGENTS.md');
+      init();
+      assert.strictEqual(get('AGENTS.md'), first, `${name}: a second run changes nothing`);
+      return { out, get };
+    };
+    const fresh = project('fresh', {});
+    assert.match(fresh.get('AGENTS.md'), /^- `executions\/` holds generated test-run artifacts/);
+    assert.strictEqual(fresh.get('CLAUDE.md'), null, 'Antigravity never reads it');
+
+    const rules = '# Team rules\n\n- Keep test names short, e.g. "café menu".\n';
+    const line = fresh.get('AGENTS.md');
+    const included = project('included', { 'CLAUDE.md': rules });
+    assert.strictEqual(included.get('AGENTS.md'), `${line}\n@[CLAUDE.md](CLAUDE.md)\n`, 'the line first: Antigravity cuts the end of a long guide');
+    assert.strictEqual(included.get('CLAUDE.md'), rules, 'CLAUDE.md is left as it is');
+    assert.match(included.out, /\[created\] AGENTS\.md — created with executions\/ guidance, includes CLAUDE\.md\n/);
+
+    const own = project('own', { 'CLAUDE.md': rules, 'AGENTS.md': '# Ours\n' });
+    assert.ok(own.get('AGENTS.md').startsWith('# Ours\n') && !own.get('AGENTS.md').includes('Team rules'), 'an existing AGENTS.md is only appended to');
+    assert.match(own.get('AGENTS.md'), /test-run artifacts/);
+
+    const nested = project('nested', { '.claude/CLAUDE.md': '# Nested rules' });
+    assert.strictEqual(nested.get('AGENTS.md'), `${line}\n@[.claude/CLAUDE.md](.claude/CLAUDE.md)\n`);
+    const both = project('both', { 'CLAUDE.md': '# Root', '.claude/CLAUDE.md': '# Nested\n' });
+    assert.strictEqual(both.get('AGENTS.md'), `${line}\n@[CLAUDE.md](CLAUDE.md)\n\n@[.claude/CLAUDE.md](.claude/CLAUDE.md)\n`);
+    assert.match(both.out, /includes CLAUDE\.md and \.claude\/CLAUDE\.md\n/);
+
+    const long = project('long', { 'CLAUDE.md': `${'x'.repeat(24000)}\n` });
+    assert.match(long.out, /AGENTS\.md — .*; WARNING: \d+ bytes with the files it includes, and only the first 24000 are read/);
+    // Imports: any path that names a file, from the folder of the file that has it.
+    const imports = project('imports', {
+      'CLAUDE.md': '# Rules\n\nSee @README, (@src/types.ts) and @docs/my\\ rules.md.\n', '.claude/CLAUDE.md': '- @style.md\n',
+      README: 'x', 'src/types.ts': 'x', 'docs/my rules.md': 'x', '.claude/style.md': 'x',
+    });
+    assert.match(imports.out, /AGENTS\.md — .*; WARNING: the text of these imports is not included: @README, @src\/types\.ts, @docs\/my\\ rules\.md and 1 more\n/);
+    const noImports = project('no-imports', {
+      'CLAUDE.md': 'Ask qa@example.com or @lead about `@playwright/cli`, `@x.md` and @gone.md.\n\n```\n@x.md\n```\n', 'x.md': 'x',
+    });
+    assert.doesNotMatch(noImports.out, /WARNING/, 'an address, a mention, code and a missing file are not imports');
+    // `//server/share` is a network path on Windows, so it is never looked up. Elsewhere it names a local file.
+    fs.writeFileSync(path.join(root, 'shared.md'), 'x');
+    const network = project('network', { 'CLAUDE.md': `See @/${path.join(root, 'shared.md')}\n` });
+    assert.doesNotMatch(network.out, /WARNING/, 'a path that starts with // is not looked up');
+
+    const script = (name, dir) => spawnSync(process.execPath, [path.join(plugin, 'scripts', name)], { cwd: dir, encoding: 'utf8' });
+    const gitIn = (dir, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: 'ignore' });
+    const folder = (name, files) => {
+      const dir = path.join(root, name);
+      fs.mkdirSync(dir);
+      for (const [f, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), content);
+      return dir;
+    };
+
+    // /update-agentex on a project set up on Claude Code, before this version.
+    const old = folder('migrating', {});
+    assert.strictEqual(script('init.js', old).status, 0);
+    fs.rmSync(path.join(old, 'AGENTS.md'));
+    fs.rmSync(path.join(old, '.agentex', 'version.json'));
+    fs.writeFileSync(path.join(old, 'CLAUDE.md'), rules);
+    gitIn(old, 'init', '-q');
+    gitIn(old, 'add', '-A');
+    gitIn(old, 'commit', '-qm', 'base');
+    fs.writeFileSync(path.join(old, 'AGENTS.md'), '# Untracked\n');
+    const blocked = script('migrate.js', old);
+    assert.strictEqual(blocked.status, 2, 'git could not roll back an untracked AGENTS.md');
+    assert.match(blocked.stdout + blocked.stderr, /migration-owned paths \(AGENTS\.md\)/);
+    fs.rmSync(path.join(old, 'AGENTS.md'));
+    const migrated = script('migrate.js', old);
+    assert.match(migrated.stdout, /\[migrated\] claude-md-bullet — AGENTS\.md — .*, includes CLAUDE\.md/);
+    assert.strictEqual(fs.readFileSync(path.join(old, 'AGENTS.md'), 'utf8'), included.get('AGENTS.md'));
+
+    // Antigravity doesn't include a link to a file outside the project, so the script says so.
+    // Its path starts with the project's own, so a check without the separator would let it in.
+    fs.writeFileSync(path.join(root, 'linked-private.txt'), 'PRIVATE-TEXT\n');
+    const dir = path.join(root, 'linked');
+    fs.mkdirSync(dir);
+    let canLink = true;
+    try { fs.symlinkSync(path.join(root, 'linked-private.txt'), path.join(dir, 'CLAUDE.md')); }
+    catch (e) { if (e.code !== 'EPERM') throw e; canLink = false; } // Windows without the right to make links
+    if (canLink) {
+      const out = execFileSync(process.execPath, [path.join(plugin, 'scripts', 'init.js'), dir], { encoding: 'utf8' });
+      assert.strictEqual(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), line);
+      assert.match(out, /AGENTS\.md — .*; WARNING: CLAUDE\.md is a link to a file outside the project, not included/);
+
+      // An AGENTS.md that is such a link, or a link to nothing, is not written.
+      for (const [name, target] of [['guide-link', 'linked-private.txt'], ['guide-dangling', 'created-by-link.txt']]) {
+        const project2 = folder(name, {});
+        fs.symlinkSync(path.join(root, target), path.join(project2, 'AGENTS.md'));
+        assert.match(script('init.js', project2).stdout, /\[skipped\] AGENTS\.md — not written; WARNING: AGENTS\.md is a link/, name);
+      }
+      assert.strictEqual(fs.readFileSync(path.join(root, 'linked-private.txt'), 'utf8'), 'PRIVATE-TEXT\n');
+      assert.ok(!fs.existsSync(path.join(root, 'created-by-link.txt')));
+
+      // The migration leaves such a link to the user, and does not stamp the project as done.
+      const held = folder('migrating-link', {});
+      assert.strictEqual(script('init.js', held).status, 0);
+      fs.rmSync(path.join(held, 'AGENTS.md'));
+      fs.rmSync(path.join(held, '.agentex', 'version.json'));
+      const shared = path.join(root, 'shared-guide.md');
+      fs.writeFileSync(shared, '# Shared\n');
+      fs.symlinkSync(shared, path.join(held, 'AGENTS.md'));
+      gitIn(held, 'init', '-q');
+      gitIn(held, 'add', '-A');
+      gitIn(held, 'commit', '-qm', 'base');
+      const manual = script('migrate.js', held).stdout;
+      assert.match(manual, /\[manual\] AGENTS\.md — not written[\s\S]*\[stamp\] withheld/);
+      assert.strictEqual(fs.readFileSync(shared, 'utf8'), '# Shared\n');
+      // Adding the line it gives settles it.
+      fs.appendFileSync(shared, manual.match(/re-run \/update-agentex: (- .*)/)[1]);
+      const settled = script('migrate.js', held).stdout;
+      assert.doesNotMatch(settled, /\[manual\]/);
+      assert.match(settled, /\[stamp\] \.agentex\/version\.json/);
+      // With the line there, /init-test has nothing to warn about, and still writes nothing.
+      const done = fs.readFileSync(shared, 'utf8');
+      assert.match(script('init.js', held).stdout, /\[skipped\] AGENTS\.md — equivalent guidance already present\n/);
+      assert.strictEqual(fs.readFileSync(shared, 'utf8'), done);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+  assert.match(b.read('skills/init-test/SKILL.md'), /live in `AGENTS\.md`[\s\S]*guidance bullet in `AGENTS\.md`/);
+  assert.match(b.read('skills/update-agentex/SKILL.md'), /live in `AGENTS\.md`[\s\S]*`already up to date` and the project has no `AGENTS\.md`[\s\S]*running `\/init-test` creates/);
+  // Its own guide_file.js replaces main's, so what main's exports, and the line itself, must stay the same.
+  const load = (build) => {
+    const m = { exports: {} };
+    new Function('module', 'require', build.read('scripts/lib/guide_file.js'))(m, require);
+    return m.exports;
+  };
+  const [ours, theirs] = [load(b), load(repoBuild('claude'))];
+  for (const name of Object.keys(theirs)) assert.strictEqual(typeof ours[name], typeof theirs[name], name);
+  assert.strictEqual(ours.CLAUDE_MD_BULLET, theirs.CLAUDE_MD_BULLET);
+  // Migration 07 asks with dryRun whether anything is missing, so that must never write.
+  const dry = fs.mkdtempSync(path.join(os.tmpdir(), 'agentex-agy-dry-'));
+  try {
+    const plan = () => ours.ensureClaudeMdBullet(dry, { dryRun: true });
+    assert.deepStrictEqual([plan().note, fs.readdirSync(dry)], ['created with executions/ guidance', []]);
+    write(dry, 'CLAUDE.md', '# Rules\n');
+    assert.deepStrictEqual([plan().note, fs.readdirSync(dry)], ['created with executions/ guidance, includes CLAUDE.md', ['CLAUDE.md']]);
+    write(dry, 'AGENTS.md', '# Ours\n');
+    assert.deepStrictEqual([plan().note, fs.readFileSync(path.join(dry, 'AGENTS.md'), 'utf8')], ['executions/ guidance appended', '# Ours\n']);
+  } finally {
+    fs.rmSync(dry, { recursive: true, force: true });
+  }
+  assert.doesNotMatch(repoBuild('claude').read('scripts/lib/guide_file.js') + repoBuild('codex').read('scripts/lib/scaffold.js'), /AGENTS\.md/, 'other hosts keep CLAUDE.md');
+});
+
 console.log(failures.length ? `\n${failures.length} FAILED, ${passed} passed` : `\n${passed} passed`);
 process.exitCode = failures.length ? 1 : 0;

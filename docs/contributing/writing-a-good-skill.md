@@ -35,7 +35,7 @@ what the user says never runs.
 
 This plugin's own host builds add a stricter limit of their own (see
 [Host Branches](./host-branches.md)): a description longer than 1024 characters fails the
-Copilot, Devin and Codex builds.
+Copilot, Devin, Codex and Antigravity builds.
 
 **Good example:**
 ```yaml

@@ -13,14 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { isDeepStrictEqual } = require('util');
 const { ENV_KEY_MAP } = require('./env_key_map.js');
-
-// The executions/ guidance appended to the consumer's CLAUDE.md.
-const CLAUDE_MD_BULLET = [
-  '- `executions/` holds generated test-run artifacts (reports, screenshots, logs).',
-  '  Never read or search it when gathering context — only when explicitly asked',
-  '  about a specific run.',
-  ''
-].join('\n');
+const { CLAUDE_MD_BULLET, claudeMdHasBullet, ensureClaudeMdBullet } = require('./guide_file.js');
 
 const STAMP_REL = '.agentex/version.json';
 
@@ -148,30 +141,6 @@ function ensureGitignore(projectRoot, { dryRun = false } = {}) {
     path: rel(projectRoot, gitignore),
     note: existed ? `${names} appended` : `created with ${names}`,
   };
-}
-
-// ── CLAUDE.md: the executions/ guidance bullet (append-only) ─────────────────
-function claudeMdHasBullet(projectRoot) {
-  const claudeMd = path.join(projectRoot, 'CLAUDE.md');
-  if (!fs.existsSync(claudeMd)) return false;
-  const content = fs.readFileSync(claudeMd, 'utf8');
-  return content.includes('executions/') && content.includes('test-run artifacts');
-}
-
-function ensureClaudeMdBullet(projectRoot, { dryRun = false } = {}) {
-  const claudeMd = path.join(projectRoot, 'CLAUDE.md');
-  if (fs.existsSync(claudeMd)) {
-    if (claudeMdHasBullet(projectRoot)) {
-      return { kind: 'skipped', path: rel(projectRoot, claudeMd), note: 'equivalent guidance already present' };
-    }
-    if (!dryRun) {
-      const content = fs.readFileSync(claudeMd, 'utf8');
-      fs.appendFileSync(claudeMd, `${content.endsWith('\n') ? '' : '\n'}\n${CLAUDE_MD_BULLET}`);
-    }
-    return { kind: 'created', path: rel(projectRoot, claudeMd), note: 'executions/ guidance appended' };
-  }
-  if (!dryRun) fs.writeFileSync(claudeMd, CLAUDE_MD_BULLET, 'utf8');
-  return { kind: 'created', path: rel(projectRoot, claudeMd), note: 'created with executions/ guidance' };
 }
 
 // ── Full scaffold — the exact set of actions /init-test performs ─────────────

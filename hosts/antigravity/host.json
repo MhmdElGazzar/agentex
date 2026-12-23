@@ -1,0 +1,214 @@
+{
+  "label": "Google Antigravity",
+  "description": "Branch `antigravity`, for the Antigravity app and CLI (`agy`). Commands become skills (no plugin commands/), agent tools get its own names (an unknown one can hang a subagent) and the plugin root becomes a placeholder. The manifest goes to .antigravity-plugin/, as its docs ask when .claude-plugin/ ships too; the scripts read the version from there. It ignores CLAUDE.md, so the overlay's scripts write AGENTS.md. The preambles cover its sandbox, permission lists, browser sessions and approvals. `BypassSandbox` and `IsDaemon` are in its hooks and SDK pages. Seen in trials, not in its docs: approvals expiring after about 60 seconds, and a browser closing with the command that opened it (Windows). Sources: antigravity.google/docs/build-plugins, /subagents, /sandbox, /rules, /permissions, /hooks, /sdk/policies, /migration/claude-code.",
+  "target": {
+    "branch": "antigravity"
+  },
+  "tag": "antigravity-v{version}",
+  "exclude": [
+    "skills/browser-testing",
+    "docs/contributing"
+  ],
+  "transforms": [
+    [
+      "commandsToSkills"
+    ],
+    [
+      "invocations",
+      {
+        "prefix": "/"
+      }
+    ],
+    [
+      "agentHeaders",
+      {
+        "tools": {
+          "Bash": [
+            "run_command",
+            "manage_task"
+          ],
+          "Read": [
+            "read_file"
+          ],
+          "Glob": [
+            "read_file"
+          ],
+          "Grep": [
+            "read_file"
+          ],
+          "Write": [
+            "write_file"
+          ],
+          "Edit": [
+            "edit_file"
+          ],
+          "MultiEdit": [
+            "edit_file"
+          ],
+          "WebFetch": [
+            "search_web"
+          ],
+          "WebSearch": [
+            "search_web"
+          ]
+        },
+        "fields": {
+          "mainAgent": false
+        }
+      }
+    ],
+    [
+      "projectGuide",
+      {
+        "file": "AGENTS.md",
+        "paths": [
+          "skills/init-test/SKILL.md",
+          "skills/update-agentex/SKILL.md",
+          "docs/configuration.md",
+          "docs/putting-your-project-in-git.md",
+          "scripts/migrate.js"
+        ]
+      }
+    ],
+    [
+      "pluginRoot",
+      {
+        "mode": "placeholder"
+      }
+    ],
+    [
+      "askUser",
+      {
+        "replacement": "`ask_question` call"
+      }
+    ],
+    [
+      "preamble",
+      {
+        "targets": [
+          "skills/browser-driver/SKILL.md",
+          "skills/define-flow/SKILL.md",
+          "skills/optimize-login/SKILL.md",
+          "skills/swagger-import/SKILL.md",
+          "agents/qa-executor.md"
+        ],
+        "text": "> **Keep the browser open on {host}.** When a command returns, its child processes can end too (seen on Windows), so a browser opened by a plain `playwright-cli open` may be gone by the next command (`Browser '<session>' is not open`). Open each session once, in its own `run_command` call with `IsDaemon` and `BypassSandbox` set, and keep that command running:\n>\n> `npx playwright-cli -s=<session> open '<url>'; node -e \"setTimeout(() => {}, 4*60*60*1000)\"`\n>\n> Keep the single quotes, or a `?` or `&` in the URL breaks the command (write a `'` inside the URL as `%27`). The command keeps running even when `open` fails, so read its output before the next step. It ends by itself after 4 hours. Do this before `login_state.js` too. Then run every other `playwright-cli` command as its own call, one step at a time. At teardown run `-s=<session> close`, then end that task with `manage_task` (`kill`, with its task id). Never end a task you did not start."
+      }
+    ],
+    [
+      "preamble",
+      {
+        "targets": [
+          "skills/test-execution/SKILL.md",
+          "skills/mobile-testing/SKILL.md"
+        ],
+        "text": "> **Approvals in a parallel run on {host}.** A command that a subagent runs outside the sandbox can need the user's approval. The request shows in the main conversation or the subagents panel, and it expires after about 60 seconds. When you dispatch, tell the user this in one short message. Don't wait for a reply.\n>\n> When a subagent reports a step BLOCKED because its approval expired without an answer, wait for the other subagents, then ask the user once whether to run that file again. Say which of its scenarios already ran, because a rerun repeats them and any data they wrote. On a yes, dispatch the file one more time with the same session; the new results replace the old ones. This question and this rerun are the only exception to the rules against mid-flow questions and against dispatching an executor again: the command never ran, so there is no result to improve. A FAIL, or a step BLOCKED for any other reason, is never dispatched again. After a no, no answer or a second expiry, it stays BLOCKED. A declined approval is final: never ask again. In CI mode ask nothing and dispatch nothing again."
+      }
+    ],
+    [
+      "preamble",
+      {
+        "targets": [
+          "skills/endpoint-testing/SKILL.md"
+        ],
+        "text": "> **Approvals on {host}.** `api-executor` runs `run_suite.js` outside the sandbox, which can need the user's approval. The request shows in the main conversation or the subagents panel, and it expires after about 60 seconds. Tell the user this when you dispatch, and don't wait for a reply. When the executor reports that this approval expired without an answer, no case ran: ask the user once whether to dispatch it again, and on a yes dispatch it one more time. After a no, no answer or a second expiry, the run stays BLOCKED. A declined approval is final: never ask again."
+      }
+    ],
+    [
+      "preamble",
+      {
+        "targets": [
+          "skills/update-agentex/SKILL.md"
+        ],
+        "text": "> **When the script says `already up to date` and the project has no `AGENTS.md`**, it stopped before writing one: the project was set up at this version on another host. Tell the user that {host} doesn't see the project's instructions yet, and that running `/init-test` creates `AGENTS.md` and overwrites nothing."
+      }
+    ],
+    [
+      "preamble",
+      {
+        "targets": [
+          "skills/init-test/SKILL.md",
+          "skills/update-agentex/SKILL.md"
+        ],
+        "text": "> **Project instructions on {host} live in `AGENTS.md`.** Antigravity ignores a project's `CLAUDE.md`. When there is no `AGENTS.md`, the script writes a new one that includes the project's `CLAUDE.md` or `.claude/CLAUDE.md` (both, when both exist) with a line such as `@[CLAUDE.md](CLAUDE.md)`, and leaves the originals as they are. An `AGENTS.md` that already exists only gets the `executions/` line added at its end. After an include, tell the user that {host} now reads that file too, later edits included, so it has to stay in place, and that lines about Claude Code's own tools or settings may need rewording. Relay any `WARNING` on the script's line. {host} reads only the first 24,000 bytes, included files counted, and an `@path` in either file only points at a file. To include that file's text, the user can add `@[label](path)` to `AGENTS.md`, with the path relative to it. {host} doesn't include a `CLAUDE.md` that is a link to a file outside the project, and the script never writes to an `AGENTS.md` that is one."
+      }
+    ],
+    [
+      "preamble",
+      {
+        "targets": [
+          "skills/init-test/SKILL.md"
+        ],
+        "text": "> **On {host}, `settings.example.json` does not apply.** It uses Claude Code's rule syntax. Replace the permissions reminder below with these points, in plain words for a user who does not know the terms:\n>\n> - None of that file's protections are active here, and there is nothing to copy. Antigravity has its own Deny, Ask and Allow lists: Settings > Permissions in the app, `/permissions` in the CLI.\n> - `.env` holds passwords, and whatever the agent reads goes to the model and into logs. Suggest the Deny rule `read_file(<absolute path to the project's .env>)`. When the application's source code is on this machine, also suggest `write_file(<absolute path to that folder>)`.\n> - The `.env` rule helps, but it is not a lock. It covers the file reading tool and commands inside the sandbox, the fenced area where commands run with limits. A command that runs outside the sandbox can still read the file.\n> - With that rule, a secret scan that runs inside the sandbox cannot look for your passwords, and still says `CLEAN`. Commit from your own terminal, or let the agent run the scan and the commit outside the sandbox.\n>\n> Fill in the real paths. Promise nothing beyond these points, and never change those lists yourself."
+      }
+    ],
+    [
+      "preamble",
+      {
+        "targets": [
+          "skills/*/SKILL.md",
+          "agents/*.md"
+        ],
+        "text": "> **AgenTeX on {host}.** `<agentex-root>` stands for this plugin's install folder: `{root}` from the folder this file is in. Resolve it to an absolute path before you run or read anything that uses it. When a step says to dispatch a bundled agent (`qa-executor`, `api-executor`, `mobile-qa-executor`), start it with `invoke_subagent`; ask the user anything you need before dispatching. The terminal sandbox blocks network access and writes outside the project, and may block `.env`, but don't rely on it to protect that file. These need the network, a local server or a browser, so run them outside the sandbox from the first attempt. Scripts: `run_api.js`, `run_suite.js`, `run_db.js`, `ask_kb.js`, `fetch_baseline.js`, `import_swagger.js` with a URL, `login_state.js`, `fill_secret.js`, `session.js`, `annotate-image.js`, `browser_bridge.js`, `appium_client.js`, `channel.js`, `ci_preflight.js`, and the wizard and studio `server.js`. Tracker scripts: `create-bug.js`, `read-workitem.js`, `create-tasks.js`, `create-cases.js`, `testplan.js` and `workitem.js`. Commands: every `playwright-cli`, `appium`, `adb` and `xcrun` command, `curl`, `az`, `sqlcmd`, and `npm` or `npx` installs. These read `.env` themselves, so run them outside too: `init.js`, `migrate.js` and `secret_scan.js`, which can miss a password and still say `CLEAN` when the sandbox hides `.env`. The sandbox can also block the project's `.git` folder, so run what writes there outside as well: `git add`, `git commit` (its pre-commit scan needs `.env` too) and `precommit_hook.js` with `install`. To do so, set `BypassSandbox` on that `run_command` call; the user is asked to approve it where their settings require it. Run everything else inside. `fetch failed`, `EPERM` or a DNS error from inside the sandbox is the sandbox, not the app, also when a bundled script reports it as FAIL or BLOCKED: run the command again outside it, and never count that attempt as a FAIL, a retry or a defect. If the user declines, the step is BLOCKED. Never read `.env` yourself or print its values: only the bundled scripts read it. Never skip the step or report it as passed."
+      }
+    ],
+    [
+      "manifest",
+      {
+        "target": ".antigravity-plugin/plugin.json",
+        "pick": [
+          "name",
+          "displayName",
+          "version",
+          "description",
+          "author",
+          "homepage",
+          "repository",
+          "license",
+          "keywords"
+        ],
+        "fields": {
+          "$schema": "https://antigravity.google/schemas/v1/plugin.json"
+        }
+      }
+    ]
+  ],
+  "guards": {
+    "skills": {
+      "nameMatchesFolder": true,
+      "nameMax": 64,
+      "descriptionMax": 1024
+    },
+    "forbiddenText": [
+      {
+        "pattern": "\\$\\{CLAUDE_PLUGIN_ROOT\\}",
+        "why": "Antigravity does not expand it in skill text"
+      },
+      {
+        "pattern": "AskUserQuestion",
+        "why": "Claude-only tool name"
+      },
+      {
+        "pattern": "\\$ARGUMENTS",
+        "why": "commands became skills",
+        "paths": [
+          "skills",
+          "agents"
+        ]
+      }
+    ],
+    "forbiddenPaths": [
+      ".gitattributes",
+      "**/.DS_Store",
+      "commands"
+    ],
+    "manifest": {
+      "path": ".antigravity-plugin/plugin.json",
+      "required": [
+        "name",
+        "version",
+        "description"
+      ]
+    }
+  }
+}

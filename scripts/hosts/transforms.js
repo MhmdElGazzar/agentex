@@ -196,6 +196,47 @@ function moveAgents(files, params) {
   }
 }
 
+// Agent headers in the host's own terms, for hosts that load agents/*.md but name their
+// tools differently. params: { tools: { <Claude tool>: [<host tool>, ...] }, fields? }.
+// The comma-separated `tools:` line becomes a YAML list of the mapped names, without
+// repeats; `fields` are added to the frontmatter. A tool with no mapping fails the build:
+// a host may hang on a name it doesn't know. An agent with no `tools:` line keeps the
+// host's default tool set.
+function agentHeaders(files, params) {
+  if (!params.tools) throw new Error('agentHeaders: tools is required');
+  const extra = Object.entries(params.fields || {}).map(([k, v]) => `${k}: ${v}\n`).join('');
+  for (const p of [...files.keys()].filter((k) => /^agents\/[^/]+\.md$/.test(k))) {
+    const file = files.get(p);
+    const t = text(file);
+    const { data, body } = parseFrontmatter(t);
+    if (!data) throw new Error(`agentHeaders: ${p} has no frontmatter`);
+    let head = t.slice(0, t.length - body.length);
+    if (data.tools !== undefined) {
+      const names = data.tools.split(',').map((s) => s.trim()).filter(Boolean);
+      const unknown = names.filter((n) => !Object.hasOwn(params.tools, n));
+      if (!names.length || unknown.length) {
+        throw new Error(`agentHeaders: ${p}: cannot map tools "${unknown.join(', ') || data.tools}"`);
+      }
+      const mapped = [...new Set(names.flatMap((n) => params.tools[n]))];
+      head = head.replace(/^tools:.*$/m, () => `tools:\n${mapped.map((n) => `  - ${n}`).join('\n')}`);
+    }
+    head = head.replace(/---[ \t]*(\r?\n)?$/, (end) => extra + end);
+    setText(file, head + body);
+  }
+}
+
+// CLAUDE.md under the name the host reads, in the files listed in `paths`. params: { file, paths }.
+// Runs after commandsToSkills (paths name the built files). A path with nothing to rename
+// fails the build, so a moved or reworded source is noticed.
+function projectGuide(files, params) {
+  if (!/^[A-Za-z0-9_.-]+\.md$/.test(params.file || '')) throw new Error('projectGuide: file must be a plain .md name');
+  for (const p of params.paths || []) {
+    const t = files.has(p) ? text(files.get(p)) : '';
+    if (!t.includes('CLAUDE.md')) throw new Error(`projectGuide: ${p}: "CLAUDE.md" not found`);
+    setText(files.get(p), t.split('CLAUDE.md').join(params.file));
+  }
+}
+
 // Claude's structured question tool → the host's equivalent, in prose. params:
 // { replacement } — the phrase that replaces `AskUserQuestion` (with or without backticks).
 function askUser(files, params) {
@@ -224,7 +265,7 @@ function preamble(files, params, ctx) {
   }
 }
 
-const TRANSFORMS = { manifest, pluginRoot, commandsToSkills, invocations, moveAgents, askUser, preamble };
+const TRANSFORMS = { manifest, pluginRoot, commandsToSkills, invocations, moveAgents, agentHeaders, projectGuide, askUser, preamble };
 
 function applyTransforms(files, list, ctx) {
   for (const entry of list || []) {
