@@ -1,0 +1,2 @@
+### Added
+- **AgenTeX for Google Antigravity.** A generated `antigravity` branch, installed with `agy plugin install https://github.com/MhmdElGazzar/agentex/tree/antigravity` (installing `main` leaves the skills' script paths unresolved). Commands run as `/<name>`, the executors load as Antigravity subagents, and `/init-test` writes `AGENTS.md`, the file Antigravity reads, which includes the project's `CLAUDE.md`. Don't rely on Antigravity's sandbox alone to protect `.env`: `/init-test` suggests a Deny rule for it.

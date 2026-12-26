@@ -157,6 +157,42 @@ test('moveAgents: agent files move under the target folder unchanged', () => {
   assert.ok(files.has('agents/README'), 'non-.md files are left alone');
 });
 
+test('agentHeaders: tools become a list of host names without repeats, fields are added, the body is untouched', () => {
+  const files = tree({
+    'agents/x.md': '---\nname: x\ndescription: d\ntools: Bash, Read, Grep\n---\n\ntools: Bash stays in the body\n---\n',
+    'agents/y.md': '---\nname: y\n---\nBody',
+    'skills/a/SKILL.md': '---\nname: a\ntools: Bash\n---\n',
+  });
+  const params = { tools: { Bash: ['run_command', 'manage_task'], Read: ['read_file'], Grep: ['read_file'] }, fields: { mainAgent: false } };
+  T.TRANSFORMS.agentHeaders(files, params);
+  assert.strictEqual(read(files, 'agents/x.md'), '---\nname: x\ndescription: d\ntools:\n  - run_command\n  - manage_task\n  - read_file\n'
+    + 'mainAgent: false\n---\n\ntools: Bash stays in the body\n---\n');
+  assert.strictEqual(read(files, 'agents/y.md'), '---\nname: y\nmainAgent: false\n---\nBody', 'no tools line: host defaults');
+  assert.strictEqual(read(files, 'skills/a/SKILL.md'), '---\nname: a\ntools: Bash\n---\n', 'only agents/*.md');
+});
+
+test('agentHeaders: a tool with no mapping, an empty list or a missing map fails the build', () => {
+  const agent = (tools) => tree({ 'agents/x.md': `---\nname: x\ntools: ${tools}\n---\n` });
+  const map = { tools: { Read: ['read_file'] } };
+  assert.throws(() => T.TRANSFORMS.agentHeaders(agent('Read, WebFetch'), map), /agents\/x\.md: cannot map tools "WebFetch"/);
+  assert.throws(() => T.TRANSFORMS.agentHeaders(agent(''), map), /cannot map tools/);
+  assert.throws(() => T.TRANSFORMS.agentHeaders(tree({ 'agents/x.md': 'no header' }), map), /has no frontmatter/);
+  assert.throws(() => T.TRANSFORMS.agentHeaders(agent('Read'), {}), /tools is required/);
+});
+
+test('projectGuide: renames CLAUDE.md in the listed files only; a file with nothing to rename fails the build', () => {
+  const make = () => tree({ 'skills/a/SKILL.md': 'CLAUDE.md and `CLAUDE.md`', 'docs/x.md': 'CLAUDE.md', 'docs/none.md': 'nothing' });
+  const files = make();
+  T.TRANSFORMS.projectGuide(files, { file: 'AGENTS.md', paths: ['skills/a/SKILL.md'] });
+  assert.strictEqual(read(files, 'skills/a/SKILL.md'), 'AGENTS.md and `AGENTS.md`');
+  assert.strictEqual(read(files, 'docs/x.md'), 'CLAUDE.md');
+  for (const p of ['docs/none.md', 'skills/gone/SKILL.md']) {
+    assert.throws(() => T.TRANSFORMS.projectGuide(make(), { file: 'AGENTS.md', paths: [p] }), /"CLAUDE\.md" not found/);
+  }
+  assert.throws(() => T.TRANSFORMS.projectGuide(make(), { file: "a'b.md" }), /plain \.md name/);
+  assert.throws(() => T.TRANSFORMS.projectGuide(make(), {}), /plain \.md name/);
+});
+
 test('askUser: replaces the tool name with and without backticks; requires a replacement', () => {
   const files = tree({ 'skills/a/SKILL.md': 'one `AskUserQuestion` and one AskUserQuestion.' });
   T.TRANSFORMS.askUser(files, { replacement: 'the `ask_user` tool' });

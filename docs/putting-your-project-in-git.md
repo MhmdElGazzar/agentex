@@ -15,7 +15,7 @@ history.
 | `integration/` | Committed | The API/DB catalogs: the only calls your test steps may make. |
 | `test/` (specs) | Committed | Your test specs. |
 | `test/baselines/` | Committed | Design baseline screenshots you chose for `ui-check:` steps. |
-| `CLAUDE.md` | Committed | Project guidance for Claude. |
+| `CLAUDE.md` | Committed | Project guidance for the AI agent. |
 | `.gitignore` | Committed | Keeps the local-only paths below out of commits. |
 | `.agentex/version.json` | Committed | The plugin version this project was set up for (`/update-agentex` reads it). |
 | `.agentex/test-template.md` | Committed | Your test-design conventions. |

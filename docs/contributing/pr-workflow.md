@@ -66,6 +66,6 @@ one-line summary for the commit subject. You don't need to do any of this in you
 the label.
 
 Every push to `main` also rebuilds one generated branch per host: `store` (the Claude plugin
-directory), `copilot`, `devin` and `codex`. Write `main` the Claude way and never commit to a
-generated branch by hand; see [Host Branches](./host-branches.md) for what the converters do
-and what can make a host build fail.
+directory), `copilot`, `devin`, `codex` and `antigravity`. Write `main` the Claude way and
+never commit to a generated branch by hand; see [Host Branches](./host-branches.md) for what
+the converters do and what can make a host build fail.

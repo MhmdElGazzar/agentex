@@ -12,7 +12,7 @@ Documentation for anyone building or extending the plugin itself — as opposed 
 | [Conventions](./conventions.md) | Naming, the no-employer-data rule, secrets, catalog-only execution. |
 | [Testing](./testing.md) | Running and writing script tests. |
 | [PR Workflow](./pr-workflow.md) | Fork → branch → PR, what's checked on review. |
-| [Host Branches](./host-branches.md) | How `main` becomes the `store`, `copilot`, `devin` and `codex` branches, and what breaks a host build. |
+| [Host Branches](./host-branches.md) | How `main` becomes the `store`, `copilot`, `devin`, `codex` and `antigravity` branches, and what breaks a host build. |
 | [Writing User Docs](./writing-user-docs.md) | Define before use, say the consequence, and the blind reader test that checks a README or `docs/` page before a release. |
 | [Writing a Good Skill](./writing-a-good-skill.md) | The quality of a `SKILL.md`: a description that triggers, hard rules first, size and compaction limits, writing rules, scripts for fixed mechanics, frontmatter mistakes. |
 | [Writing an Orchestrator Skill](./writing-an-orchestrator-skill.md) | A skill or agent that dispatches worker subagents: where it lives, the worker contract, deferred questions, one gate before writes, batches, hooks for dangerous rules. |
